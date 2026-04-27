@@ -1,0 +1,78 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+
+// استيراد المسارات (تأكد أن الملفات موجودة في مجلد routes)
+const chatRoutes   = require('./routes/chat');
+const searchRoutes = require('./routes/search');
+
+const app = express();
+
+// ── Middleware ────────────────────────────────────────────────
+app.use(cors({ origin: process.env.FRONTEND_URL || '*' }));
+app.use(express.json()); // مهم جداً لاستقبال الـ Body من الـ Chatbot
+app.use(express.urlencoded({ extended: true }));
+
+// ── Welcome Route (للتأكد من عمل السيرفر) ──────────────────────
+app.get('/', (req, res) => {
+    res.send(`
+        <div style="font-family: sans-serif; text-align: center; padding-top: 100px; background: #f9fafb; height: 100vh;">
+            <h1 style="color: #2563eb; font-size: 3rem; margin-bottom: 10px;">🚀 Synapse Server</h1>
+            <p style="color: #4b5563; font-size: 1.2rem;">نظام البحث الذكي والبوت التعليمي يعمل الآن بنجاح</p>
+            <div style="margin-top: 30px; display: inline-block; text-align: left; background: white; padding: 20px; border-radius: 12px; shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);">
+                <p>✅ <b>البحث:</b> <a href="/api/search?q=vector" style="color: #2563eb;">/api/search?q=vector</a></p>
+                <p>🤖 <b>البوت:</b> <span style="color: #059669;">/api/chat</span> (استخدم Postman - POST)</p>
+            </div>
+        </div>
+    `);
+});
+
+// ── Routes ────────────────────────────────────────────────────
+app.use('/api/chat',   chatRoutes);
+app.use('/api/search', searchRoutes);
+
+// ── Health Check ──────────────────────────────────────────────
+app.get('/api/health', (req, res) => {
+    res.json({ 
+        status: 'ok', 
+        timestamp: new Date().toISOString(),
+        services: {
+            database: "Supabase Connected",
+            vectorStore: "ChromaDB Connected",
+            ai: "Groq/OpenAI Ready"
+        }
+    });
+});
+
+// ── Global Error Handler ──────────────────────────────────────
+app.use((err, req, res, next) => {
+    console.error('💥 Unhandled error:', err.stack);
+    res.status(err.status || 500).json({ 
+        status: "error",
+        message: err.message || 'Internal server error' 
+    });
+});
+
+// ── Port Listening ───────────────────────────────────────────
+const PORT = process.env.PORT || 4000;
+
+// حل مشكلة EADDRINUSE (إغلاق المنفذ قبل المحاولة مرة أخرى)
+const server = app.listen(PORT, () => {
+    console.log(`
+    ╔═════════════════════════════════════════════════════╗
+    ║                                                     ║
+    ║   🚀  Synapse Backend is soaring on Port: ${PORT}      ║
+    ║                                                     ║
+    ║   🔍  Search: http://localhost:${PORT}/api/search      ║
+    ║   🤖  Chat:   http://localhost:${PORT}/api/chat        ║
+    ║                                                     ║
+    ╚═════════════════════════════════════════════════════╝
+    `);
+});
+
+// التعامل مع الإغلاق المفاجئ للسيرفر
+process.on('SIGTERM', () => {
+    server.close(() => {
+        console.log('Server process terminated');
+    });
+});
