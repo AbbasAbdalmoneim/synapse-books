@@ -38,7 +38,7 @@ app.get('/api/health', (req, res) => {
         timestamp: new Date().toISOString(),
         services: {
             database: "Supabase Connected",
-            vectorStore: "ChromaDB Connected",
+            vectorStore: "Qdrant Connected",
             ai: "Groq/OpenAI Ready"
         }
     });

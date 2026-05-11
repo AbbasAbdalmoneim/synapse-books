@@ -1,6 +1,6 @@
 const express = require('express');
 const { embed } = require('../lib/embeddings');
-const { getBookChunksCollection } = require('../lib/chroma');
+const { client, COLLECTIONS, getQdrantClient } = require('../lib/qdrant');
 const ai = require('../lib/ai');
 const router = express.Router();
 
@@ -14,15 +14,16 @@ router.post('/', async (req, res) => {
 
         console.log(`\n🤖 Synapse AI processing: "${message}"`);
 
-        // 1. البحث في ChromaDB لجلب السياق من الكتب
+        // 1. البحث في Qdrant لجلب السياق من الكتب
         const queryVector = await embed(message);
-        const collection = await getBookChunksCollection();
-        const searchResults = await collection.query({
-            queryEmbeddings: [queryVector],
-            nResults: 3,
+        await getQdrantClient();
+        const searchResults = await client.search(COLLECTIONS.BOOK_CHUNKS, {
+            vector: queryVector,
+            limit: 3,
+            with_payload: true
         });
 
-        const context = searchResults.documents[0].join("\n\n");
+        const context = searchResults.map(r => r.payload.text).join("\n\n");
 
         // 2. تحديث الـ System Prompt ليكون مرناً لغوياً
         const systemPrompt = `
@@ -56,7 +57,7 @@ router.post('/', async (req, res) => {
         res.json({
             status: "success",
             ...parsedResponse,
-            sourcesCount: searchResults.ids[0].length
+            sourcesCount: searchResults.length
         });
 
     } catch (err) {

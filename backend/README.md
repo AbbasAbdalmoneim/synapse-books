@@ -1,6 +1,6 @@
 # Synapse — E-Learning Platform Backend
 
-A Node.js/Express backend for an intelligent e-learning platform where users learn from books. Features AI-powered semantic search, a RAG-based reading assistant, and a book ingestion pipeline powered by Groq and ChromaDB.
+A Node.js/Express backend for an intelligent e-learning platform where users learn from books. Features AI-powered semantic search, a RAG-based reading assistant, and a book ingestion pipeline powered by Groq and Qdrant.
 
 ---
 
@@ -14,7 +14,7 @@ A Node.js/Express backend for an intelligent e-learning platform where users lea
 - [Environment Variables](#environment-variables)
 - [API Reference](#api-reference)
 - [Book Ingestion Pipeline](#book-ingestion-pipeline)
-- [ChromaDB Utilities](#chromadb-utilities)
+- [Qdrant Utilities](#qdrant-utilities)
 - [Database Schema](#database-schema)
 - [Contributing](#contributing)
 
@@ -30,22 +30,22 @@ Express Server (server.js)
      │
      ├── /api/auth    → Supabase Auth (JWT signup/login)
      ├── /api/books   → Book catalog + reading progress
-     ├── /api/search  → Semantic search via ChromaDB + AI refinement
-     ├── /api/chat    → RAG chatbot (ChromaDB context + Groq LLM)
+     ├── /api/search  → Semantic search via Qdrant + AI refinement
+     ├── /api/chat    → RAG chatbot (Qdrant context + Groq LLM)
      └── /api/admin   → Book ingestion trigger (UI + REST)
 
 Shared Services
      ├── Supabase (PostgreSQL) — relational data: users, books, chapters, progress
-     ├── ChromaDB              — vector embeddings for semantic search & RAG
+     ├── Qdrant                — vector embeddings for semantic search & RAG
      ├── Groq (Llama 3.3 70B)  — LLM for chat responses, search refinement, chapter detection
      └── all-MiniLM-L6-v2      — local embedding model (no API cost)
 ```
 
 ### How the two AI features work
 
-**Semantic Search** — the user's query is converted into a 384-dimensional vector using `all-MiniLM-L6-v2`. ChromaDB finds the closest matching book chunks by cosine similarity. Groq then cleans up the extracted PDF text (fixing spacing artifacts) before returning results.
+**Semantic Search** — the user's query is converted into a 384-dimensional vector using `all-MiniLM-L6-v2`. Qdrant finds the closest matching book chunks by cosine similarity. Groq then cleans up the extracted PDF text (fixing spacing artifacts) before returning results.
 
-**AI Chat (RAG)** — when a user asks a question, it is embedded and the top 3 most relevant book passages are retrieved from ChromaDB. These passages are injected into a Groq prompt as context, so the model answers using actual book content rather than general knowledge. Responds in the same language as the user (Arabic or English).
+**AI Chat (RAG)** — when a user asks a question, it is embedded and the top 3 most relevant book passages are retrieved from Qdrant. These passages are injected into a Groq prompt as context, so the model answers using actual book content rather than general knowledge. Responds in the same language as the user (Arabic or English).
 
 ---
 
@@ -56,7 +56,7 @@ Shared Services
 | Runtime | Node.js 18+ |
 | Framework | Express.js |
 | Relational DB | Supabase (PostgreSQL) |
-| Vector DB | ChromaDB |
+| Vector DB | Qdrant (Remote) |
 | LLM | Groq — `llama-3.3-70b-versatile` |
 | Embeddings | `all-MiniLM-L6-v2` via `@xenova/transformers` (runs locally) |
 | Object Storage | Cloudflare R2 (S3-compatible) |
@@ -73,7 +73,7 @@ backend/
 │
 ├── lib/
 │   ├── ai.js                      # Groq client — chat() wrapper returning JSON
-│   ├── chroma.js                  # ChromaDB client + collection helpers
+│   ├── qdrant.js                  # Qdrant client + collection helpers
 │   ├── embeddings.js              # all-MiniLM-L6-v2 embed() + chunkText()
 │   ├── ingestor.js                # Core ingestion logic (used by admin route)
 │   └── supabase.js                # Supabase clients (anon + service role admin)
@@ -92,10 +92,10 @@ backend/
 │   ├── ingestFromR2.js            # CLI script — ingest a book directly from the terminal
 │   └── increment_xp_function.sql  # Supabase SQL function for atomic XP updates
 │
-├── chroma_operations/
-│   ├── check_chroma.js            # Inspect what's stored in ChromaDB
-│   ├── delete_all_books.js        # Wipe all vectors from the collection
-│   └── delete_specific_book.js    # Delete all vectors for one book_id
+├── qdrant_operations/
+│   ├── check_qdrant.js            # Inspect what's stored in Qdrant
+│   ├── delete_all_books.js        # Wipe all points from the collection
+│   └── delete_specific_book.js    # Delete all points for one book_id
 │
 ├── .env.example                   # Template for environment variables
 └── package.json
@@ -108,7 +108,7 @@ backend/
 Install these before starting:
 
 - [Node.js](https://nodejs.org) v18 or higher
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) — for running ChromaDB locally
+- A [Qdrant](https://qdrant.tech) Cloud account or local instance
 - Python 3 with `pdfplumber` — for the ingestion pipeline
   ```bash
   pip install pdfplumber
@@ -137,22 +137,14 @@ npm install
 4. Then run `scripts/increment_xp_function.sql` to create the XP helper function
 5. Go to **Settings → API** and copy your Project URL and keys
 
-### 3. Start ChromaDB
-
-```bash
-docker run -d -p 8000:8000 chromadb/chroma
-```
-
-Verify it's running: open `http://localhost:8000/api/v1/heartbeat` in your browser.
-
-### 4. Configure environment variables
+### 3. Configure environment variables
 
 ```bash
 cp .env.example .env
-# Open .env and fill in all values
+# Open .env and fill in all values including QDRANT_URL and QDRANT_API_KEY
 ```
 
-### 5. Run the server
+### 4. Run the server
 
 ```bash
 npm run dev       # development (auto-restarts on file changes)
@@ -180,8 +172,9 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key   # keep this secret — server 
 # Groq — get your key at: console.groq.com (free)
 GROQ_API_KEY=gsk_your-groq-key
 
-# ChromaDB
-CHROMA_URL=http://localhost:8000
+# Qdrant
+QDRANT_URL=https://your-qdrant-instance.cloud.qdrant.io
+QDRANT_API_KEY=your-qdrant-api-key
 
 # Cloudflare R2 — found in: Cloudflare Dashboard → R2 → Manage R2 API Tokens
 R2_ACCOUNT_ID=your-cloudflare-account-id
@@ -236,7 +229,7 @@ Authorization: Bearer <access_token>
 |---|---|---|---|
 | `GET` | `/` | `?q=linear+algebra&limit=3` | Semantic search across all ingested books |
 
-**How it works:** embeds the query → finds closest chunks in ChromaDB → uses Groq to clean extracted text → returns results with book title, author, chapter, page, and relevance score.
+**How it works:** embeds the query → finds closest chunks in Qdrant → uses Groq to clean extracted text → returns results with book title, author, chapter, page, and relevance score.
 
 **Response:**
 ```json
@@ -286,8 +279,6 @@ The chatbot responds in the same language as the question (Arabic or English).
 | `GET` | `/ingest-page` | — | Opens a browser UI form for ingesting books |
 | `POST` | `/ingest` | `{ r2Key, title, author }` | Trigger book ingestion programmatically |
 
-> The admin routes are not auth-protected. Restrict access in production by adding the `authenticate` middleware or placing these routes behind a private network.
-
 ---
 
 ## Book Ingestion Pipeline
@@ -298,7 +289,7 @@ Books must be ingested before they appear in search or chat. Ingestion:
 3. Sends the first 10,000 characters (the table of contents) to Groq to identify chapter titles and start pages
 4. Saves the book and chapters to Supabase
 5. Splits each chapter into overlapping text chunks (250 words, 40-word overlap)
-6. Embeds each chunk with `all-MiniLM-L6-v2` and stores in ChromaDB
+6. Embeds each chunk with `all-MiniLM-L6-v2` and stores in Qdrant
 
 ### Option A — Browser UI
 
@@ -332,20 +323,19 @@ curl -X POST http://localhost:4000/api/admin/ingest \
 
 ---
 
-## ChromaDB Utilities
+## Qdrant Utilities
 
-Three helper scripts in `chroma_operations/` for debugging and maintenance.
+Three helper scripts in `qdrant_operations/` for debugging and maintenance.
 
 ```bash
-# See how many chunks are stored and preview a few
-node chroma_operations/check_chroma.js
+# See how many points are stored and preview status
+node qdrant_operations/check_qdrant.js
 
-# Delete all vectors for a specific book (use before re-ingesting)
-# Edit the script first and set the bookId
-node chroma_operations/delete_specific_book.js
+# Delete all points for a specific book (use before re-ingesting)
+node qdrant_operations/delete_specific_book.js <book_id>
 
-# Wipe everything from ChromaDB (use with caution)
-node chroma_operations/delete_all_books.js
+# Wipe everything from Qdrant (use with caution)
+node qdrant_operations/delete_all_books.js
 ```
 
 ---
@@ -386,4 +376,4 @@ Row Level Security (RLS) is enabled on all tables — users can only access thei
 - Never commit `.env` — it's in `.gitignore`
 - `SUPABASE_SERVICE_ROLE_KEY` bypasses all RLS — only use it in server-side admin operations, never expose it to the client
 - The admin ingestion routes have no auth — add the `authenticate` middleware before deploying to production
-- ChromaDB must be running before starting the server, otherwise embedding/search routes will fail on first request
+- Qdrant must be accessible before starting the server, otherwise embedding/search routes will fail on first request

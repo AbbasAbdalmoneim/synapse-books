@@ -1,10 +1,11 @@
 require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });
 const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
 const pdfParse = require('pdf-parse');
+const crypto = require('crypto');
 const ai = require('../lib/ai'); 
 const { supabaseAdmin } = require('../lib/supabase');
 const { embed, chunkText } = require('../lib/embeddings');
-const { getBookChunksCollection } = require('../lib/chroma');
+const { client, COLLECTIONS, getQdrantClient } = require('../lib/qdrant');
 
 const r2 = new S3Client({
     region: 'auto',
@@ -40,8 +41,8 @@ async function main(config) {
             { onConflict: 'title' }
         ).select('id').single();
 
-        console.log('[STEP 5/5] 🧠 Ingesting into ChromaDB...');
-        const collection = await getBookChunksCollection();
+        console.log('[STEP 5/5] 🧠 Ingesting into Qdrant...');
+        await getQdrantClient();
         
         // تقسيم النص الكامل بناءً على عدد الصفحات التقريبي لضمان توزيع الـ chunks
         const totalChars = fullText.length;
@@ -71,23 +72,39 @@ async function main(config) {
             const textChunks = chunkText(chapterText);
             console.log(`   👉 Processing: ${ch.title} (${textChunks.length} chunks)`);
 
-            let batchData = { ids: [], embeddings: [], documents: [], metadatas: [] };
+            let points = [];
             for (let i = 0; i < textChunks.length; i++) {
                 const vector = await embed(textChunks[i]);
-                batchData.ids.push(`${book.id}_${dbChap.id}_${i}`);
-                batchData.embeddings.push(vector);
-                batchData.documents.push(textChunks[i]);
-                batchData.metadatas.push({ book_id: book.id, chapter_id: dbChap.id, chapter_title: ch.title });
+                
+                points.push({
+                    id: crypto.randomUUID(),
+                    vector: vector,
+                    payload: {
+                        text: textChunks[i],
+                        book_id: book.id,
+                        chapter_id: dbChap.id,
+                        chapter_title: ch.title,
+                        page_start: ch.pageStart
+                    }
+                });
 
-                if (batchData.ids.length >= 50) {
-                    await collection.upsert(batchData);
-                    batchData = { ids: [], embeddings: [], documents: [], metadatas: [] };
+                if (points.length >= 50) {
+                    await client.upsert(COLLECTIONS.BOOK_CHUNKS, {
+                        wait: true,
+                        points: points
+                    });
+                    points = [];
                 }
             }
-            if (batchData.ids.length > 0) await collection.upsert(batchData);
+            if (points.length > 0) {
+                await client.upsert(COLLECTIONS.BOOK_CHUNKS, {
+                    wait: true,
+                    points: points
+                });
+            }
         }
         console.log(`\n🚀 SUCCESS: "${config.title}" processed.`);
     } catch (err) { console.error(`\n💥 FAILED:`, err); }
 }
 
-main({ r2Key: 'programming-books/Algebra/Basic Algebra.pdf', title: 'Basic Algebra', author: 'Anthony W. Knapp' });
+main({ r2Key: 'programming-books/CI_CD/CICD_with_Docker_and_Kubernetes.pdf', title: 'CI_CD with Docker and Kubernetes', author: 'Semaphore' });

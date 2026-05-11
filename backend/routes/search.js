@@ -1,7 +1,7 @@
 const express = require('express');
 const { supabase } = require('../lib/supabase');
 const { embed } = require('../lib/embeddings');
-const { getBookChunksCollection } = require('../lib/chroma');
+const { client, COLLECTIONS, getQdrantClient } = require('../lib/qdrant');
 const ai = require('../lib/ai'); 
 const router = express.Router();
 
@@ -29,24 +29,25 @@ router.get('/', async (req, res) => {
         // 1. تحويل السؤال إلى Vector
         const queryVector = await embed(q);
 
-        // 2. الاتصال بـ ChromaDB وجلب النتائج
-        const collection = await getBookChunksCollection();
-        const results = await collection.query({
-            queryEmbeddings: [queryVector],
-            nResults: parseInt(limit),
+        // 2. الاتصال بـ Qdrant وجلب النتائج
+        await getQdrantClient();
+        const results = await client.search(COLLECTIONS.BOOK_CHUNKS, {
+            vector: queryVector,
+            limit: parseInt(limit),
+            with_payload: true
         });
 
-        if (!results.ids[0] || results.ids[0].length === 0) {
+        if (!results || results.length === 0) {
             return res.json({ status: "success", query: q, count: 0, results: [] });
         }
 
         // 3. تجهيز مصفوفة النتائج الأولية واستخراج IDs الكتب
-        const matches = results.metadatas[0].map((meta, i) => ({
-            rawText: preClean(results.documents[0][i]),
-            book_id: meta.book_id,
-            chapter: meta.chapter_title || "General Content",
-            page: meta.page_start || 0,
-            score: (1 - results.distances[0][i]).toFixed(3)
+        const matches = results.map((point) => ({
+            rawText: preClean(point.payload.text),
+            book_id: point.payload.book_id,
+            chapter: point.payload.chapter_title || "General Content",
+            page: point.payload.page_start || 0,
+            score: point.score.toFixed(3)
         }));
 
         const bookIds = [...new Set(matches.map(m => m.book_id))];
