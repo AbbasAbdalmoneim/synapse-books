@@ -1,0 +1,726 @@
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post Details &amp; Comments</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      window.FontAwesomeConfig = {
+        autoReplaceSvg: 'nest'
+      };
+      tailwind.config = {
+        theme:
+        {
+          extend:
+          {
+            colors:
+            {
+              light:
+              {
+                50: '#FFFFFF',
+                100: '#F8F9FA',
+                200: '#E9ECEF',
+                300: '#DEE2E6',
+              },
+              neon:
+              {
+                cyan: '#00B8D4',
+                purple: '#9C27B0',
+                orange: '#FF6F00',
+              }
+            },
+            fontFamily:
+            {
+              sans: ['Inter', 'sans-serif'],
+              display: ['Space Grotesk', 'sans-serif'],
+            },
+            backgroundImage:
+            {
+              'gradient-text': 'linear-gradient(to right, #00B8D4, #9C27B0, #FF6F00)',
+              'glass': 'linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%)',
+            },
+            boxShadow:
+            {
+              'neon-cyan': '0 0 20px rgba(0, 184, 212, 0.2)',
+              'neon-purple': '0 0 20px rgba(156, 39, 176, 0.2)',
+              'neon-orange': '0 0 20px rgba(255, 111, 0, 0.2)',
+              'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.15)',
+            }
+          }
+        }
+      }
+    </script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"
+      crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap"
+      rel="stylesheet">
+    <link rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+      body
+      {
+        margin: 0;
+        padding: 0;
+        background-color: #F8F9FA;
+        color: #1A1A1A;
+        font-family: 'Inter', sans-serif;
+        overflow-x: hidden;
+      }
+
+      ::-webkit-scrollbar
+      {
+        width: 8px;
+      }
+
+      ::-webkit-scrollbar-track
+      {
+        background: #E9ECEF;
+      }
+
+      ::-webkit-scrollbar-thumb
+      {
+        background: #9C27B0;
+        border-radius: 4px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover
+      {
+        background: #7B1FA2;
+      }
+
+      .glass-panel
+      {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+      }
+
+      .hide-scroll
+      {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+
+      .hide-scroll::-webkit-scrollbar
+      {
+        display: none;
+      }
+
+      .code-block
+      {
+        background: #1e1e1e;
+        border-radius: 12px;
+        padding: 20px;
+        overflow-x: auto;
+        font-family: 'Courier New', monospace;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      }
+
+      .code-block pre
+      {
+        margin: 0;
+        color: #d4d4d4;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      .code-keyword
+      {
+        color: #569cd6;
+      }
+
+      .code-string
+      {
+        color: #ce9178;
+      }
+
+      .code-function
+      {
+        color: #dcdcaa;
+      }
+
+      .code-comment
+      {
+        color: #6a9955;
+      }
+    </style>
+    <style data-grapesjs-styles="true">
+      #i4cyy
+      {
+        width: 60%;
+      }
+    </style>
+  </head>
+
+  <body class="antialiased selection:bg-neon-purple selection:text-white">
+    <!-- Main Container with Sidebar Layout -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post Details &amp; Comments</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap"
+      rel="stylesheet">
+    <link rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <div class="flex min-h-screen pt-20">
+      <!-- Left Sidebar -->
+      <aside id="sidebar"
+        class="fixed left-0 top-20 w-64 h-[calc(100vh-5rem)] bg-white border-r border-gray-200 overflow-y-auto hide-scroll hidden lg:block">
+        <div class="p-6">
+          <div class="flex items-center gap-3 mb-8"></div>
+          <nav class="space-y-2"><a href="#"
+              class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-100 transition-all"><i
+                class="fa-solid fa-house w-5"></i><span
+                class="font-medium text-sm">Home</span></a><a href="#"
+              class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-100 transition-all"><i
+                class="fa-solid fa-graduation-cap w-5"></i><span
+                class="font-medium text-sm">My Courses</span></a><a href="#"
+              class="flex items-center gap-3 px-4 py-3 rounded-xl bg-purple-50 text-neon-purple border border-purple-200 shadow-sm"><i
+                class="fa-solid fa-users w-5"></i><span
+                class="font-semibold text-sm">Community</span></a><a href="#"
+              class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-100 transition-all"><i
+                class="fa-solid fa-chart-line w-5"></i><span
+                class="font-medium text-sm">Analytics</span></a><a href="#"
+              class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-100 transition-all"><i
+                class="fa-solid fa-bookmark w-5"></i><span
+                class="font-medium text-sm">Saved</span></a></nav>
+          <div class="mt-8 pt-8 border-t border-gray-200">
+            <h4
+              class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">
+              Quick Links</h4>
+            <nav class="space-y-2"><a href="#"
+                class="flex items-center gap-3 px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 transition-all text-sm"><i
+                  class="fa-solid fa-fire text-neon-orange w-5"></i><span>Trending</span></a><a
+                href="#"
+                class="flex items-center gap-3 px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 transition-all text-sm"><i
+                  class="fa-solid fa-hashtag text-neon-cyan w-5"></i><span>Topics</span></a><a
+                href="#"
+                class="flex items-center gap-3 px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 transition-all text-sm"><i
+                  class="fa-solid fa-trophy text-neon-purple w-5"></i><span>Leaderboard</span></a>
+            </nav>
+          </div>
+          <div
+            class="mt-8 glass-panel rounded-2xl p-4 border border-purple-200">
+            <div class="flex items-center gap-2 mb-3"><i
+                class="fa-solid fa-code text-neon-purple"></i>
+              <h4 class="font-bold text-sm text-gray-900">Weekly Challenge</h4>
+            </div>
+            <p class="text-xs text-gray-600 mb-3">Complete 5 coding problems
+              this week</p>
+            <div class="w-full bg-gray-200 rounded-full h-2 mb-2">
+              <div
+                class="bg-gradient-to-r from-neon-purple to-neon-cyan h-2 rounded-full"
+                id="i4cyy"></div>
+            </div>
+            <p class="text-xs text-gray-500">3 of 5 completed</p>
+          </div>
+        </div>
+      </aside><!-- Main Content Area -->
+      <main class="flex-1 lg:ml-64 px-6 lg:px-12 py-8 max-w-[1200px]">
+        <!-- Back Navigation -->
+        <div id="back-nav" class="mb-8"><a href="#"
+            class="inline-flex items-center gap-2 text-gray-600 hover:text-neon-purple transition-colors group"><i
+              class="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform"></i><span
+              class="font-medium text-sm">Back to Community</span></a></div>
+        <!-- Main Post Section -->
+        <article id="post-detail"
+          class="glass-panel rounded-3xl p-8 lg:p-10 border border-gray-200 shadow-sm mb-8">
+          <!-- Post Header -->
+          <div class="mb-6">
+            <h1
+              class="font-display text-3xl lg:text-4xl font-bold text-gray-900 mb-6 leading-tight">
+              How do you structure a FastAPI project?
+            </h1><!-- Author Info -->
+            <div class="flex items-center gap-4 mb-6"><img
+                src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg"
+                alt="Alex Rivera" class="w-14 h-14 rounded-full shadow-md">
+              <div class="flex-1">
+                <div class="flex items-center gap-3 flex-wrap"><span
+                    class="font-bold text-gray-900 text-lg">Alex
+                    Rivera</span><span
+                    class="px-3 py-1 bg-purple-100 text-neon-purple rounded-lg text-xs font-bold border border-purple-200">Expert</span>
+                </div>
+                <p class="text-gray-500 text-sm mt-1">Posted 2 hours ago</p>
+              </div>
+              <div class="flex items-center gap-2"><span
+                  class="flex items-center gap-1 text-neon-cyan text-sm font-medium"><i
+                    class="fa-solid fa-hashtag"></i>web-development
+                </span></div>
+            </div>
+          </div><!-- Post Content -->
+          <div class="prose max-w-none mb-8">
+            <p class="text-gray-700 text-lg leading-relaxed mb-6">
+              I'm starting a new FastAPI project and wondering about the best
+              way to structure it for scalability. I've seen different
+              approaches - some people use a flat structure, others prefer a
+              layered architecture with routers, services, and models separated.
+            </p>
+            <p class="text-gray-700 text-lg leading-relaxed mb-6">
+              For a medium-sized API (around 20-30 endpoints), what's your
+              recommended folder structure? Should I organize by feature or by
+              layer? Here's what I'm currently thinking:
+            </p><!-- Code Block -->
+            <div class="code-block mb-6">
+              <div class="flex items-center justify-between mb-4"><span
+                  class="text-gray-400 text-xs font-semibold uppercase tracking-wider">Project
+                  Structure</span><button
+                  class="text-gray-400 hover:text-white text-xs font-medium flex items-center gap-2 px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg transition-all"><i
+                    class="fa-solid fa-copy"></i>
+                  Copy
+                </button></div><pre><code><span class="code-comment"># Project root structure</span>
+my_fastapi_project/
+├── app/
+│   ├── __init__.py
+│   ├── <span class="code-keyword">main</span>.py
+│   ├── <span class="code-function">api</span>/
+│   │   ├── __init__.py
+│   │   ├── <span class="code-function">routes</span>/
+│   │   │   ├── users.py
+│   │   │   ├── posts.py
+│   │   │   └── auth.py
+│   ├── <span class="code-function">core</span>/
+│   │   ├── config.py
+│   │   └── security.py
+│   ├── <span class="code-function">models</span>/
+│   │   ├── user.py
+│   │   └── post.py
+│   ├── <span class="code-function">schemas</span>/
+│   │   ├── user.py
+│   │   └── post.py
+│   └── <span class="code-function">services</span>/
+│       ├── user_service.py
+│       └── post_service.py
+├── tests/
+├── requirements.txt
+└── .env</code></pre>
+            </div>
+            <p class="text-gray-700 text-lg leading-relaxed">
+              Is this overkill for a smaller project? Or should I start with
+              this structure to make scaling easier later? Would love to hear
+              your thoughts and see how you organize your FastAPI projects!
+            </p>
+          </div><!-- Post Actions -->
+          <div id="post-actions"
+            class="flex items-center gap-6 pt-6 border-t border-gray-200">
+            <div class="flex items-center gap-3"><button
+                class="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-cyan-100 rounded-xl text-gray-700 hover:text-neon-cyan transition-all group"><i
+                  class="fa-solid fa-arrow-up group-hover:scale-125 transition-transform"></i><span
+                  class="font-bold">45</span></button><button
+                class="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-red-100 rounded-xl text-gray-700 hover:text-red-500 transition-all group"><i
+                  class="fa-solid fa-arrow-down group-hover:scale-125 transition-transform"></i></button>
+            </div><button
+              class="flex items-center gap-2 px-5 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-gray-700 hover:text-gray-900 transition-all font-medium"><i
+                class="fa-solid fa-share-nodes"></i><span>Share</span></button><button
+              class="flex items-center gap-2 px-5 py-2 bg-gray-100 hover:bg-orange-100 rounded-xl text-gray-700 hover:text-neon-orange transition-all font-medium ml-auto"><i
+                class="fa-solid fa-bookmark"></i><span>Save</span></button>
+          </div>
+        </article><!-- Comments Section -->
+        <section id="comments-section"
+          class="glass-panel rounded-3xl p-8 lg:p-10 border border-gray-200 shadow-sm">
+          <!-- Comments Header -->
+          <div
+            class="flex items-center justify-between mb-8 pb-6 border-b border-gray-200">
+            <h2 class="font-display text-2xl font-bold text-gray-900">Comments
+              <span class="text-neon-purple">(12)</span></h2>
+            <div class="flex gap-2"><button
+                class="px-4 py-2 bg-purple-100 text-neon-purple rounded-xl text-sm font-semibold border border-purple-200">
+                Top
+              </button><button
+                class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition-all">
+                Newest
+              </button></div>
+          </div><!-- Comment Input -->
+          <div id="comment-input" class="mb-10">
+            <div class="flex gap-4"><img
+                src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg"
+                alt="You"
+                class="w-12 h-12 rounded-full flex-shrink-0 shadow-sm">
+              <div class="flex-1">
+                <textarea placeholder="Write a comment..." class="w-full bg-white border border-gray-200 rounded-2xl px-5 py-4 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-neon-purple focus:ring-2 focus:ring-purple-200 transition-all resize-none h-28 text-base"></textarea>
+                <div class="flex items-center justify-between mt-4">
+                  <div class="flex gap-2"><button
+                      class="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-medium text-gray-700 transition-all"><i
+                        class="fa-solid fa-code mr-2"></i>Code
+                    </button><button
+                      class="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-medium text-gray-700 transition-all"><i
+                        class="fa-solid fa-image mr-2"></i>Image
+                    </button></div><button
+                    class="px-8 py-3 bg-gradient-to-r from-neon-purple to-neon-cyan rounded-xl font-bold text-white text-sm hover:shadow-neon-purple transition-all">
+                    Post Comment
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div><!-- Comments Thread -->
+          <div id="comments-thread" class="space-y-8">
+            <!-- Parent Comment 1 -->
+            <div class="comment-item">
+              <div class="flex gap-4">
+                <div class="flex flex-col items-center gap-2 flex-shrink-0">
+                  <button
+                    class="w-8 h-8 rounded-lg bg-gray-100 hover:bg-cyan-100 flex items-center justify-center text-gray-600 hover:text-neon-cyan transition-all group"><i
+                      class="fa-solid fa-arrow-up group-hover:scale-125 transition-transform"></i></button><span
+                    class="text-gray-900 font-bold text-base">28</span><button
+                    class="w-8 h-8 rounded-lg bg-gray-100 hover:bg-red-100 flex items-center justify-center text-gray-600 hover:text-red-500 transition-all group"><i
+                      class="fa-solid fa-arrow-down group-hover:scale-125 transition-transform"></i></button>
+                </div>
+                <div class="flex-1">
+                  <div class="flex items-start gap-4 mb-4"><img
+                      src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"
+                      alt="Jordan Lee"
+                      class="w-12 h-12 rounded-full flex-shrink-0 shadow-sm">
+                    <div class="flex-1">
+                      <div class="flex items-center gap-3 mb-3 flex-wrap"><span
+                          class="font-bold text-gray-900">Jordan Lee</span><span
+                          class="px-2.5 py-1 bg-orange-100 text-neon-orange rounded-lg text-xs font-bold border border-orange-200">Mentor</span><span
+                          class="text-gray-500 text-sm">1 hour ago</span></div>
+                      <p class="text-gray-700 leading-relaxed mb-4 text-base">
+                        Great question! For a project that size, I'd definitely
+                        recommend the layered approach you outlined. It makes
+                        testing and maintenance much easier as you scale. One
+                        thing I'd add is a
+                        <code class="px-2 py-1 bg-gray-100 rounded text-neon-cyan text-sm font-mono">db/</code>
+                        folder for database-related code (migrations, connection
+                        pooling, etc.).
+                      </p>
+                      <p class="text-gray-700 leading-relaxed mb-4 text-base">
+                        Also consider adding a
+                        <code class="px-2 py-1 bg-gray-100 rounded text-neon-purple text-sm font-mono">dependencies/</code>
+                        folder for dependency injection patterns. FastAPI's
+                        dependency system is powerful and keeping those
+                        centralized helps a lot.
+                      </p>
+                      <div
+                        class="flex items-center gap-6 text-gray-600 text-sm">
+                        <button
+                          class="hover:text-neon-cyan transition-colors flex items-center gap-2 font-medium"><i
+                            class="fa-solid fa-reply"></i> Reply
+                        </button><button
+                          class="hover:text-neon-orange transition-colors flex items-center gap-2"><i
+                            class="fa-solid fa-heart"></i> 12
+                        </button></div>
+                    </div>
+                  </div><!-- Nested Reply 1 -->
+                  <div
+                    class="ml-16 mt-6 pt-6 border-l-2 border-purple-200 pl-6">
+                    <div class="flex gap-4">
+                      <div
+                        class="flex flex-col items-center gap-2 flex-shrink-0">
+                        <button
+                          class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-cyan-100 flex items-center justify-center text-gray-600 hover:text-neon-cyan transition-all text-xs"><i
+                            class="fa-solid fa-arrow-up"></i></button><span
+                          class="text-gray-700 font-bold text-sm">14</span><button
+                          class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-red-100 flex items-center justify-center text-gray-600 hover:text-red-500 transition-all text-xs"><i
+                            class="fa-solid fa-arrow-down"></i></button></div>
+                      <div class="flex-1">
+                        <div class="flex items-start gap-3 mb-3"><img
+                            src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg"
+                            alt="Alex Rivera"
+                            class="w-10 h-10 rounded-full flex-shrink-0 shadow-sm">
+                          <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-2"><span
+                                class="font-bold text-gray-900 text-sm">Alex
+                                Rivera</span><span
+                                class="text-gray-500 text-xs">45 min ago</span>
+                            </div>
+                            <p
+                              class="text-gray-700 text-sm leading-relaxed mb-3">
+                              Thanks Jordan! The
+                              <code class="px-1.5 py-0.5 bg-gray-100 rounded text-neon-cyan text-xs font-mono">dependencies/</code>
+                              folder is a great idea. I hadn't thought about
+                              centralizing those. Do you typically use one
+                              dependencies file or split it by domain?
+                            </p>
+                            <div
+                              class="flex items-center gap-4 text-gray-600 text-xs">
+                              <button
+                                class="hover:text-neon-cyan transition-colors flex items-center gap-1"><i
+                                  class="fa-solid fa-reply"></i> Reply
+                              </button><button
+                                class="hover:text-neon-orange transition-colors flex items-center gap-1"><i
+                                  class="fa-solid fa-heart"></i> 8
+                              </button></div>
+                          </div>
+                        </div><!-- Nested Reply 2 (deeper level) -->
+                        <div
+                          class="ml-12 mt-4 pt-4 border-l-2 border-cyan-200 pl-6">
+                          <div class="flex gap-3"><img
+                              src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"
+                              alt="Jordan Lee"
+                              class="w-9 h-9 rounded-full flex-shrink-0 shadow-sm">
+                            <div class="flex-1">
+                              <div class="flex items-center gap-2 mb-2"><span
+                                  class="font-semibold text-gray-900 text-sm">Jordan
+                                  Lee</span><span
+                                  class="text-gray-500 text-xs">30 min
+                                  ago</span></div>
+                              <p
+                                class="text-gray-600 text-sm mb-2 leading-relaxed">
+                                I usually split them by domain for larger
+                                projects. So you'd have
+                                <code class="px-1.5 py-0.5 bg-gray-100 rounded text-sm font-mono">auth_dependencies.py</code>,
+                                <code class="px-1.5 py-0.5 bg-gray-100 rounded text-sm font-mono">db_dependencies.py</code>,
+                                etc. Keeps things organized and easier to test
+                                in isolation. 👍
+                              </p>
+                              <div
+                                class="flex items-center gap-3 text-gray-600 text-xs">
+                                <button
+                                  class="hover:text-neon-orange transition-colors flex items-center gap-1"><i
+                                    class="fa-solid fa-heart"></i> 5
+                                </button></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div><!-- Parent Comment 2 -->
+            <div class="comment-item pt-8 border-t border-gray-200">
+              <div class="flex gap-4">
+                <div class="flex flex-col items-center gap-2 flex-shrink-0">
+                  <button
+                    class="w-8 h-8 rounded-lg bg-gray-100 hover:bg-cyan-100 flex items-center justify-center text-gray-600 hover:text-neon-cyan transition-all group"><i
+                      class="fa-solid fa-arrow-up group-hover:scale-125 transition-transform"></i></button><span
+                    class="text-gray-900 font-bold text-base">19</span><button
+                    class="w-8 h-8 rounded-lg bg-gray-100 hover:bg-red-100 flex items-center justify-center text-gray-600 hover:text-red-500 transition-all group"><i
+                      class="fa-solid fa-arrow-down group-hover:scale-125 transition-transform"></i></button>
+                </div>
+                <div class="flex-1">
+                  <div class="flex items-start gap-4"><img
+                      src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-5.jpg"
+                      alt="Maya Patel"
+                      class="w-12 h-12 rounded-full flex-shrink-0 shadow-sm">
+                    <div class="flex-1">
+                      <div class="flex items-center gap-3 mb-3 flex-wrap"><span
+                          class="font-bold text-gray-900">Maya Patel</span><span
+                          class="text-gray-500 text-sm">3 hours ago</span></div>
+                      <p class="text-gray-700 leading-relaxed mb-4 text-base">
+                        I've been using FastAPI for about a year now and I'd say
+                        your structure looks solid! One tip: consider adding a
+                        <code class="px-2 py-1 bg-gray-100 rounded text-neon-purple text-sm font-mono">utils/</code>
+                        folder for helper functions and a
+                        <code class="px-2 py-1 bg-gray-100 rounded text-neon-cyan text-sm font-mono">middleware/</code>
+                        folder if you plan on custom middleware.
+                      </p>
+                      <p class="text-gray-700 leading-relaxed mb-4 text-base">
+                        Also, don't forget about
+                        <code class="px-2 py-1 bg-gray-100 rounded text-sm font-mono">alembic/</code>
+                        for database migrations if you're using SQLAlchemy. It's
+                        a lifesaver for managing schema changes in production!
+                      </p>
+                      <div
+                        class="flex items-center gap-6 text-gray-600 text-sm">
+                        <button
+                          class="hover:text-neon-cyan transition-colors flex items-center gap-2 font-medium"><i
+                            class="fa-solid fa-reply"></i> Reply
+                        </button><button
+                          class="hover:text-neon-orange transition-colors flex items-center gap-2"><i
+                            class="fa-solid fa-heart"></i> 7
+                        </button></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div><!-- Parent Comment 3 -->
+            <div class="comment-item pt-8 border-t border-gray-200">
+              <div class="flex gap-4">
+                <div class="flex flex-col items-center gap-2 flex-shrink-0">
+                  <button
+                    class="w-8 h-8 rounded-lg bg-gray-100 hover:bg-cyan-100 flex items-center justify-center text-gray-600 hover:text-neon-cyan transition-all group"><i
+                      class="fa-solid fa-arrow-up group-hover:scale-125 transition-transform"></i></button><span
+                    class="text-gray-900 font-bold text-base">35</span><button
+                    class="w-8 h-8 rounded-lg bg-gray-100 hover:bg-red-100 flex items-center justify-center text-gray-600 hover:text-red-500 transition-all group"><i
+                      class="fa-solid fa-arrow-down group-hover:scale-125 transition-transform"></i></button>
+                </div>
+                <div class="flex-1">
+                  <div class="flex items-start gap-4 mb-4"><img
+                      src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-7.jpg"
+                      alt="Sarah Chen"
+                      class="w-12 h-12 rounded-full flex-shrink-0 shadow-sm">
+                    <div class="flex-1">
+                      <div class="flex items-center gap-3 mb-3 flex-wrap"><span
+                          class="font-bold text-gray-900">Sarah Chen</span><span
+                          class="px-2.5 py-1 bg-purple-100 text-neon-purple rounded-lg text-xs font-bold border border-purple-200">Pro
+                          Member</span><span class="text-gray-500 text-sm">5
+                          hours ago</span></div>
+                      <p class="text-gray-700 leading-relaxed mb-4 text-base">
+                        Here's the structure I use for production FastAPI apps.
+                        It's served me well across multiple projects:
+                      </p>
+                      <div class="code-block mb-4">
+                        <div class="flex items-center justify-between mb-3">
+                          <span
+                            class="text-gray-400 text-xs font-semibold">Recommended
+                            Structure</span><button
+                            class="text-gray-400 hover:text-white text-xs flex items-center gap-2 px-3 py-1 bg-gray-800 hover:bg-gray-700 rounded-lg transition-all"><i
+                              class="fa-solid fa-copy"></i> Copy
+                          </button></div><pre><code>app/
+├── api/
+│   └── v1/
+│       ├── endpoints/
+│       └── dependencies/
+├── core/
+│   ├── config.py
+│   └── security.py
+├── db/
+│   ├── base.py
+│   └── session.py
+├── models/
+├── schemas/
+├── services/
+└── utils/</code></pre>
+                      </div>
+                      <p class="text-gray-700 leading-relaxed mb-4 text-base">
+                        The
+                        <code class="px-2 py-1 bg-gray-100 rounded text-sm font-mono">api/v1/</code>
+                        structure makes versioning super easy when you need to
+                        introduce breaking changes. Highly recommend it!
+                      </p>
+                      <div
+                        class="flex items-center gap-6 text-gray-600 text-sm">
+                        <button
+                          class="hover:text-neon-cyan transition-colors flex items-center gap-2 font-medium"><i
+                            class="fa-solid fa-reply"></i> Reply
+                        </button><button
+                          class="hover:text-neon-orange transition-colors flex items-center gap-2"><i
+                            class="fa-solid fa-heart"></i> 23
+                        </button></div>
+                    </div>
+                  </div><!-- Nested Reply -->
+                  <div
+                    class="ml-16 mt-6 pt-6 border-l-2 border-orange-200 pl-6">
+                    <div class="flex gap-4">
+                      <div
+                        class="flex flex-col items-center gap-2 flex-shrink-0">
+                        <button
+                          class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-cyan-100 flex items-center justify-center text-gray-600 hover:text-neon-cyan transition-all text-xs"><i
+                            class="fa-solid fa-arrow-up"></i></button><span
+                          class="text-gray-700 font-bold text-sm">9</span><button
+                          class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-red-100 flex items-center justify-center text-gray-600 hover:text-red-500 transition-all text-xs"><i
+                            class="fa-solid fa-arrow-down"></i></button></div>
+                      <div class="flex-1">
+                        <div class="flex items-start gap-3"><img
+                            src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-9.jpg"
+                            alt="Chris Taylor"
+                            class="w-10 h-10 rounded-full flex-shrink-0 shadow-sm">
+                          <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-2"><span
+                                class="font-bold text-gray-900 text-sm">Chris
+                                Taylor</span><span
+                                class="text-gray-500 text-xs">2 hours ago</span>
+                            </div>
+                            <p
+                              class="text-gray-700 text-sm leading-relaxed mb-3">
+                              Love the versioning approach! Quick question - do
+                              you duplicate dependencies between v1 and v2, or
+                              do you share them from a common location?
+                            </p>
+                            <div
+                              class="flex items-center gap-4 text-gray-600 text-xs">
+                              <button
+                                class="hover:text-neon-cyan transition-colors flex items-center gap-1"><i
+                                  class="fa-solid fa-reply"></i> Reply
+                              </button><button
+                                class="hover:text-neon-orange transition-colors flex items-center gap-1"><i
+                                  class="fa-solid fa-heart"></i> 3
+                              </button></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div><!-- Parent Comment 4 -->
+            <div class="comment-item pt-8 border-t border-gray-200">
+              <div class="flex gap-4">
+                <div class="flex flex-col items-center gap-2 flex-shrink-0">
+                  <button
+                    class="w-8 h-8 rounded-lg bg-gray-100 hover:bg-cyan-100 flex items-center justify-center text-gray-600 hover:text-neon-cyan transition-all group"><i
+                      class="fa-solid fa-arrow-up group-hover:scale-125 transition-transform"></i></button><span
+                    class="text-gray-900 font-bold text-base">11</span><button
+                    class="w-8 h-8 rounded-lg bg-gray-100 hover:bg-red-100 flex items-center justify-center text-gray-600 hover:text-red-500 transition-all group"><i
+                      class="fa-solid fa-arrow-down group-hover:scale-125 transition-transform"></i></button>
+                </div>
+                <div class="flex-1">
+                  <div class="flex items-start gap-4"><img
+                      src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg"
+                      alt="David Kim"
+                      class="w-12 h-12 rounded-full flex-shrink-0 shadow-sm">
+                    <div class="flex-1">
+                      <div class="flex items-center gap-3 mb-3 flex-wrap"><span
+                          class="font-bold text-gray-900">David Kim</span><span
+                          class="text-gray-500 text-sm">6 hours ago</span></div>
+                      <p class="text-gray-700 leading-relaxed mb-4 text-base">
+                        Don't forget about testing! I always add a
+                        <code class="px-2 py-1 bg-gray-100 rounded text-sm font-mono">tests/</code>
+                        directory at the root level that mirrors your app
+                        structure. Makes it super easy to find and write tests.
+                        Also consider adding
+                        <code class="px-2 py-1 bg-gray-100 rounded text-sm font-mono">pytest.ini</code>
+                        and
+                        <code class="px-2 py-1 bg-gray-100 rounded text-sm font-mono">.coveragerc</code>
+                        for test configuration.
+                      </p>
+                      <div
+                        class="flex items-center gap-6 text-gray-600 text-sm">
+                        <button
+                          class="hover:text-neon-cyan transition-colors flex items-center gap-2 font-medium"><i
+                            class="fa-solid fa-reply"></i> Reply
+                        </button><button
+                          class="hover:text-neon-orange transition-colors flex items-center gap-2"><i
+                            class="fa-solid fa-heart"></i> 6
+                        </button></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div><!-- Load More Comments -->
+          <div class="mt-10 pt-8 border-t border-gray-200 text-center"><button
+              class="px-8 py-3 bg-gray-100 hover:bg-gray-200 rounded-xl text-gray-700 hover:text-gray-900 font-semibold text-sm transition-all border border-gray-200">
+              Load More Comments (8 remaining)
+            </button></div>
+        </section>
+      </main>
+    </div><!-- Fixed Top Navigation -->
+    <nav id="header"
+      class="fixed w-full z-50 glass-panel border-b border-gray-200 transition-all duration-300">
+      <div
+        class="max-w-[1440px] mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
+        <div class="flex items-center gap-3 cursor-pointer group">
+          <div
+            class="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-neon-purple group-hover:scale-105 transition-transform">
+            <i class="fa-solid fa-brain text-xl text-white"></i></div><span
+            class="font-display font-bold text-2xl tracking-tight text-gray-900">Synapse</span>
+        </div>
+        <div
+          class="hidden md:flex items-center gap-8 bg-white/80 px-8 py-3 rounded-[20px] border border-gray-200 backdrop-blur-md shadow-sm">
+          <a href="#"
+            class="text-sm font-medium text-gray-700 hover:text-neon-cyan transition-colors">Home</a><a
+            href="#"
+            class="text-sm font-medium text-gray-700 hover:text-neon-purple transition-colors">Courses</a><a
+            href="#"
+            class="text-sm font-medium text-neon-purple">Community</a><a
+            href="#"
+            class="text-sm font-medium text-gray-700 hover:text-neon-orange transition-colors">Analytics</a>
+        </div>
+        <div class="flex items-center gap-4"><button
+            class="hidden lg:flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl transition-all"><i
+              class="fa-solid fa-bell text-gray-700"></i></button><img
+            src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg"
+            alt="Profile"
+            class="w-10 h-10 rounded-full shadow-sm cursor-pointer hover:ring-2 ring-neon-purple transition-all">
+        </div>
+      </div>
+    </nav>
+  </body>
+
+</html>
