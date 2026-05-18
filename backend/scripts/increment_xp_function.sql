@@ -10,9 +10,9 @@ BEGIN
   UPDATE public.users
   SET
     xp_points  = xp_points + amount,
-    -- Simple level formula: level = 1 + floor(xp / 500)
-    -- Level 1: 0–499 XP, Level 2: 500–999 XP, etc.
-    level      = 1 + FLOOR((xp_points + amount) / 500),
+    -- Advanced level formula matching gamification.js: 
+    -- level = floor(sqrt(xp / 50)) + 1
+    level      = FLOOR(SQRT((xp_points + amount) / 50.0)) + 1,
     updated_at = NOW()
   WHERE id = user_id;
 END;
