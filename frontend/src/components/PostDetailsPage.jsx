@@ -2,7 +2,7 @@ import React from 'react';
 import { 
   Zap, 
   ArrowLeft, 
-  Hashtag, 
+  Hash, 
   Copy, 
   ArrowUp, 
   ArrowDown, 
@@ -11,7 +11,7 @@ import {
   MessageSquare, 
   Heart, 
   Code2, 
-  ImageIcon, 
+  Image as ImageIcon, 
   Send, 
   Home, 
   GraduationCap, 
@@ -53,10 +53,7 @@ const PostDetailsPage = () => {
       <nav className="fixed w-full z-50 bg-white/80 backdrop-blur-xl border-b border-gray-200 h-20">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 h-full flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
-              <Zap className="w-6 h-6 text-white fill-white" />
-            </div>
-            <span className="font-syne font-bold text-2xl tracking-tight text-gray-900">Synapse</span>
+            <img src="/brand/logo-side.png" alt="Synapse" className="h-10 object-contain group-hover:scale-105 transition-transform" />
           </div>
           <div className="hidden md:flex items-center gap-8 bg-slate-50/50 px-8 py-2.5 rounded-2xl border border-gray-100 shadow-sm">
             <a href="#" className="text-sm font-bold text-gray-500 hover:text-cyan-600 transition-all uppercase tracking-widest">Home</a>
@@ -101,7 +98,7 @@ const PostDetailsPage = () => {
               <nav className="space-y-1">
                 {[
                   { name: 'Trending', icon: Flame, color: 'text-orange-500' },
-                  { name: 'Topics', icon: Hashtag, color: 'text-cyan-500' },
+                  { name: 'Topics', icon: Hash, color: 'text-cyan-500' },
                   { name: 'Leaderboard', icon: Trophy, color: 'text-purple-500' },
                 ].map((link) => (
                   <a key={link.name} href="#" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-gray-600 hover:bg-slate-50 transition-all text-sm group font-medium">
@@ -150,7 +147,7 @@ const PostDetailsPage = () => {
                   <p className="text-gray-400 text-xs font-bold mt-1 uppercase tracking-tighter">Posted 2 hours ago</p>
                 </div>
                 <div className="flex items-center gap-2 px-4 py-2 bg-cyan-50 text-cyan-700 rounded-xl text-[10px] font-bold border border-cyan-100 uppercase tracking-widest">
-                  <Hashtag className="w-3.5 h-3.5" />
+                  <Hash className="w-3.5 h-3.5" />
                   web-development
                 </div>
               </div>

@@ -8,10 +8,7 @@ const UserDashboard = () => {
         {/* Logo */}
         <div className="h-20 flex items-center px-6 border-b border-gray-100">
           <div className="flex items-center gap-2 cursor-pointer">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center shadow-lg">
-              <i className="fa-solid fa-brain text-white text-lg"></i>
-            </div>
-            <span className="font-poppins font-bold text-xl tracking-tight text-gray-900">Synapse</span>
+            <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
           </div>
         </div>
 

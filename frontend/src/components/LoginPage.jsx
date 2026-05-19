@@ -20,7 +20,9 @@ const LoginPage = () => {
           {/* Left Side - Branding & Visual */}
           <div id="login-left-panel" className="hidden lg:flex flex-col gap-8 justify-center">
             {/* Logo */}
-            <div className="flex items-center gap-3 mb-4"></div>
+            <div className="flex items-center gap-3 mb-4">
+              <img src="/brand/logo-side.png" alt="Synapse" className="h-12 object-contain" />
+            </div>
             <div className="space-y-6">
               <h1 className="font-display font-bold text-5xl lg:text-6xl leading-[1.1] tracking-tight text-gray-900">
                 Welcome Back to <br />

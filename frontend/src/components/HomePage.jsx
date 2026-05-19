@@ -44,10 +44,7 @@ const HomePage = () => {
       {/* --- NAVBAR --- */}
       <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-white/5">
         <div className="flex items-center gap-2 cursor-pointer">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-pink flex items-center justify-center shadow-glow">
-            <Zap className="w-5 h-5 text-white fill-white" />
-          </div>
-          <span className="font-syne font-extrabold text-xl tracking-tighter">Synapse</span>
+          <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
         </div>
         <div className="hidden lg:flex items-center gap-10">
           {[
@@ -75,6 +72,7 @@ const HomePage = () => {
       <main>
         {/* --- HERO SECTION --- */}
         <section className="relative pt-[200px] pb-[140px] px-8 overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-full opacity-5 pointer-events-none z-0 mix-blend-overlay bg-repeat" style={{ backgroundImage: 'url(/brand/pattern-mauve.png)', backgroundSize: '400px' }}></div>
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(124,109,250,0.2)_0%,transparent_70%)] pointer-events-none" />
           
           <div className="max-w-7xl mx-auto grid lg:grid-cols-[1.1fr_1fr] gap-24 items-center">
@@ -532,8 +530,7 @@ const HomePage = () => {
         <div className="max-w-7xl mx-auto grid md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.5fr] gap-20 mb-32 relative z-10">
           <div className="space-y-10">
             <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-accent to-pink flex items-center justify-center shadow-glow text-white"><Zap className="w-6 h-6 text-white fill-white" /></div>
-              <span className="font-syne font-black text-2xl tracking-tighter text-white">Synapse</span>
+              <img src="/brand/logo-side.png" alt="Synapse" className="h-10 object-contain" />
             </div>
             <p className="text-text3 text-lg leading-relaxed max-w-sm font-medium opacity-80">The definitive AI learning platform for the next generation. Learn smarter, faster, and together.</p>
             <div className="flex gap-5">

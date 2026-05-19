@@ -36,7 +36,9 @@ const SignUpPage = () => {
         
         {/* Left Panel */}
         <div id="left-panel" className="hidden lg:flex flex-col justify-center gap-8 px-6">
-          <div className="flex items-center gap-3 cursor-pointer group"></div>
+          <div className="flex items-center gap-3 cursor-pointer group">
+            <img src="/brand/logo-side.png" alt="Synapse" className="h-12 object-contain" />
+          </div>
           <div>
             <h1 className="font-display font-bold text-5xl lg:text-6xl leading-tight tracking-tight text-gray-900 mb-6">
               Join the Future of <span className="text-gradient">Learning</span>

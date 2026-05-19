@@ -29,10 +29,7 @@ const CreatePostPage = () => {
         {/* Logo */}
         <div className="p-6 border-b border-gray-200">
           <div className="flex items-center gap-3 cursor-pointer group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
-              <Zap className="w-6 h-6 text-white fill-white" />
-            </div>
-            <span className="font-syne font-bold text-2xl tracking-tight text-gray-900">Synapse</span>
+            <img src="/brand/logo-side.png" alt="Synapse" className="h-10 object-contain group-hover:scale-105 transition-transform" />
           </div>
         </div>
 

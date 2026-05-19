@@ -34,6 +34,8 @@ export default {
           orange: '#FF6F00',
         },
         brand: {
+          turquoise: '#00B8D4',
+          mauve: '#9C27B0',
           50: '#F0F9FF',
           100: '#E0F2FE',
           500: '#0EA5E9',

@@ -27,10 +27,7 @@ const ContactPage = () => {
       {/* Header/Navbar */}
       <nav className="flex items-center justify-between px-6 py-4 border-b border-white/5 backdrop-blur-md sticky top-0 z-50 bg-bg/80">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-gradient-to-br from-accent to-pink rounded-lg flex items-center justify-center">
-            <Zap className="w-5 h-5 text-white fill-white" />
-          </div>
-          <span className="text-xl font-bold font-syne tracking-tight">Synapse</span>
+          <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
         </div>
         <div className="hidden md:flex items-center gap-8 text-sm font-medium text-text2">
           {[
@@ -303,8 +300,8 @@ const ContactPage = () => {
             <div className="absolute bottom-0 left-0 w-64 h-64 bg-pink/10 rounded-full blur-[100px] -ml-32 -mb-32" />
             
             <div className="relative z-10 space-y-8">
-              <div className="w-16 h-16 bg-gradient-to-br from-accent to-pink rounded-2xl flex items-center justify-center mx-auto shadow-lg shadow-accent/20">
-                <Zap className="w-8 h-8 text-white fill-white" />
+              <div className="flex items-center justify-center mx-auto">
+                <img src="/brand/logo-side.png" alt="Synapse" className="h-12 object-contain" />
               </div>
               <h2 className="text-4xl md:text-5xl font-bold font-syne">Ready to Start Learning?</h2>
               <p className="text-text2 text-lg max-w-xl mx-auto">

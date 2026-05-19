@@ -66,10 +66,7 @@ const LibraryDashboardPage = () => {
       <aside className="w-64 bg-white border-r border-gray-200 flex-shrink-0 hidden lg:flex flex-col fixed h-full z-40">
         <div className="p-6 border-b border-gray-200">
           <div className="flex items-center gap-2 cursor-pointer group">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
-              <Zap className="w-5 h-5 text-white fill-white" />
-            </div>
-            <span className="font-syne font-bold text-xl tracking-tight text-gray-900">Synapse</span>
+            <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
           </div>
         </div>
         <nav className="flex-1 p-4 space-y-2">

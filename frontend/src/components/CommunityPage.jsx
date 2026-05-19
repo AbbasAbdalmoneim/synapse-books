@@ -65,10 +65,7 @@ const CommunityPage = () => {
       <aside className="fixed left-0 top-0 h-screen w-64 bg-white/85 backdrop-blur-xl border-r border-gray-200 z-40 flex flex-col">
         <div className="p-6 border-b border-gray-200">
           <div className="flex items-center gap-2 cursor-pointer">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center shadow-lg">
-              <Zap className="w-5 h-5 text-white fill-white" />
-            </div>
-            <span className="font-poppins font-bold text-xl tracking-tight text-gray-900">Synapse</span>
+            <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
           </div>
         </div>
         

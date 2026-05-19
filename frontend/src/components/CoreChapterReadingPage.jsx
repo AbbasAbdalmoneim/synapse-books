@@ -17,7 +17,7 @@ import {
   ThumbsUp, 
   Copy, 
   Mic, 
-  ImageIcon, 
+  Image as ImageIcon, 
   Send 
 } from 'lucide-react';
 
