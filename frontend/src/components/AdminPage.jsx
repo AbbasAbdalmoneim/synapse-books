@@ -82,7 +82,19 @@ const AdminPage = () => {
       const result = await response.json();
 
       if (response.ok) {
-        setStatus({ type: 'success', message: `Successfully ingested: ${formData.title}` });
+        const services = [];
+        if (!formData.skipR2) services.push('R2');
+        if (!formData.skipSupabase) services.push('Supabase');
+        if (!formData.skipQdrant) services.push('Qdrant');
+        
+        const serviceList = services.length > 0 
+          ? ` (Updated: ${services.join(', ')})` 
+          : ' (Metadata only)';
+
+        setStatus({ 
+          type: 'success', 
+          message: `Successfully ingested: ${formData.title}${serviceList}` 
+        });
         setFormData({
           title: '',
           author: '',
@@ -94,7 +106,10 @@ const AdminPage = () => {
           isbn: '',
           published_in: new Date().getFullYear().toString(),
           bucket_name: '',
-          folder_path: 'programming-books'
+          folder_path: 'programming-books',
+          skipR2: false,
+          skipSupabase: false,
+          skipQdrant: false
         });
         setFile(null);
       } else {
