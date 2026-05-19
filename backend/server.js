@@ -6,6 +6,7 @@ const cors = require('cors');
 const chatRoutes   = require('./routes/chat');
 const searchRoutes = require('./routes/search');
 const gamificationRoutes = require('./routes/gamification');
+const adminRoutes = require('./routes/admin');
 
 const app = express();
 
@@ -32,6 +33,7 @@ app.get('/', (req, res) => {
 app.use('/api/chat',   chatRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/gamification', gamificationRoutes);
+app.use('/api/admin', adminRoutes);
 
 // ── Health Check ──────────────────────────────────────────────
 app.get('/api/health', (req, res) => {

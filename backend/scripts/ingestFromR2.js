@@ -107,4 +107,4 @@ async function main(config) {
     } catch (err) { console.error(`\n💥 FAILED:`, err); }
 }
 
-main({ r2Key: 'programming-books/CI_CD/CICD_with_Docker_and_Kubernetes.pdf', title: 'CI_CD with Docker and Kubernetes', author: 'Semaphore' });
+main({ r2Key: '{R2 Path/book_name.pdf}', title: '{book title}', author: '{book author}' });

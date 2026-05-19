@@ -1,0 +1,244 @@
+const express = require('express');
+const multer = require('multer');
+const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+const pdfParse = require('pdf-parse');
+const crypto = require('crypto');
+const ai = require('../lib/ai');
+const { supabaseAdmin } = require('../lib/supabase');
+const { embed, chunkText } = require('../lib/embeddings');
+const { client, COLLECTIONS, getQdrantClient } = require('../lib/qdrant');
+const { extractChapters } = require('../lib/ingest');
+
+const router = express.Router();
+const storage = multer.memoryStorage();
+const upload = multer({ storage: storage });
+
+// Initialize R2 Client
+const r2 = new S3Client({
+    region: 'auto',
+    endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    credentials: {
+        accessKeyId: process.env.R2_ACCESS_KEY_ID,
+        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY
+    },
+});
+
+router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
+    try {
+        const {
+            title,
+            author,
+            description,
+            genres,
+            tags,
+            level,
+            language,
+            isbn,
+            published_in,
+            bucket_name: userInputBucket,
+            folder_path: userInputFolder,
+            skipR2,
+            skipSupabase,
+            skipQdrant
+        } = req.body;
+
+        const file = req.file;
+
+        if (!file) {
+            return res.status(400).json({ error: 'No PDF file uploaded' });
+        }
+
+        const skipR2Flag = skipR2 === 'true';
+        const skipSupabaseFlag = skipSupabase === 'true';
+        const skipQdrantFlag = skipQdrant === 'true';
+
+        // Determine target bucket and key
+        const targetBucket = userInputBucket || process.env.R2_BUCKET_NAME;
+        const folderPath = userInputFolder || 'general';
+        const r2Key = `${folderPath}/${file.originalname}`;
+
+        if (!skipR2Flag) {
+            console.log(`[STEP 1/5] 📤 Uploading to R2 | Bucket: ${targetBucket} | Key: ${r2Key}`);
+            
+            const uploadCommand = new PutObjectCommand({
+                Bucket: targetBucket,
+                Key: r2Key,
+                Body: file.buffer,
+                ContentType: 'application/pdf',
+            });
+
+            try {
+                await r2.send(uploadCommand);
+            } catch (r2Error) {
+                console.error('❌ R2 Upload Failed:', r2Error);
+                throw new Error(`R2 Upload Failed (Bucket: ${targetBucket}): ${r2Error.message}`);
+            }
+        } else {
+            console.log(`[STEP 1/5] ⏭️ Skipping R2 Upload for Key: ${r2Key}`);
+        }
+
+        console.log('[STEP 2/5] 📄 Extracting Text & Chapters...');
+        let chapters = [];
+        let pageTexts = [];
+        let numPages = 0;
+
+        try {
+            // New Ingestion Logic (Bookmarks -> AI Fallback)
+            const extractionResult = await extractChapters(file.buffer);
+            chapters = extractionResult.chapters;
+            pageTexts = extractionResult.pageTexts;
+            numPages = extractionResult.numPages;
+        } catch (extractionError) {
+            console.warn('⚠️ New ingestion logic failed, falling back to legacy logic:', extractionError.message);
+            // Legacy Logic Fallback
+            const pdfData = await pdfParse(file.buffer);
+            const fullText = pdfData.text.replace(/\t/g, ' ');
+            numPages = pdfData.numpages;
+
+            const tocContext = fullText.slice(0, 10000);
+            const aiResponse = await ai.chat(
+                `Return ONLY JSON: {"chapters": [{"title": "Exact Title", "pageStart": 1}]}`,
+                `Identify chapters and their START PAGE numbers from this Table of Contents:\n${tocContext}`
+            );
+            
+            // Map legacy response to new format
+            chapters = aiResponse.chapters.map(ch => ({ title: ch.title, pageStart: ch.pageStart }));
+            pageTexts = [fullText]; 
+        }
+
+        console.log(`   ✅ Found ${chapters.length} chapters.`);
+
+        console.log('[STEP 4/5] 🗄️ Saving Book to Supabase...');
+        let book;
+        if (!skipSupabaseFlag) {
+            const { data: b, error: bookError } = await supabaseAdmin.from('books').upsert(
+                {
+                    title,
+                    author,
+                    description,
+                    genres: genres ? JSON.parse(genres) : [],
+                    tags: tags ? JSON.parse(tags) : [],
+                    difficulty_level: level,
+                    language,
+                    isbn,
+                    published_in: parseInt(published_in),
+                    total_pages: numPages,
+                    r2_key: r2Key,
+                    cover_url: '' 
+                },
+                { onConflict: 'title' }
+            ).select('id, title').single();
+
+            if (bookError) throw bookError;
+            book = b;
+        } else {
+            console.log('   ⏭️ Skipping Supabase Upsert, fetching existing book...');
+            const { data: b, error: fetchError } = await supabaseAdmin.from('books').select('id, title').eq('title', title).single();
+            if (fetchError) throw new Error(`Could not find book in Supabase to skip upsert: ${fetchError.message}`);
+            book = b;
+        }
+
+        let dbChapters = [];
+        if (!skipSupabaseFlag) {
+            console.log('   🗄️ Saving Chapters to Supabase...');
+            for (let idx = 0; idx < chapters.length; idx++) {
+                const ch = chapters[idx];
+                const { data: dbChap, error: chapError } = await supabaseAdmin.from('chapters').upsert({
+                    book_id: book.id,
+                    title: ch.title,
+                    page_start: ch.pageStart,
+                    chapter_number: idx + 1
+                }, { onConflict: 'book_id, title' }).select('id').single();
+
+                if (chapError) throw chapError;
+                dbChapters.push({ ...ch, dbId: dbChap.id });
+            }
+        } else if (!skipQdrantFlag) {
+            console.log('   ⏭️ Fetching existing Chapters from Supabase...');
+            for (let idx = 0; idx < chapters.length; idx++) {
+                const ch = chapters[idx];
+                const { data: dc, error: fetchChapError } = await supabaseAdmin.from('chapters')
+                    .select('id').eq('book_id', book.id).eq('title', ch.title).single();
+                if (fetchChapError) {
+                    console.warn(`Warning: Chapter ${ch.title} not found. Fallback ID used.`);
+                    dbChapters.push({ ...ch, dbId: crypto.randomUUID() });
+                } else {
+                    dbChapters.push({ ...ch, dbId: dc.id });
+                }
+            }
+        }
+
+        if (!skipQdrantFlag) {
+            console.log('[STEP 5/5] 🧠 Ingesting into Qdrant...');
+            await getQdrantClient();
+
+            for (let idx = 0; idx < chapters.length; idx++) {
+                const ch = dbChapters.length > 0 ? dbChapters[idx] : chapters[idx];
+                const nextCh = chapters[idx + 1];
+
+                let chapterText = "";
+                if (pageTexts.length > 1) {
+                    const startIndex = ch.pageStart - 1;
+                    const endIndex = nextCh ? nextCh.pageStart - 1 : pageTexts.length;
+                    chapterText = pageTexts.slice(startIndex, endIndex).join('\n').trim();
+                } else {
+                    chapterText = pageTexts[0] || "";
+                }
+
+                if (chapterText.length < 100 && chapters.length === 1) {
+                    chapterText = pageTexts.join('\n');
+                }
+
+                const textChunks = chunkText(chapterText);
+                console.log(`   👉 Processing: ${ch.title} (${textChunks.length} chunks)`);
+
+                let points = [];
+                for (let i = 0; i < textChunks.length; i++) {
+                    const vector = await embed(textChunks[i]);
+
+                    points.push({
+                        id: crypto.randomUUID(),
+                        vector: vector,
+                        payload: {
+                            text: textChunks[i],
+                            book_id: book.id,
+                            book_title: book.title,
+                            chapter_id: ch.dbId || crypto.randomUUID(),
+                            chapter_title: ch.title,
+                            page_start: ch.pageStart
+                        }
+                    });
+
+                    if (points.length >= 50) {
+                        await client.upsert(COLLECTIONS.BOOK_CHUNKS, {
+                            wait: true,
+                            points: points
+                        });
+                        points = [];
+                    }
+                }
+                if (points.length > 0) {
+                    await client.upsert(COLLECTIONS.BOOK_CHUNKS, {
+                        wait: true,
+                        points: points
+                    });
+                }
+            }
+        } else {
+            console.log('[STEP 5/5] ⏭️ Skipping Qdrant Indexing...');
+        }
+
+        res.json({
+            success: true,
+            message: `Book "${title}" ingested successfully`,
+            bookId: book.id,
+            chaptersFound: chapters.length
+        });
+
+    } catch (err) {
+        console.error('Ingestion Error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+module.exports = router;
