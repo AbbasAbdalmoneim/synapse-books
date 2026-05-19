@@ -143,12 +143,16 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
             console.log('   🗄️ Saving Chapters to Supabase...');
             for (let idx = 0; idx < chapters.length; idx++) {
                 const ch = chapters[idx];
+                const nextCh = chapters[idx + 1];
+                const pageEnd = nextCh ? nextCh.pageStart - 1 : numPages;
+
                 const { data: dbChap, error: chapError } = await supabaseAdmin.from('chapters').upsert({
                     book_id: book.id,
                     title: ch.title,
                     page_start: ch.pageStart,
+                    page_end: pageEnd,
                     chapter_number: idx + 1
-                }, { onConflict: 'book_id, title' }).select('id').single();
+                }, { onConflict: 'book_id, chapter_number' }).select('id').single();
 
                 if (chapError) throw chapError;
                 dbChapters.push({ ...ch, dbId: dbChap.id });
@@ -158,7 +162,7 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
             for (let idx = 0; idx < chapters.length; idx++) {
                 const ch = chapters[idx];
                 const { data: dc, error: fetchChapError } = await supabaseAdmin.from('chapters')
-                    .select('id').eq('book_id', book.id).eq('title', ch.title).single();
+                    .select('id').eq('book_id', book.id).eq('chapter_number', idx + 1).single();
                 if (fetchChapError) {
                     console.warn(`Warning: Chapter ${ch.title} not found. Fallback ID used.`);
                     dbChapters.push({ ...ch, dbId: crypto.randomUUID() });
@@ -215,6 +219,7 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
                             points: points
                         });
                         points = [];
+                        console.log(`      ✓ Embedded and upserted ${i + 1}/${textChunks.length} chunks...`);
                     }
                 }
                 if (points.length > 0) {
@@ -222,6 +227,7 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
                         wait: true,
                         points: points
                     });
+                    console.log(`      ✓ Embedded and upserted ${textChunks.length}/${textChunks.length} chunks...`);
                 }
             }
         } else {
