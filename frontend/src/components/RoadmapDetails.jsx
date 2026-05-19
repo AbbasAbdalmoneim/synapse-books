@@ -143,19 +143,19 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
   return (
     <div className="antialiased selection:bg-purple-600 selection:text-white bg-[#F8F9FA] font-inter">
       {/* Navigation */}
-      <nav className="fixed w-full z-50 bg-white/85 backdrop-blur-md border-b border-gray-200 transition-all duration-300">
+      <nav className="fixed w-full z-50 bg-bg2/85 backdrop-blur-md border-b border-border transition-all duration-300">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
           <div onClick={onBack} className="flex items-center gap-3 cursor-pointer group">
             <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
           </div>
-          <div className="hidden md:flex items-center gap-8 bg-white/80 px-8 py-3 rounded-[20px] border border-gray-200 backdrop-blur-md shadow-sm">
-            <a href="#" className="text-sm font-medium text-gray-700 hover:text-cyan-600 transition-colors">Home</a>
-            <a href="#" className="text-sm font-medium text-gray-700 hover:text-purple-600 transition-colors">Superpowers</a>
-            <a href="#" className="text-sm font-medium text-gray-700 hover:text-orange-500 transition-colors">Library</a>
-            <a href="#" className="text-sm font-medium text-gray-700 hover:text-gray-900 transition-colors">Community</a>
+          <div className="hidden md:flex items-center gap-8 bg-bg2/80 px-8 py-3 rounded-[20px] border border-border backdrop-blur-md shadow-sm">
+            <a href="#" className="text-sm font-medium text-text2 hover:text-cyan-600 transition-colors">Home</a>
+            <a href="#" className="text-sm font-medium text-text2 hover:text-purple-600 transition-colors">Superpowers</a>
+            <a href="#" className="text-sm font-medium text-text2 hover:text-orange-500 transition-colors">Library</a>
+            <a href="#" className="text-sm font-medium text-text2 hover:text-text transition-colors">Community</a>
           </div>
           <div className="flex items-center gap-4">
-            <button className="hidden lg:block text-sm font-medium text-gray-700 hover:text-gray-900 px-4 py-2 transition-colors">Login</button>
+            <button className="hidden lg:block text-sm font-medium text-text2 hover:text-text px-4 py-2 transition-colors">Login</button>
             <button className="bg-gradient-to-r from-cyan-500 to-purple-600 text-white px-6 py-2.5 rounded-full font-semibold text-sm hover:shadow-lg transition-all">Get Started</button>
           </div>
         </div>
@@ -169,54 +169,54 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 relative z-10">
           <div className="grid lg:grid-cols-12 gap-12 items-start">
             <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 bg-white/90 border border-purple-200 px-4 py-2 rounded-full mb-6 backdrop-blur-sm shadow-sm">
+              <div className="inline-flex items-center gap-2 bg-bg2/90 border border-purple-200 px-4 py-2 rounded-full mb-6 backdrop-blur-sm shadow-sm">
                 <Zap className="w-4 h-4 text-purple-600" />
-                <span className="text-sm font-semibold text-gray-700">Learning Roadmap</span>
+                <span className="text-sm font-semibold text-text2">Learning Roadmap</span>
               </div>
               
-              <h1 className="font-display font-bold text-5xl lg:text-6xl leading-tight mb-6 text-gray-900">
+              <h1 className="font-display font-bold text-5xl lg:text-6xl leading-tight mb-6 text-text">
                 {data.title} <span className="bg-gradient-to-r from-cyan-500 via-purple-600 to-orange-500 bg-clip-text text-transparent">Roadmap</span>
               </h1>
               
-              <p className="text-lg text-gray-600 leading-relaxed mb-8 max-w-2xl">
+              <p className="text-lg text-text2 leading-relaxed mb-8 max-w-2xl">
                 {data.description}
               </p>
               
               <div className="flex flex-wrap items-center gap-3 mb-8">
-                <div className="px-4 py-2 bg-white border border-cyan-200 rounded-full text-sm font-medium text-gray-700 shadow-sm flex items-center gap-2">
+                <div className="px-4 py-2 bg-bg2 border border-cyan-200 rounded-full text-sm font-medium text-text2 shadow-sm flex items-center gap-2">
                   <BarChart3 className="w-4 h-4 text-cyan-500" /> {data.level}
                 </div>
-                <div className="px-4 py-2 bg-white border border-purple-200 rounded-full text-sm font-medium text-gray-700 shadow-sm flex items-center gap-2">
+                <div className="px-4 py-2 bg-bg2 border border-purple-200 rounded-full text-sm font-medium text-text2 shadow-sm flex items-center gap-2">
                   <Clock className="w-4 h-4 text-purple-600" /> {data.duration}
                 </div>
-                <div className="px-4 py-2 bg-white border border-orange-200 rounded-full text-sm font-medium text-gray-700 shadow-sm flex items-center gap-2">
+                <div className="px-4 py-2 bg-bg2 border border-orange-200 rounded-full text-sm font-medium text-text2 shadow-sm flex items-center gap-2">
                   <Layout className="w-4 h-4 text-orange-500" /> {data.modulesCount} Modules
                 </div>
               </div>
             </div>
             
             <div className="lg:col-span-5">
-              <div className="bg-white/85 backdrop-blur-md rounded-3xl p-8 border border-gray-200 shadow-xl sticky top-28">
+              <div className="bg-bg2/85 backdrop-blur-md rounded-3xl p-8 border border-border shadow-xl sticky top-28">
                 <div className="text-center mb-6">
                   <div className="inline-flex items-center gap-2 bg-green-100 border border-green-200 px-4 py-2 rounded-full mb-4">
                     <CheckCircle2 className="w-4 h-4 text-green-600" />
                     <span className="text-sm font-bold text-green-700">Free Forever</span>
                   </div>
-                  <p className="text-sm text-gray-600 mb-6">Join <span className="font-bold text-gray-900">{data.learners}</span> learners on this path</p>
+                  <p className="text-sm text-text2 mb-6">Join <span className="font-bold text-text">{data.learners}</span> learners on this path</p>
                 </div>
                 
                 <button className="w-full py-4 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-2xl font-bold text-white text-lg hover:shadow-2xl transition-all transform hover:-translate-y-1 mb-4">
                   <Zap className="inline mr-2 w-5 h-5" /> Start This Path for Free
                 </button>
                 
-                <div className="grid grid-cols-2 gap-4 pt-6 border-t border-gray-200">
+                <div className="grid grid-cols-2 gap-4 pt-6 border-t border-border">
                   <div className="text-center">
                     <div className="text-3xl font-bold text-cyan-500 mb-1">{data.learners.replace('+', '')}</div>
-                    <div className="text-xs text-gray-600">Active Learners</div>
+                    <div className="text-xs text-text2">Active Learners</div>
                   </div>
                   <div className="text-center">
                     <div className="text-3xl font-bold text-purple-600 mb-1">{data.rating}</div>
-                    <div className="text-xs text-gray-600 flex items-center justify-center gap-1">
+                    <div className="text-xs text-text2 flex items-center justify-center gap-1">
                       <Star className="w-3 h-3 text-orange-400 fill-orange-400" />
                       Rating
                     </div>
@@ -229,18 +229,18 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
       </section>
 
       {/* Skills Section */}
-      <section className="py-16 bg-white">
+      <section className="py-16 bg-bg2">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12">
-          <h3 className="text-center font-display text-2xl font-bold text-gray-900 mb-8">Technologies You'll Master</h3>
+          <h3 className="text-center font-display text-2xl font-bold text-text mb-8">Technologies You'll Master</h3>
           
           <div className="flex flex-wrap justify-center items-center gap-6">
             {data.technologies.map((tech, index) => (
-              <div key={index} className="bg-white/85 backdrop-blur-md px-6 py-4 rounded-2xl border border-gray-200 hover:border-blue-300 hover:shadow-md transition-all group">
+              <div key={index} className="bg-bg2/85 backdrop-blur-md px-6 py-4 rounded-2xl border border-border hover:border-blue-300 hover:shadow-md transition-all group">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 flex items-center justify-center group-hover:scale-110 transition-transform">
                     {tech.icon}
                   </div>
-                  <span className="font-semibold text-gray-700">{tech.name}</span>
+                  <span className="font-semibold text-text2">{tech.name}</span>
                 </div>
               </div>
             ))}
@@ -255,8 +255,8 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 relative z-10">
           <div className="text-center mb-16">
             <h2 className="text-purple-600 font-bold tracking-wider uppercase text-sm mb-3">Your Learning Journey</h2>
-            <h3 className="font-display text-4xl lg:text-5xl font-bold mb-6 text-gray-900">Curriculum & Books</h3>
-            <p className="text-gray-600 text-lg max-w-2xl mx-auto">A carefully curated step-by-step path with hand-picked books and resources to guide you from beginner to expert.</p>
+            <h3 className="font-display text-4xl lg:text-5xl font-bold mb-6 text-text">Curriculum & Books</h3>
+            <p className="text-text2 text-lg max-w-2xl mx-auto">A carefully curated step-by-step path with hand-picked books and resources to guide you from beginner to expert.</p>
           </div>
           
           <div className="max-w-4xl mx-auto relative">
@@ -270,14 +270,14 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
                       <span className="font-display font-bold text-white text-xl">{module.id}</span>
                     </div>
                     
-                    <div className="bg-white/85 backdrop-blur-md rounded-3xl p-8 border border-gray-200 hover:border-cyan-300 hover:shadow-xl transition-all">
+                    <div className="bg-bg2/85 backdrop-blur-md rounded-3xl p-8 border border-border hover:border-cyan-300 hover:shadow-xl transition-all">
                       <div className="flex items-start justify-between mb-6">
                         <div>
                           <div className={`lg:hidden inline-flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br ${module.accent === 'cyan' ? 'from-cyan-400 to-cyan-600' : 'from-purple-400 to-purple-600'} mb-4 text-white font-bold`}>
                             {module.id}
                           </div>
-                          <h4 className="font-display text-2xl font-bold text-gray-900 mb-2">{module.title}</h4>
-                          <p className="text-gray-600 leading-relaxed max-w-2xl">
+                          <h4 className="font-display text-2xl font-bold text-text mb-2">{module.title}</h4>
+                          <p className="text-text2 leading-relaxed max-w-2xl">
                             {module.description}
                           </p>
                         </div>
@@ -290,17 +290,17 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
                       </div>
                       
                       <div>
-                        <h5 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <h5 className="font-semibold text-text mb-4 flex items-center gap-2">
                           <BookOpen className="w-4 h-4 text-cyan-500" />
                           Recommended Books
                         </h5>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                           {module.books.map((book, bIndex) => (
                             <div key={bIndex} className="group cursor-pointer">
-                              <div className="bg-white rounded-xl p-3 border border-gray-200 hover:border-cyan-300 hover:shadow-md transition-all h-40 flex items-center justify-center overflow-hidden">
+                              <div className="bg-bg2 rounded-xl p-3 border border-border hover:border-cyan-300 hover:shadow-md transition-all h-40 flex items-center justify-center overflow-hidden">
                                 <img className="w-full h-full object-cover rounded-lg" src={book.image} alt={book.title} />
                               </div>
-                              <p className="text-xs text-gray-600 mt-2 text-center font-medium">{book.title}</p>
+                              <p className="text-xs text-text2 mt-2 text-center font-medium">{book.title}</p>
                             </div>
                           ))}
                         </div>
@@ -317,8 +317,8 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
       {/* Bottom CTA */}
       <section className="py-24 relative overflow-hidden bg-gradient-to-br from-purple-600 to-cyan-600">
         <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 left-0 w-96 h-96 bg-white blur-[100px] rounded-full"></div>
-          <div className="absolute bottom-0 right-0 w-96 h-96 bg-white blur-[100px] rounded-full"></div>
+          <div className="absolute top-0 left-0 w-96 h-96 bg-bg2 blur-[100px] rounded-full"></div>
+          <div className="absolute bottom-0 right-0 w-96 h-96 bg-bg2 blur-[100px] rounded-full"></div>
         </div>
         
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 text-center relative z-10">
@@ -331,10 +331,10 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
             </p>
             
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <button className="px-10 py-5 bg-white text-purple-600 rounded-2xl font-bold text-lg hover:bg-gray-100 transition-all transform hover:-translate-y-1 shadow-2xl flex items-center gap-2">
+              <button className="px-10 py-5 bg-bg2 text-purple-600 rounded-2xl font-bold text-lg hover:bg-gray-100 transition-all transform hover:-translate-y-1 shadow-2xl flex items-center gap-2">
                 <Zap className="w-5 h-5" /> Create Free Account
               </button>
-              <button className="px-10 py-5 bg-white/10 backdrop-blur-sm border-2 border-white text-white rounded-2xl font-bold text-lg hover:bg-white/20 transition-all flex items-center gap-2">
+              <button className="px-10 py-5 bg-bg2/10 backdrop-blur-sm border-2 border-white text-white rounded-2xl font-bold text-lg hover:bg-bg2/20 transition-all flex items-center gap-2">
                 <Play className="w-5 h-5" /> Watch Demo
               </button>
             </div>
@@ -343,7 +343,7 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
       </section>
 
       {/* Footer */}
-      <footer className="relative bg-white pt-20 pb-10 border-t border-gray-200 overflow-hidden">
+      <footer className="relative bg-bg2 pt-20 pb-10 border-t border-border overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-cyan-500 via-purple-600 to-orange-500 opacity-50"></div>
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 relative z-10">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-16">
@@ -351,49 +351,49 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
               <div className="flex items-center gap-3">
                 <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
               </div>
-              <p className="text-gray-600 text-sm leading-relaxed max-w-xs">
+              <p className="text-text2 text-sm leading-relaxed max-w-xs">
                 The definitive AI learning platform for the next generation. Learn smarter, faster, and together.
               </p>
               <div className="flex items-center gap-4 mt-2">
                 {[X, Camera, Disc, Globe].map((Icon, i) => (
-                  <a key={i} href="#" className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:text-cyan-600 hover:border-cyan-300 transition-all shadow-sm">
+                  <a key={i} href="#" className="w-10 h-10 rounded-full bg-bg2 border border-border flex items-center justify-center text-text3 hover:text-cyan-600 hover:border-cyan-300 transition-all shadow-sm">
                     <Icon className="w-4 h-4" />
                   </a>
                 ))}
               </div>
             </div>
             <div className="lg:col-span-2">
-              <h5 className="font-bold text-gray-900 mb-6 uppercase text-sm tracking-wider">Product</h5>
+              <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Product</h5>
               <ul className="flex flex-col gap-4">
                 {['Features', 'Pricing', 'Roadmaps', 'Mobile App'].map(item => (
-                  <li key={item}><a href="#" className="text-gray-600 hover:text-cyan-600 text-sm transition-colors">{item}</a></li>
+                  <li key={item}><a href="#" className="text-text2 hover:text-cyan-600 text-sm transition-colors">{item}</a></li>
                 ))}
               </ul>
             </div>
             <div className="lg:col-span-2">
-              <h5 className="font-bold text-gray-900 mb-6 uppercase text-sm tracking-wider">Resources</h5>
+              <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Resources</h5>
               <ul className="flex flex-col gap-4">
                 {['Community', 'Help Center', 'Blog', 'API Docs'].map(item => (
-                  <li key={item}><a href="#" className="text-gray-600 hover:text-purple-600 text-sm transition-colors">{item}</a></li>
+                  <li key={item}><a href="#" className="text-text2 hover:text-purple-600 text-sm transition-colors">{item}</a></li>
                 ))}
               </ul>
             </div>
-            <div className="lg:col-span-4 bg-white/50 backdrop-blur-sm p-6 rounded-2xl border border-gray-200 shadow-lg">
-              <h5 className="font-bold text-gray-900 mb-3 text-lg">Stay Updated</h5>
-              <p className="text-gray-600 text-sm mb-6">Get learning tips and platform updates.</p>
+            <div className="lg:col-span-4 bg-bg2/50 backdrop-blur-sm p-6 rounded-2xl border border-border shadow-lg">
+              <h5 className="font-bold text-text mb-3 text-lg">Stay Updated</h5>
+              <p className="text-text2 text-sm mb-6">Get learning tips and platform updates.</p>
               <form className="flex gap-2">
-                <input type="email" placeholder="Enter your email" className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-all" />
+                <input type="email" placeholder="Enter your email" className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-sm text-text focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-all" />
                 <button type="submit" className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl font-bold text-sm hover:shadow-lg transition-all flex-shrink-0">
                   Subscribe
                 </button>
               </form>
             </div>
           </div>
-          <div className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-gray-200 gap-4">
-            <p className="text-gray-500 text-sm">© 2026 Synapse Learning. All rights reserved.</p>
+          <div className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-border gap-4">
+            <p className="text-text3 text-sm">© 2026 Synapse Learning. All rights reserved.</p>
             <div className="flex gap-6">
-              <a href="#" className="text-gray-500 hover:text-gray-900 text-sm transition-colors">Privacy Policy</a>
-              <a href="#" className="text-gray-500 hover:text-gray-900 text-sm transition-colors">Terms of Service</a>
+              <a href="#" className="text-text3 hover:text-text text-sm transition-colors">Privacy Policy</a>
+              <a href="#" className="text-text3 hover:text-text text-sm transition-colors">Terms of Service</a>
             </div>
           </div>
         </div>
@@ -403,3 +403,5 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
 };
 
 export default RoadmapDetails;
+
+

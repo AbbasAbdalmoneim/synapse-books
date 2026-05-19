@@ -19,7 +19,7 @@ const RoadmapsPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-bg2">
       <div className="fixed top-0 left-0 bg-red-500 text-white z-[9999] p-2">Roadmaps Page Active</div>
       {currentView === 'explorer' ? (
         <RoadmapsExplorer onSelectRoadmap={handleSelectRoadmap} />
@@ -31,3 +31,5 @@ const RoadmapsPage = () => {
 };
 
 export default RoadmapsPage;
+
+

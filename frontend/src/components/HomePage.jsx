@@ -40,9 +40,9 @@ const HomePage = () => {
   const [activeTab, setActiveTab] = useState('Recent');
 
   return (
-    <div className="min-h-screen bg-bg text-text font-sans selection:bg-accent/30 selection:text-white antialiased text-white">
+    <div className="min-h-screen bg-bg text-text font-sans selection:bg-accent/30 selection:text-white antialiased">
       {/* --- NAVBAR --- */}
-      <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-white/5">
+      <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
         <div className="flex items-center gap-2 cursor-pointer">
           <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
         </div>
@@ -63,7 +63,7 @@ const HomePage = () => {
           <button className="text-text2 hover:text-text text-sm font-bold transition-all px-4 py-2 uppercase tracking-widest">
             Login
           </button>
-          <button className="bg-white text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-all tracking-wide">
+          <button className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-all tracking-wide">
             Get Started
           </button>
         </div>
@@ -82,7 +82,7 @@ const HomePage = () => {
                 AI-Powered Learning Platform v2.0
               </div>
               
-              <h1 className="font-syne font-extrabold text-[clamp(3.5rem,8vw,5.5rem)] leading-[0.95] tracking-tighter">
+              <h1 className="font-syne font-extrabold text-[clamp(3.5rem,8vw,5.5rem)] leading-[0.95] tracking-tighter text-text">
                 Learn<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-br from-accent2 via-pink to-orange">Smarter</span><br />
                 with AI.
@@ -96,7 +96,7 @@ const HomePage = () => {
                 <button className="w-full sm:w-auto bg-gradient-to-br from-accent to-[#6366f1] text-white font-extrabold px-10 py-5 rounded-2xl shadow-glowHero hover:scale-[1.02] transition-all text-lg tracking-tight">
                   Start your journey now
                 </button>
-                <button className="w-full sm:w-auto bg-white/5 border border-white/10 text-text font-bold px-10 py-5 rounded-2xl flex items-center justify-center gap-3 hover:bg-white/10 transition-all text-lg backdrop-blur-sm">
+                <button className="w-full sm:w-auto bg-card border border-border text-text font-bold px-10 py-5 rounded-2xl flex items-center justify-center gap-3 hover:bg-bg transition-all text-lg backdrop-blur-sm">
                   <Play className="w-5 h-5 fill-current" />
                   Watch Demo
                 </button>
@@ -118,18 +118,18 @@ const HomePage = () => {
             <div className="relative group">
               <div className="absolute -inset-10 bg-accent/20 rounded-full blur-[120px] opacity-50 group-hover:opacity-80 transition-opacity duration-1000" />
               
-              <div className="relative z-10 aspect-square rounded-[48px] bg-gradient-to-br from-accent/20 to-pink/10 border border-white/10 backdrop-blur-3xl flex items-center justify-center overflow-hidden shadow-[0_0_100px_rgba(124,109,250,0.1)]">
-                <div className="w-72 h-72 bg-[#1a1a2e] border border-white/10 rounded-3xl flex items-center justify-center shadow-2xl transform rotate-3 hover:rotate-0 transition-transform duration-700 relative overflow-hidden">
+              <div className="relative z-10 aspect-square rounded-[48px] bg-gradient-to-br from-accent/20 to-pink/10 border border-border backdrop-blur-3xl flex items-center justify-center overflow-hidden shadow-[0_0_100px_rgba(124,109,250,0.1)]">
+                <div className="w-72 h-72 bg-bg border border-border rounded-3xl flex items-center justify-center shadow-2xl transform rotate-3 hover:rotate-0 transition-transform duration-700 relative overflow-hidden">
                    <div className="absolute inset-0 bg-gradient-to-tr from-accent/10 to-transparent" />
                    <div className="w-40 h-40 bg-accent rounded-3xl rotate-45 flex items-center justify-center shadow-[0_0_50px_rgba(124,109,250,0.4)]">
-                      <div className="w-full h-full bg-[#0a0a0f]/20 rotate-45 flex items-center justify-center">
+                      <div className="w-full h-full bg-bg/20 rotate-45 flex items-center justify-center">
                          <Layout className="w-20 h-20 text-white -rotate-[90deg] drop-shadow-glow" />
                       </div>
                    </div>
                 </div>
               </div>
 
-              <div className="absolute -top-12 -left-12 z-20 bg-card/90 backdrop-blur-2xl border border-white/15 p-6 rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] animate-bounce duration-[5000ms]">
+              <div className="absolute -top-12 -left-12 z-20 bg-card/90 backdrop-blur-2xl border border-border p-6 rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.1)] animate-bounce duration-[5000ms]">
                 <div className="flex items-center gap-4">
                   <div className="w-14 h-14 rounded-2xl bg-orange/20 flex items-center justify-center text-orange shadow-inner">
                     <TrendingUp className="w-7 h-7" />
@@ -141,14 +141,14 @@ const HomePage = () => {
                 </div>
               </div>
 
-              <div className="absolute -bottom-10 -right-10 z-20 bg-card/90 backdrop-blur-2xl border border-white/15 p-7 rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] w-72 space-y-5">
+              <div className="absolute -bottom-10 -right-10 z-20 bg-card/90 backdrop-blur-2xl border border-border p-7 rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.1)] w-72 space-y-5">
                 <div className="flex items-center justify-between">
                    <p className="text-sm font-bold text-text uppercase tracking-[0.15em]">Python Mastery</p>
                    <p className="text-base font-extrabold text-accent">85%</p>
                 </div>
-                <div className="h-3 bg-white/10 rounded-full overflow-hidden p-0.5 border border-white/5">
+                <div className="h-3 bg-bg3 rounded-full overflow-hidden p-0.5 border border-border">
                   <div className="h-full bg-gradient-to-r from-accent to-pink rounded-full shadow-glow relative" style={{ width: '85%' }}>
-                     <div className="absolute inset-0 bg-white/20 animate-pulse" />
+                     <div className="absolute inset-0 bg-bg2/20 animate-pulse" />
                   </div>
                 </div>
               </div>
@@ -161,7 +161,7 @@ const HomePage = () => {
           <div className="max-w-7xl mx-auto">
             <div className="text-center space-y-4 mb-24">
               <p className="text-accent text-xs font-bold uppercase tracking-[0.3em]">Platform Superpowers</p>
-              <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-white">Your AI-Powered Arsenal</h2>
+              <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-text">Your AI-Powered Arsenal</h2>
               <p className="text-text3 text-xl max-w-3xl mx-auto font-medium leading-relaxed">Everything you need to accelerate your learning curve, wrapped in a beautiful, distraction-free environment.</p>
             </div>
 
@@ -172,7 +172,7 @@ const HomePage = () => {
                 { icon: BarChart3, title: 'Deep Analytics', desc: 'Visualize your mastery across subjects with beautiful, interactive data dashboards and progress insights.', color: 'cyan', bg: 'bg-cyan/10' },
                 { icon: Users, title: 'Multiplayer Study Rooms', desc: 'Collaborate with peers in spatial audio rooms, share holographic notes, and tackle challenges together.', color: 'orange', bg: 'bg-orange/10', badge: 'Live Beta' },
               ].map((feat, i) => (
-                <div key={i} className="bg-card border border-white/5 p-10 rounded-[40px] hover:border-white/20 transition-all group relative overflow-hidden hover:-translate-y-2 duration-500 shadow-xl">
+                <div key={i} className="bg-card border border-border p-10 rounded-[40px] hover:border-accent/20 transition-all group relative overflow-hidden hover:-translate-y-2 duration-500 shadow-xl">
                   <div className={`w-16 h-16 rounded-2xl ${feat.bg} flex items-center justify-center text-${feat.color} mb-10 group-hover:scale-110 transition-transform duration-500 shadow-inner`}>
                     <feat.icon className="w-8 h-8" />
                   </div>
@@ -181,10 +181,10 @@ const HomePage = () => {
                       {feat.badge}
                     </span>
                   )}
-                  <h3 className="text-2xl font-bold mb-5 font-syne tracking-tight text-white">{feat.title}</h3>
+                  <h3 className="text-2xl font-bold mb-5 font-syne tracking-tight text-text">{feat.title}</h3>
                   <p className="text-text2 text-base leading-relaxed font-medium opacity-80">{feat.desc}</p>
                   {i === 3 && (
-                    <div className="mt-8 flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-bg border border-white/10 shadow-inner">
+                    <div className="mt-8 flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-bg border border-border shadow-inner">
                        <span className="w-2.5 h-2.5 rounded-full bg-green animate-pulse" />
                        <span className="text-[11px] font-bold text-text3 uppercase tracking-[0.15em]">"Quantum Physics 101" Room Active</span>
                     </div>
@@ -200,13 +200,13 @@ const HomePage = () => {
           <div className="max-w-7xl mx-auto">
             <div className="mb-20">
               <p className="text-accent2 text-xs font-bold uppercase tracking-[0.3em] mb-5 border-l-4 border-accent2 pl-6">Community Hivemind</p>
-              <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-white">Where Knowledge Multiplies</h2>
+              <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-text">Where Knowledge Multiplies</h2>
               <p className="text-text3 text-xl mt-6 max-w-3xl font-medium leading-relaxed">Join the conversation. Ask questions, share insights, and learn from the collective intelligence of thousands of learners.</p>
             </div>
 
             <div className="grid lg:grid-cols-[280px_1fr_320px] gap-10">
               <div className="space-y-8">
-                <div className="bg-card border border-white/10 rounded-[32px] p-8 space-y-8 shadow-2xl">
+                <div className="bg-card border border-border rounded-[32px] p-8 space-y-8 shadow-2xl">
                   <h4 className="font-syne font-bold text-sm uppercase tracking-[0.2em] text-text2">Trending Topics</h4>
                   <div className="space-y-5">
                     {[
@@ -223,12 +223,12 @@ const HomePage = () => {
                       </div>
                     ))}
                   </div>
-                  <button className="w-full py-4 rounded-2xl border border-white/10 text-[10px] font-bold uppercase tracking-[0.2em] text-text3 hover:text-text hover:border-white/20 transition-all bg-white/5">
+                  <button className="w-full py-4 rounded-2xl border border-border text-[10px] font-bold uppercase tracking-[0.2em] text-text3 hover:text-text hover:border-accent/20 transition-all bg-bg2/50">
                     Explore All Topics
                   </button>
                 </div>
 
-                <div className="bg-card border border-white/10 rounded-[32px] p-8 space-y-6 shadow-2xl">
+                <div className="bg-card border border-border rounded-[32px] p-8 space-y-6 shadow-2xl">
                   <h4 className="font-syne font-bold text-sm uppercase tracking-[0.2em] text-text2">Today's Activity</h4>
                   <div className="space-y-5">
                     {[
@@ -238,7 +238,7 @@ const HomePage = () => {
                     ].map(([label, val], i) => (
                       <div key={i} className="flex items-center justify-between">
                         <span className="text-sm font-bold text-text3 tracking-tight">{label}</span>
-                        <span className="text-base font-extrabold text-white">{val}</span>
+                        <span className="text-base font-extrabold text-text">{val}</span>
                       </div>
                     ))}
                   </div>
@@ -246,20 +246,20 @@ const HomePage = () => {
               </div>
 
               <div className="space-y-8">
-                <div className="bg-card2 border border-white/10 rounded-[32px] p-8 space-y-6 shadow-2xl relative overflow-hidden">
+                <div className="bg-card2 border border-border rounded-[32px] p-8 space-y-6 shadow-2xl relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-accent/5 rounded-full blur-3xl" />
                   <textarea 
                     placeholder="Share your knowledge or ask a question..." 
                     className="w-full bg-transparent border-none focus:ring-0 text-text text-lg resize-none h-24 placeholder:text-text3 font-medium leading-relaxed"
                   />
-                  <div className="flex items-center justify-between pt-6 border-t border-white/10">
+                  <div className="flex items-center justify-between pt-6 border-t border-border">
                     <div className="flex gap-3">
                       {[
                         { icon: Code, label: 'Code' },
                         { icon: ImageIcon, label: 'Image' },
                         { icon: FileText, label: 'Post' },
                       ].map((btn) => (
-                        <button key={btn.label} className="flex items-center gap-2.5 px-5 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-text2 hover:text-text transition-all text-[11px] font-bold uppercase tracking-[0.15em] border border-white/5">
+                        <button key={btn.label} className="flex items-center gap-2.5 px-5 py-2.5 rounded-2xl bg-bg2/50 hover:bg-bg2 text-text2 hover:text-text transition-all text-[11px] font-bold uppercase tracking-[0.15em] border border-border">
                           <btn.icon className="w-4.5 h-4.5" /> {btn.label}
                         </button>
                       ))}
@@ -270,13 +270,13 @@ const HomePage = () => {
                   </div>
                 </div>
 
-                <div className="bg-card2 border border-white/10 rounded-[40px] p-10 space-y-8 shadow-2xl relative group">
+                <div className="bg-card2 border border-border rounded-[40px] p-10 space-y-8 shadow-2xl relative group">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-5">
                       <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#7c6dfa] to-[#a78bfa] flex items-center justify-center text-white font-extrabold text-xl shadow-xl">AR</div>
                       <div>
                         <div className="flex items-center gap-3">
-                          <span className="font-extrabold text-lg tracking-tight text-white">Alex Rivera</span>
+                          <span className="font-extrabold text-lg tracking-tight text-text">Alex Rivera</span>
                           <span className="text-[10px] bg-accent/20 text-accent px-2.5 py-1 rounded uppercase font-extrabold tracking-[0.15em]">Expert</span>
                         </div>
                         <span className="text-[10px] text-text3 font-bold uppercase tracking-[0.2em] mt-1 block">3h ago</span>
@@ -288,20 +288,20 @@ const HomePage = () => {
                     </div>
                   </div>
                   <div className="space-y-5">
-                    <h3 className="text-2xl font-extrabold leading-tight tracking-tight text-white">What's the most efficient way to implement a Binary Search Tree in Python?</h3>
+                    <h3 className="text-2xl font-extrabold leading-tight tracking-tight text-text">What's the most efficient way to implement a Binary Search Tree in Python?</h3>
                     <p className="text-text2 text-lg leading-relaxed font-medium opacity-90">
                       I'm building a project that requires fast insertions and lookups. I've implemented a basic BST but wondering if there are optimizations I'm missing. Should I use a balanced tree like AVL or Red-Black instead?
                     </p>
                   </div>
                   <div className="relative group/code">
                     <div className="absolute top-5 right-6 text-[11px] font-extrabold text-accent2 uppercase tracking-[0.2em] z-10 flex items-center gap-3">
-                       Python <button className="text-text3/60 px-3 py-1 bg-white/5 rounded-lg hover:bg-white/10 hover:text-text transition-all">Copy</button>
+                       Python <button className="text-text3/60 px-3 py-1 bg-bg/50 rounded-lg hover:bg-bg hover:text-text transition-all">Copy</button>
                     </div>
-                    <pre className="bg-[#0a0a0f] border border-white/10 rounded-3xl p-8 font-mono text-[15px] text-accent2 overflow-x-auto leading-relaxed shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)]">
+                    <pre className="bg-bg border border-border rounded-3xl p-8 font-mono text-[15px] text-accent2 overflow-x-auto leading-relaxed shadow-[inset_0_2px_10px_rgba(0,0,0,0.1)]">
                       <code>{`class Node:\n  def __init__(self, value):\n    self.value = value\n    self.left = None\n    self.right = None`}</code>
                     </pre>
                   </div>
-                  <div className="flex items-center gap-10 pt-4 border-t border-white/5">
+                  <div className="flex items-center gap-10 pt-4 border-t border-border">
                     <button className="flex items-center gap-2.5 text-text3 hover:text-text transition-all text-xs font-extrabold uppercase tracking-[0.15em] group-hover:text-accent2"><MessageSquare className="w-5 h-5" /> 24 replies</button>
                     <button className="flex items-center gap-2.5 text-text3 hover:text-text transition-all text-xs font-extrabold uppercase tracking-[0.15em]"><Bookmark className="w-5 h-5" /> Save</button>
                     <button className="flex items-center gap-2.5 text-text3 hover:text-text transition-all text-xs font-extrabold uppercase tracking-[0.15em]"><Share2 className="w-5 h-5" /> Share</button>
@@ -311,7 +311,7 @@ const HomePage = () => {
                       <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange to-pink flex items-center justify-center text-white font-extrabold text-sm shadow-lg">JL</div>
                       <div>
                         <div className="flex items-center gap-3">
-                          <span className="font-extrabold text-sm tracking-tight text-white">Jordan Lee</span>
+                          <span className="font-extrabold text-sm tracking-tight text-text">Jordan Lee</span>
                           <span className="text-[9px] bg-orange/20 text-orange px-2 py-0.5 rounded uppercase font-extrabold tracking-[0.15em]">Mentor</span>
                         </div>
                         <span className="text-[10px] text-text3 font-bold uppercase tracking-widest">2h ago</span>
@@ -325,8 +325,8 @@ const HomePage = () => {
               </div>
 
               <div className="space-y-12">
-                <div className="bg-card border border-white/10 rounded-[40px] p-10 space-y-10 shadow-2xl">
-                  <h4 className="font-syne font-extrabold text-sm uppercase tracking-[0.3em] text-text2 text-white">Top Contributors</h4>
+                <div className="bg-card border border-border rounded-[40px] p-10 space-y-10 shadow-2xl">
+                  <h4 className="font-syne font-extrabold text-sm uppercase tracking-[0.3em] text-text2">Top Contributors</h4>
                   <div className="space-y-8">
                     {[
                       { name: 'Sarah Chen', points: '12,847', t: 'accent' },
@@ -336,19 +336,19 @@ const HomePage = () => {
                       { name: 'Chris Taylor', points: '7,921', t: 'green' },
                     ].map((user, i) => (
                       <div key={i} className="flex items-center gap-5 group cursor-pointer">
-                        <span className="text-xs font-black text-text3 w-5 text-center group-hover:text-white transition-colors">{i + 1}</span>
+                        <span className="text-xs font-black text-text3 w-5 text-center group-hover:text-text transition-colors">{i + 1}</span>
                         <div className={`w-11 h-11 rounded-full bg-${user.t}/20 flex items-center justify-center text-${user.t} text-sm font-black border border-${user.t}/20 group-hover:scale-110 transition-transform`}>
                           {user.name.split(' ').map(n => n[0]).join('')}
                         </div>
                         <div className="flex-1">
-                          <p className="text-base font-black tracking-tight group-hover:text-accent transition-colors text-white">{user.name}</p>
+                          <p className="text-base font-black tracking-tight group-hover:text-accent transition-colors text-text">{user.name}</p>
                           <p className="text-[11px] text-text3 font-black uppercase tracking-[0.2em] mt-0.5">{user.points}</p>
                         </div>
                         {i === 0 && <Award className="w-5 h-5 text-yellow shadow-glow" />}
                       </div>
                     ))}
                   </div>
-                  <button className="w-full py-4 rounded-2xl border border-white/10 text-[10px] font-bold uppercase tracking-[0.3em] text-text3 hover:text-text hover:border-white/20 transition-all bg-white/5">
+                  <button className="w-full py-4 rounded-2xl border border-border text-[10px] font-bold uppercase tracking-[0.3em] text-text3 hover:text-text hover:border-accent/20 transition-all bg-bg2/50">
                     View Full Leaderboard
                   </button>
                 </div>
@@ -378,10 +378,10 @@ const HomePage = () => {
         {/* --- CONTINUE LEARNING --- */}
         <section className="py-32 px-8 bg-bg2/40">
           <div className="max-w-7xl mx-auto space-y-20">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-white/10 pb-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-border pb-12">
               <div className="space-y-4">
                 <p className="text-pink text-xs font-bold uppercase tracking-[0.4em]">Continue Learning</p>
-                <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-white">Pick Up Where You Left Off</h2>
+                <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-text">Pick Up Where You Left Off</h2>
               </div>
               <button className="text-accent font-black flex items-center gap-3 group hover:gap-5 transition-all uppercase tracking-[0.3em] text-xs pb-1">
                 View All <ChevronRight className="w-6 h-6" />
@@ -394,7 +394,7 @@ const HomePage = () => {
                 { title: 'Machine Learning Fundamentals', desc: 'Build intelligent systems with supervised and unsupervised learning.', progress: 42, time: '8h 15m', icon: Brain, color: 'cyan' },
                 { title: 'Full-Stack Web Development', desc: 'Build modern web applications with React, Node.js, and beyond.', progress: 28, time: '2h 45m', icon: Globe, color: 'orange' },
               ].map((course, i) => (
-                <div key={i} className="bg-card border border-white/5 rounded-[48px] p-12 hover:border-white/20 transition-all group relative overflow-hidden hover:-translate-y-3 duration-500 shadow-xl">
+                <div key={i} className="bg-card border border-border rounded-[48px] p-12 hover:border-accent/20 transition-all group relative overflow-hidden hover:-translate-y-3 duration-500 shadow-xl">
                   <div className={`w-20 h-20 rounded-2xl bg-${course.color}/10 flex items-center justify-center text-${course.color} mb-12 group-hover:scale-110 transition-transform duration-500 shadow-inner`}>
                     <course.icon className="w-10 h-10" />
                   </div>
@@ -403,7 +403,7 @@ const HomePage = () => {
                      <span className="text-[11px] font-black uppercase tracking-[0.3em]">In Progress</span>
                   </div>
                   <div className="space-y-4 mb-12">
-                    <h3 className="text-3xl font-extrabold font-syne tracking-tight leading-tight group-hover:text-accent transition-colors duration-500 text-white">{course.title}</h3>
+                    <h3 className="text-3xl font-extrabold font-syne tracking-tight leading-tight group-hover:text-accent transition-colors duration-500 text-text">{course.title}</h3>
                     <p className="text-text3 text-lg leading-relaxed font-medium opacity-80">{course.desc}</p>
                   </div>
                   <div className="space-y-4">
@@ -411,9 +411,9 @@ const HomePage = () => {
                       <span>Progress</span>
                       <span className={`text-${course.color}`}>{course.progress}%</span>
                     </div>
-                    <div className="h-3.5 bg-white/5 rounded-full overflow-hidden p-0.5 border border-white/10 shadow-inner">
+                    <div className="h-3.5 bg-bg3 rounded-full overflow-hidden p-0.5 border border-border shadow-inner">
                       <div className={`h-full bg-${course.color} rounded-full shadow-glow relative`} style={{ width: `${course.progress}%` }}>
-                         <div className="absolute inset-0 bg-white/20 animate-pulse" />
+                         <div className="absolute inset-0 bg-bg2/20 animate-pulse" />
                       </div>
                     </div>
                   </div>
@@ -436,18 +436,18 @@ const HomePage = () => {
           <div className="max-w-7xl mx-auto space-y-24">
             <div className="text-center space-y-6">
               <p className="text-cyan text-xs font-bold uppercase tracking-[0.5em]">Community Hub</p>
-              <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-white">Learn Together, Grow Together</h2>
+              <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-text">Learn Together, Grow Together</h2>
               <p className="text-text3 text-xl max-w-3xl mx-auto font-medium opacity-90 leading-relaxed">Join thousands of learners sharing knowledge, solving problems, and celebrating wins in our vibrant Discord-style community.</p>
             </div>
 
             <div className="grid lg:grid-cols-[1fr_340px] gap-16">
               <div className="space-y-10">
-                <div className="flex gap-10 border-b border-white/10 pb-8">
+                <div className="flex gap-10 border-b border-border pb-8">
                   {['Recent', 'Hot', 'New'].map((tab) => (
                     <button 
                       key={tab} 
                       onClick={() => setActiveTab(tab)}
-                      className={`text-[13px] font-black uppercase tracking-[0.4em] pb-8 -mb-8.5 transition-all relative ${activeTab === tab ? 'text-accent border-b-4 border-accent' : 'text-text3 hover:text-white'}`}
+                      className={`text-[13px] font-black uppercase tracking-[0.4em] pb-8 -mb-8.5 transition-all relative ${activeTab === tab ? 'text-accent border-b-4 border-accent' : 'text-text3 hover:text-text'}`}
                     >
                       {tab}
                     </button>
@@ -458,14 +458,14 @@ const HomePage = () => {
                   { user: 'Marcus Johnson', time: '5h ago', title: 'Just finished the React Advanced Patterns course!', desc: "The compound components pattern blew my mind. Already refactoring my side project.", tags: ['React', 'Success Story'], likes: 42, replies: 12 },
                   { user: 'David Park', badge: 'Mentor', time: '1d ago', title: 'Free 1-on-1 mentorship slots open for Python beginners', desc: "I have 5 slots available this week. Drop a comment if you're stuck on fundamentals!", tags: ['Python', 'Mentorship'], likes: 67, replies: 18 },
                 ].map((post, i) => (
-                  <div key={i} className="bg-card/40 border border-white/10 rounded-[48px] p-12 hover:bg-card/60 transition-all cursor-pointer group shadow-xl">
+                  <div key={i} className="bg-card/40 border border-border rounded-[48px] p-12 hover:bg-card/60 transition-all cursor-pointer group shadow-xl">
                     <div className="flex items-center justify-between mb-8">
                       <div className="flex items-center gap-5">
-                        <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-sm font-black border border-white/5 shadow-lg text-white">
+                        <div className="w-12 h-12 rounded-full bg-bg2 flex items-center justify-center text-sm font-black border border-border shadow-lg text-text">
                            {post.user.split(' ').map(n => n[0]).join('')}
                         </div>
                         <div>
-                          <div className="flex items-center gap-4 text-white">
+                          <div className="flex items-center gap-4 text-text">
                             <span className="font-black text-lg tracking-tight">{post.user}</span>
                             {post.badge && <span className={`text-[10px] ${post.badge === 'Pro Member' ? 'bg-orange/20 text-orange' : 'bg-accent/20 text-accent'} px-3 py-1 rounded uppercase font-black tracking-[0.2em]`}>{post.badge}</span>}
                           </div>
@@ -473,11 +473,11 @@ const HomePage = () => {
                         </div>
                       </div>
                     </div>
-                    <h4 className="text-2xl font-black mb-5 group-hover:text-accent transition-colors tracking-tight leading-tight text-white">{post.title}</h4>
+                    <h4 className="text-2xl font-black mb-5 group-hover:text-accent transition-colors tracking-tight leading-tight text-text">{post.title}</h4>
                     <p className="text-text2 text-lg leading-relaxed mb-8 font-medium opacity-90">{post.desc}</p>
                     <div className="flex items-center justify-between">
                       <div className="flex gap-3">
-                        {post.tags.map(t => <span key={t} className="text-[11px] font-black uppercase tracking-[0.2em] text-text2 bg-white/5 px-4 py-2 rounded-2xl border border-white/10">{t}</span>)}
+                        {post.tags.map(t => <span key={t} className="text-[11px] font-black uppercase tracking-[0.2em] text-text2 bg-bg2/50 px-4 py-2 rounded-2xl border border-border">{t}</span>)}
                       </div>
                       <div className="flex items-center gap-8 text-text3 text-[11px] font-black uppercase tracking-[0.3em]">
                         <span className="flex items-center gap-2.5 hover:text-pink transition-colors"><Heart className="w-5 h-5" /> {post.likes}</span>
@@ -489,26 +489,26 @@ const HomePage = () => {
               </div>
 
               <aside className="space-y-12">
-                <div className="bg-card border border-white/10 rounded-[40px] p-10 space-y-10 shadow-2xl">
-                  <h4 className="font-syne font-extrabold text-sm uppercase tracking-[0.3em] text-text2 text-white">Online Now</h4>
+                <div className="bg-card border border-border rounded-[40px] p-10 space-y-10 shadow-2xl">
+                  <h4 className="font-syne font-extrabold text-sm uppercase tracking-[0.3em] text-text2">Online Now</h4>
                   <div className="space-y-8">
                     {[{ name: 'Emma Wilson', status: 'Studying ML' }, { name: 'Jake Morrison', status: 'In Python room' }, { name: 'Olivia Martinez', status: 'Coding challenge' }].map((user, i) => (
                       <div key={i} className="flex items-center gap-5 group cursor-pointer">
                         <div className="relative">
-                          <div className="w-12 h-12 rounded-full bg-white/10 border border-white/10 shadow-lg group-hover:scale-110 transition-transform" />
+                          <div className="w-12 h-12 rounded-full bg-bg2 border border-border shadow-lg group-hover:scale-110 transition-transform" />
                           <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green rounded-full border-[3px] border-card shadow-glow" />
                         </div>
                         <div>
-                          <p className="text-base font-black tracking-tight group-hover:text-accent transition-colors text-white">{user.name}</p>
+                          <p className="text-base font-black tracking-tight group-hover:text-accent transition-colors text-text">{user.name}</p>
                           <p className="text-[11px] text-text3 font-black uppercase tracking-[0.2em] mt-0.5">{user.status}</p>
                         </div>
                       </div>
                     ))}
                   </div>
-                  <button className="w-full text-[11px] font-black uppercase tracking-[0.3em] text-accent2 hover:text-accent transition-colors pt-4 border-t border-white/5">View All (247)</button>
+                  <button className="w-full text-[11px] font-black uppercase tracking-[0.3em] text-accent2 hover:text-accent transition-colors pt-4 border-t border-border">View All (247)</button>
                 </div>
-                <div className="bg-card border border-white/10 rounded-[40px] p-10 space-y-10 shadow-2xl">
-                  <h4 className="font-syne font-extrabold text-sm uppercase tracking-[0.3em] text-text2 text-white">Trending Topics</h4>
+                <div className="bg-card border border-border rounded-[40px] p-10 space-y-10 shadow-2xl">
+                  <h4 className="font-syne font-extrabold text-sm uppercase tracking-[0.3em] text-text2">Trending Topics</h4>
                   <div className="space-y-6">
                     {[['#DeepLearning', '342 posts'], ['#WebDev', '298 posts'], ['#CareerAdvice', '187 posts'], ['#DataScience', '156 posts']].map(([topic, count], i) => (
                       <div key={i} className="flex items-center justify-between group cursor-pointer">
@@ -525,7 +525,7 @@ const HomePage = () => {
       </main>
 
       {/* --- FOOTER --- */}
-      <footer className="py-32 px-8 border-t border-white/10 bg-bg2/60 relative overflow-hidden mt-20">
+      <footer className="py-32 px-8 border-t border-border bg-bg2/60 relative overflow-hidden mt-20">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent" />
         <div className="max-w-7xl mx-auto grid md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.5fr] gap-20 mb-32 relative z-10">
           <div className="space-y-10">
@@ -535,25 +535,27 @@ const HomePage = () => {
             <p className="text-text3 text-lg leading-relaxed max-w-sm font-medium opacity-80">The definitive AI learning platform for the next generation. Learn smarter, faster, and together.</p>
             <div className="flex gap-5">
               {[X, Camera, Disc, Globe].map((Icon, i) => (
-                <a key={i} href="#" className="w-14 h-14 rounded-full border border-white/10 flex items-center justify-center text-text3 hover:text-white hover:border-white/20 hover:scale-110 transition-all bg-white/5 shadow-xl"><Icon className="w-6 h-6" /></a>
+                <a key={i} href="#" className="w-14 h-14 rounded-full border border-border flex items-center justify-center text-text3 hover:text-text hover:border-accent/20 hover:scale-110 transition-all bg-bg2/50 shadow-xl"><Icon className="w-6 h-6" /></a>
               ))}
             </div>
           </div>
-          <div><h4 className="font-syne font-black text-xs uppercase tracking-[0.5em] text-text mb-10 text-white">Product</h4><ul className="space-y-6 text-[13px] font-black text-text3 uppercase tracking-[0.4em]">{['Features', 'Pricing', 'Mobile App', 'Enterprise'].map((link) => (<li key={link}><a href="#" className="hover:text-accent transition-all">{link}</a></li>))}</ul></div>
-          <div><h4 className="font-syne font-black text-xs uppercase tracking-[0.5em] text-text mb-10 text-white">Resources</h4><ul className="space-y-6 text-[13px] font-black text-text3 uppercase tracking-[0.4em]">{['Community Hub', 'Help Center', 'API Docs', 'Blog'].map((link) => (<li key={link}><a href="#" className="hover:text-accent transition-all">{link}</a></li>))}</ul></div>
+          <div><h4 className="font-syne font-black text-xs uppercase tracking-[0.5em] text-text mb-10">Product</h4><ul className="space-y-6 text-[13px] font-black text-text3 uppercase tracking-[0.4em]">{['Features', 'Pricing', 'Mobile App', 'Enterprise'].map((link) => (<li key={link}><a href="#" className="hover:text-accent transition-all">{link}</a></li>))}</ul></div>
+          <div><h4 className="font-syne font-black text-xs uppercase tracking-[0.5em] text-text mb-10">Resources</h4><ul className="space-y-6 text-[13px] font-black text-text3 uppercase tracking-[0.4em]">{['Community Hub', 'Help Center', 'API Docs', 'Blog'].map((link) => (<li key={link}><a href="#" className="hover:text-accent transition-all">{link}</a></li>))}</ul></div>
           <div className="space-y-10">
-            <h4 className="font-syne font-black text-xs uppercase tracking-[0.5em] text-text mb-10 text-white">Stay Updated</h4>
+            <h4 className="font-syne font-black text-xs uppercase tracking-[0.5em] text-text mb-10">Stay Updated</h4>
             <p className="text-text3 text-base font-medium opacity-90">Get the latest AI learning tips and platform updates directly to your inbox.</p>
             <div className="flex gap-3">
-              <input type="email" placeholder="Enter your email" className="flex-1 bg-white/5 border border-white/10 rounded-2xl px-6 py-4.5 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner text-white" />
+              <input type="email" placeholder="Enter your email" className="flex-1 bg-bg2/50 border border-border rounded-2xl px-6 py-4.5 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner text-text" />
               <button className="bg-accent text-white font-black px-8 py-4.5 rounded-2xl hover:opacity-90 transition-all text-[11px] uppercase tracking-[0.4em] shadow-glow active:scale-95">Subscribe</button>
             </div>
           </div>
         </div>
-        <div className="max-w-7xl mx-auto pt-12 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-10 text-[11px] font-black uppercase tracking-[0.5em] text-text3"><p>© 2026 Synapse Learning. All rights reserved.</p><div className="flex gap-12"><a href="#" className="hover:text-white transition-all">Privacy Policy</a><a href="#" className="hover:text-white transition-all">Terms of Service</a></div></div>
+        <div className="max-w-7xl mx-auto pt-12 border-t border-border flex flex-col md:flex-row items-center justify-between gap-10 text-[11px] font-black uppercase tracking-[0.5em] text-text3"><p>© 2026 Synapse Learning. All rights reserved.</p><div className="flex gap-12"><a href="#" className="hover:text-text transition-all">Privacy Policy</a><a href="#" className="hover:text-text transition-all">Terms of Service</a></div></div>
       </footer>
     </div>
   );
 };
 
 export default HomePage;
+
+

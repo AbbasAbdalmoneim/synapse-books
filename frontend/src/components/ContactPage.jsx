@@ -25,7 +25,7 @@ const ContactPage = () => {
   return (
     <div className="min-h-screen bg-bg text-text font-sans selection:bg-accent/30">
       {/* Header/Navbar */}
-      <nav className="flex items-center justify-between px-6 py-4 border-b border-white/5 backdrop-blur-md sticky top-0 z-50 bg-bg/80">
+      <nav className="flex items-center justify-between px-6 py-4 border-b border-border backdrop-blur-md sticky top-0 z-50 bg-bg/80">
         <div className="flex items-center gap-2">
           <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
         </div>
@@ -44,7 +44,7 @@ const ContactPage = () => {
         </div>
         <div className="flex items-center gap-4">
           <button className="text-sm font-medium text-text2 hover:text-text transition-colors">Login</button>
-          <button className="bg-white text-bg px-5 py-2 rounded-full text-sm font-bold hover:bg-white/90 transition-all shadow-glow">
+          <button className="bg-text text-bg px-5 py-2 rounded-full text-sm font-bold hover:opacity-90 transition-all shadow-glow">
             Get Started
           </button>
         </div>
@@ -92,14 +92,14 @@ const ContactPage = () => {
               </div>
 
               {/* Contact Form */}
-              <div className="bg-card/50 backdrop-blur-xl border border-white/5 p-8 rounded-3xl shadow-glowHero">
+              <div className="bg-card/50 backdrop-blur-xl border border-border p-8 rounded-3xl shadow-glowHero">
                 <form className="space-y-6">
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-text2 ml-1">Your Name</label>
                     <input 
                       type="text" 
                       placeholder="What should we call you?"
-                      className="w-full bg-bg2/50 border border-white/10 rounded-2xl px-5 py-4 focus:outline-none focus:border-accent/50 transition-colors placeholder:text-text3"
+                      className="w-full bg-bg2/50 border border-border rounded-2xl px-5 py-4 focus:outline-none focus:border-accent/50 transition-colors placeholder:text-text3"
                     />
                   </div>
                   <div className="space-y-2">
@@ -107,7 +107,7 @@ const ContactPage = () => {
                     <input 
                       type="email" 
                       placeholder="Where do we send the good stuff?"
-                      className="w-full bg-bg2/50 border border-white/10 rounded-2xl px-5 py-4 focus:outline-none focus:border-accent/50 transition-colors placeholder:text-text3"
+                      className="w-full bg-bg2/50 border border-border rounded-2xl px-5 py-4 focus:outline-none focus:border-accent/50 transition-colors placeholder:text-text3"
                     />
                   </div>
                   <div className="space-y-2">
@@ -115,7 +115,7 @@ const ContactPage = () => {
                     <textarea 
                       placeholder="Tell us what's on your mind..."
                       rows={4}
-                      className="w-full bg-bg2/50 border border-white/10 rounded-2xl px-5 py-4 focus:outline-none focus:border-accent/50 transition-colors placeholder:text-text3 resize-none"
+                      className="w-full bg-bg2/50 border border-border rounded-2xl px-5 py-4 focus:outline-none focus:border-accent/50 transition-colors placeholder:text-text3 resize-none"
                     />
                   </div>
                   <button className="w-full bg-gradient-to-r from-cyan to-accent hover:from-cyan/90 hover:to-accent/90 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-accent/20 group">
@@ -130,7 +130,7 @@ const ContactPage = () => {
               {/* Illustration Placeholder / Image */}
               <div className="relative aspect-square max-w-md mx-auto">
                 <div className="absolute inset-0 bg-gradient-to-tr from-accent/20 to-pink/20 rounded-full blur-3xl animate-pulse" />
-                <div className="relative z-10 w-full h-full rounded-3xl overflow-hidden border border-white/5 bg-card/30 backdrop-blur-sm flex items-center justify-center">
+                <div className="relative z-10 w-full h-full rounded-3xl overflow-hidden border border-border bg-card/30 backdrop-blur-sm flex items-center justify-center">
                   {/* In a real app, this would be the hero.png from the assets */}
                   <div className="text-center p-8">
                     <div className="w-24 h-24 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -142,7 +142,7 @@ const ContactPage = () => {
                 </div>
                 
                 {/* Floating Stats */}
-                <div className="absolute -top-6 -right-6 bg-card2/80 backdrop-blur-md border border-white/10 p-4 rounded-2xl shadow-xl animate-bounce duration-[3000ms]">
+                <div className="absolute -top-6 -right-6 bg-card2/80 backdrop-blur-md border border-border p-4 rounded-2xl shadow-xl animate-bounce duration-[3000ms]">
                    <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-cyan/20 flex items-center justify-center text-cyan">
                         <Send className="w-4 h-4" />
@@ -154,7 +154,7 @@ const ContactPage = () => {
                    </div>
                 </div>
 
-                <div className="absolute -bottom-6 -left-6 bg-card2/80 backdrop-blur-md border border-white/10 p-4 rounded-2xl shadow-xl animate-bounce delay-700 duration-[3500ms]">
+                <div className="absolute -bottom-6 -left-6 bg-card2/80 backdrop-blur-md border border-border p-4 rounded-2xl shadow-xl animate-bounce delay-700 duration-[3500ms]">
                    <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-pink/20 flex items-center justify-center text-pink">
                         <Zap className="w-4 h-4" />
@@ -177,7 +177,7 @@ const ContactPage = () => {
                     { icon: Disc, label: 'Discord', handle: '@Synapse_HQ', color: 'accent' },
                     { icon: Play, label: 'TikTok', handle: '@Synapse_HQ', color: 'orange' },
                   ].map((social, i) => (
-                    <a key={i} href="#" className="bg-card/40 border border-white/5 p-4 rounded-2xl hover:border-white/20 transition-all group text-center">
+                    <a key={i} href="#" className="bg-card/40 border border-border p-4 rounded-2xl hover:border-white/20 transition-all group text-center">
                       <div className={`w-10 h-10 mx-auto mb-3 rounded-xl bg-${social.color}/10 flex items-center justify-center text-${social.color} group-hover:scale-110 transition-transform`}>
                         <social.icon className="w-5 h-5" />
                       </div>
@@ -224,7 +224,7 @@ const ContactPage = () => {
                   color: 'orange'
                 },
               ].map((way, i) => (
-                <div key={i} className="bg-card/50 border border-white/5 p-8 rounded-3xl hover:bg-card/80 transition-all group">
+                <div key={i} className="bg-card/50 border border-border p-8 rounded-3xl hover:bg-card/80 transition-all group">
                   <div className={`w-12 h-12 rounded-2xl bg-${way.color}/10 flex items-center justify-center text-${way.color} mb-6 group-hover:scale-110 transition-transform`}>
                     <way.icon className="w-6 h-6" />
                   </div>
@@ -271,7 +271,7 @@ const ContactPage = () => {
                   a: "Use the contact form above and select \"Technical Issue\" as your topic. Include as much detail as possible, and our engineering team will investigate immediately."
                 }
               ].map((faq, i) => (
-                <div key={i} className="group border border-white/5 rounded-2xl overflow-hidden hover:border-white/10 transition-colors">
+                <div key={i} className="group border border-border rounded-2xl overflow-hidden hover:border-border transition-colors">
                   <details className="w-full">
                     <summary className="flex items-center justify-between p-6 cursor-pointer list-none">
                       <div className="flex items-center gap-4">
@@ -295,7 +295,7 @@ const ContactPage = () => {
 
         {/* CTA Section */}
         <section className="py-24 px-6">
-          <div className="max-w-5xl mx-auto bg-gradient-to-br from-bg2 to-bg3 border border-white/5 rounded-[40px] p-12 md:p-20 text-center relative overflow-hidden">
+          <div className="max-w-5xl mx-auto bg-gradient-to-br from-bg2 to-bg3 border border-border rounded-[40px] p-12 md:p-20 text-center relative overflow-hidden">
             <div className="absolute top-0 right-0 w-64 h-64 bg-accent/20 rounded-full blur-[100px] -mr-32 -mt-32" />
             <div className="absolute bottom-0 left-0 w-64 h-64 bg-pink/10 rounded-full blur-[100px] -ml-32 -mb-32" />
             
@@ -311,7 +311,7 @@ const ContactPage = () => {
                 <button className="w-full sm:w-auto bg-gradient-to-r from-cyan to-accent px-10 py-4 rounded-full font-bold text-lg hover:shadow-lg hover:shadow-accent/20 transition-all">
                   Get Started Free
                 </button>
-                <button className="w-full sm:w-auto bg-white/5 border border-white/10 px-10 py-4 rounded-full font-bold text-lg hover:bg-white/10 transition-all flex items-center justify-center gap-2">
+                <button className="w-full sm:w-auto bg-bg3 border border-border px-10 py-4 rounded-full font-bold text-lg hover:bg-bg3 transition-all flex items-center justify-center gap-2">
                   <Mail className="w-5 h-5" />
                   Book a Demo
                 </button>
@@ -322,7 +322,7 @@ const ContactPage = () => {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 pt-20 pb-10 px-6">
+      <footer className="border-t border-border pt-20 pb-10 px-6">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-12 mb-20">
             <div className="col-span-2 space-y-6">
@@ -337,7 +337,7 @@ const ContactPage = () => {
               </p>
               <div className="flex items-center gap-4">
                 {[X, Camera, Disc, Globe].map((Icon, i) => (
-                  <a key={i} href="#" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center text-text3 hover:text-text hover:border-white/20 transition-all">
+                  <a key={i} href="#" className="w-10 h-10 rounded-full border border-border flex items-center justify-center text-text3 hover:text-text hover:border-white/20 transition-all">
                     <Icon className="w-5 h-5" />
                   </a>
                 ))}
@@ -373,7 +373,7 @@ const ContactPage = () => {
                 <input 
                   type="email" 
                   placeholder="Enter your email"
-                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-accent/50 transition-colors"
+                  className="flex-1 bg-bg3 border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-accent/50 transition-colors"
                 />
                 <button className="bg-accent text-white px-6 py-3 rounded-xl text-sm font-bold hover:bg-accent/90 transition-all">
                   Subscribe
@@ -382,7 +382,7 @@ const ContactPage = () => {
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-10 border-t border-white/5 text-[10px] font-bold uppercase tracking-widest text-text3">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-10 border-t border-border text-[10px] font-bold uppercase tracking-widest text-text3">
             <p>© 2026 Synapse Learning. All rights reserved.</p>
             <div className="flex items-center gap-8">
               <a href="#" className="hover:text-text transition-colors">Privacy Policy</a>
@@ -396,3 +396,5 @@ const ContactPage = () => {
 };
 
 export default ContactPage;
+
+

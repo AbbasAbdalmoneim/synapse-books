@@ -1,9 +1,35 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+:root {
+  --bg: #F8F9FA;
+  --bg2: #FFFFFF;
+  --bg3: #E9ECEF;
+  --text: #1A1A1A;
+  --text2: #4A4A4A;
+  --text3: #6C757D;
+  --card: #FFFFFF;
+  --card2: #F1F3F5;
+  --border: #DEE2E6;
+}
+
+.dark {
+  --bg: #0a0a0f;
+  --bg2: #0f0f1a;
+  --bg3: #13131f;
+  --text: #ffffff;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --card: #16161f;
+  --card2: #1c1c2e;
+  --border: rgba(255, 255, 255, 0.1);
+}
+
 @layer base {
   body {
-    @apply bg-bg text-text font-sans antialiased overflow-x-hidden;
+    background-color: var(--bg);
+    color: var(--text);
+    @apply font-sans antialiased overflow-x-hidden transition-colors duration-300;
   }
 
   em {

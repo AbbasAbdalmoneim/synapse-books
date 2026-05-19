@@ -7,14 +7,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: '#0a0a0f',
-        bg2: '#0f0f1a',
-        bg3: '#13131f',
-        text: '#ffffff',
-        text2: '#94a3b8',
-        text3: '#64748b',
-        card: '#16161f',
-        card2: '#1c1c2e',
+        bg: 'var(--bg)',
+        bg2: 'var(--bg2)',
+        bg3: 'var(--bg3)',
+        text: 'var(--text)',
+        text2: 'var(--text2)',
+        text3: 'var(--text3)',
+        card: 'var(--card)',
+        card2: 'var(--card2)',
+        border: 'var(--border)',
         accent: '#7c6dfa',
         accent2: '#a78bfa',
         pink: '#f472b6',
