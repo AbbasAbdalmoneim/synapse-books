@@ -1,11 +1,10 @@
 require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });
 const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
-const pdfParse = require('pdf-parse');
 const crypto = require('crypto');
-const ai = require('../lib/ai'); 
 const { supabaseAdmin } = require('../lib/supabase');
 const { embed, chunkText } = require('../lib/embeddings');
 const { client, COLLECTIONS, getQdrantClient } = require('../lib/qdrant');
+const { extractChapters } = require('../lib/ingest');
 
 const r2 = new S3Client({
     region: 'auto',
@@ -22,52 +21,55 @@ async function main(config) {
         for await (const chunk of response.Body) chunksBuffer.push(chunk);
         const buffer = Buffer.concat(chunksBuffer);
 
-        console.log('[STEP 2/5] 📄 Extracting Text...');
-        const pdfData = await pdfParse(buffer);
-        // تنظيف النص وضمان وجود محتوى
-        const fullText = pdfData.text.replace(/\t/g, ' '); 
+        console.log('[STEP 2/5] 📄 Extracting Text & Chapters...');
+        const { chapters, pageTexts, numPages } = await extractChapters(buffer);
+        console.log(`   ✅ Found ${chapters.length} chapters.`);
 
-        console.log('[STEP 3/5] 🧠 Identifying Chapters...');
-        const tocContext = fullText.slice(0, 10000); 
-        const aiResponse = await ai.chat(
-            `Return ONLY JSON: {"chapters": [{"title": "Exact Title", "pageStart": 1}]}`, 
-            `Identify chapters and their START PAGE numbers from this Table of Contents:\n${tocContext}`
-        );
-        const result = typeof aiResponse === 'string' ? JSON.parse(aiResponse) : aiResponse;
-
-        console.log('[STEP 4/5] 🗄️ Saving Book...');
-        const { data: book } = await supabaseAdmin.from('books').upsert(
-            { title: config.title, author: config.author, total_pages: pdfData.numpages, r2_key: config.r2Key },
+        console.log('[STEP 3/5] 🗄️ Saving Book & Chapters...');
+        const { data: book, error: bookError } = await supabaseAdmin.from('books').upsert(
+            { title: config.title, author: config.author, total_pages: numPages, r2_key: config.r2Key },
             { onConflict: 'title' }
-        ).select('id').single();
+        ).select('id, title').single();
 
-        console.log('[STEP 5/5] 🧠 Ingesting into Qdrant...');
-        await getQdrantClient();
-        
-        // تقسيم النص الكامل بناءً على عدد الصفحات التقريبي لضمان توزيع الـ chunks
-        const totalChars = fullText.length;
-        const charPerPage = Math.floor(totalChars / pdfData.numpages);
+        if (bookError) throw bookError;
 
-        for (let idx = 0; idx < result.chapters.length; idx++) {
-            const ch = result.chapters[idx];
-            const nextCh = result.chapters[idx + 1];
-            
-            const startChar = (ch.pageStart - 1) * charPerPage;
-            const endChar = nextCh ? (nextCh.pageStart - 1) * charPerPage : totalChars;
-            
-            let chapterText = fullText.slice(startChar, endChar).trim();
+        let dbChapters = [];
+        for (let idx = 0; idx < chapters.length; idx++) {
+            const ch = chapters[idx];
+            const nextCh = chapters[idx + 1];
+            const pageEnd = nextCh ? nextCh.pageStart - 1 : numPages;
 
-            // إذا فشل التقسيم الحسابي، نستخدم النص كاملاً كمرجع احتياطي
-            if (chapterText.length < 500 && result.chapters.length === 1) {
-                chapterText = fullText;
-            }
-
-            const { data: dbChap } = await supabaseAdmin.from('chapters').upsert({ 
+            const { data: dbChap, error: chapError } = await supabaseAdmin.from('chapters').upsert({ 
                 book_id: book.id, 
                 title: ch.title, 
                 page_start: ch.pageStart,
+                page_end: pageEnd,
                 chapter_number: idx + 1
-            }, { onConflict: 'book_id, title' }).select('id').single();
+            }, { onConflict: 'book_id, chapter_number' }).select('id').single();
+
+            if (chapError) throw chapError;
+            dbChapters.push({ ...ch, dbId: dbChap.id });
+        }
+
+        console.log('[STEP 5/5] 🧠 Ingesting into Qdrant...');
+        await getQdrantClient();
+
+        for (let idx = 0; idx < chapters.length; idx++) {
+            const ch = dbChapters[idx];
+            const nextCh = chapters[idx + 1];
+
+            let chapterText = "";
+            if (pageTexts.length > 1) {
+                const startIndex = ch.pageStart - 1;
+                const endIndex = nextCh ? nextCh.pageStart - 1 : pageTexts.length;
+                chapterText = pageTexts.slice(startIndex, endIndex).join('\n').trim();
+            } else {
+                chapterText = pageTexts[0] || "";
+            }
+
+            if (chapterText.length < 100 && chapters.length === 1) {
+                chapterText = pageTexts.join('\n');
+            }
 
             const textChunks = chunkText(chapterText);
             console.log(`   👉 Processing: ${ch.title} (${textChunks.length} chunks)`);
@@ -82,7 +84,8 @@ async function main(config) {
                     payload: {
                         text: textChunks[i],
                         book_id: book.id,
-                        chapter_id: dbChap.id,
+                        book_title: book.title,
+                        chapter_id: ch.dbId,
                         chapter_title: ch.title,
                         page_start: ch.pageStart
                     }
@@ -107,4 +110,9 @@ async function main(config) {
     } catch (err) { console.error(`\n💥 FAILED:`, err); }
 }
 
-main({ r2Key: '{R2 Path/book_name.pdf}', title: '{book title}', author: '{book author}' });
+const args = process.argv.slice(2);
+if (args.length >= 2) {
+    main({ r2Key: args[0], title: args[1], author: args[2] || 'Unknown' });
+} else {
+    console.log("Usage: node scripts/ingestFromR2.js <r2Key> <title> [author]");
+}
