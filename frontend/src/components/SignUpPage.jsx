@@ -4,11 +4,11 @@ const SignUpPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [password, setPassword] = useState('');
-  const [strength, setStrength] = useState({ text: 'Enter password', class: 'bg-gray-300', textClass: 'text-text3', width: '0%' });
+  const [strength, setStrength] = useState({ text: 'Enter password', class: 'bg-bg3', textClass: 'text-text3', width: '0%' });
 
   useEffect(() => {
     if (password.length === 0) {
-      setStrength({ text: 'Enter password', class: 'bg-gray-300', textClass: 'text-text3', width: '0%' });
+      setStrength({ text: 'Enter password', class: 'bg-bg3', textClass: 'text-text3', width: '0%' });
       return;
     }
 
@@ -28,16 +28,17 @@ const SignUpPage = () => {
   }, [password]);
 
   return (
-    <section id="signup-section" className="relative min-h-screen flex items-center justify-center py-12 px-4 bg-gradient-to-br from-blue-50 to-purple-50 overflow-hidden font-inter antialiased selection:bg-neon-purple selection:text-white">
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-purple-200/30 blur-[120px] rounded-full pointer-events-none"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-cyan-200/30 blur-[120px] rounded-full pointer-events-none"></div>
+    <section id="signup-section" className="relative min-h-screen flex items-center justify-center py-12 px-4 bg-bg overflow-hidden font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-purple-500/10 blur-[120px] rounded-full pointer-events-none"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-cyan-500/10 blur-[120px] rounded-full pointer-events-none"></div>
       
       <div className="w-full max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-center relative z-10">
         
         {/* Left Panel */}
         <div id="left-panel" className="hidden lg:flex flex-col justify-center gap-8 px-6">
           <div className="flex items-center gap-3 cursor-pointer group">
-            <img src="/brand/logo-side.png" alt="Synapse" className="h-12 object-contain" />
+            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-12 object-contain dark:hidden" />
+            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-12 object-contain hidden dark:block" />
           </div>
           <div>
             <h1 className="font-display font-bold text-5xl lg:text-6xl leading-tight tracking-tight text-text mb-6">
@@ -49,7 +50,7 @@ const SignUpPage = () => {
           </div>
           <div className="space-y-4 max-w-md">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-cyan-100 flex items-center justify-center flex-shrink-0 shadow-sm">
+              <div className="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center flex-shrink-0 shadow-sm">
                 <i className="fa-solid fa-brain text-neon-cyan text-xl"></i>
               </div>
               <div>
@@ -58,7 +59,7 @@ const SignUpPage = () => {
               </div>
             </div>
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center flex-shrink-0 shadow-sm">
+              <div className="w-12 h-12 rounded-xl bg-accent-soft flex items-center justify-center flex-shrink-0 shadow-sm">
                 <i className="fa-solid fa-users text-neon-purple text-xl"></i>
               </div>
               <div>
@@ -67,7 +68,7 @@ const SignUpPage = () => {
               </div>
             </div>
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center flex-shrink-0 shadow-sm">
+              <div className="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center flex-shrink-0 shadow-sm">
                 <i className="fa-solid fa-trophy text-neon-orange text-xl"></i>
               </div>
               <div>
@@ -78,10 +79,10 @@ const SignUpPage = () => {
           </div>
           <div className="flex items-center gap-4 pt-4 border-t border-border">
             <div className="flex -space-x-3">
-              <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg" alt="User" className="w-10 h-10 rounded-full border-2 border-white shadow-sm" />
-              <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg" alt="User" className="w-10 h-10 rounded-full border-2 border-white shadow-sm" />
-              <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg" alt="User" className="w-10 h-10 rounded-full border-2 border-white shadow-sm" />
-              <div className="w-10 h-10 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-xs font-bold text-text2 shadow-sm">+50k</div>
+              <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg" alt="User" className="w-10 h-10 rounded-full border-2 border-bg shadow-sm" />
+              <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg" alt="User" className="w-10 h-10 rounded-full border-2 border-bg shadow-sm" />
+              <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg" alt="User" className="w-10 h-10 rounded-full border-2 border-bg shadow-sm" />
+              <div className="w-10 h-10 rounded-full border-2 border-bg bg-bg3 flex items-center justify-center text-xs font-bold text-text2 shadow-sm">+50k</div>
             </div>
             <div className="flex flex-col">
               <div className="flex text-neon-orange text-sm">
@@ -145,7 +146,7 @@ const SignUpPage = () => {
                     <span className="text-xs font-medium text-text2">Password Strength:</span>
                     <span className={`text-xs font-bold ${strength.textClass}`}>{strength.text}</span>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-1 overflow-hidden">
+                  <div className="w-full bg-bg3 rounded-full h-1 overflow-hidden">
                     <div className={`h-full transition-all duration-300 ${strength.class}`} style={{ width: strength.width }}></div>
                   </div>
                 </div>
@@ -185,13 +186,13 @@ const SignUpPage = () => {
               </div>
             </div>
             <div id="social-buttons" className="grid grid-cols-3 gap-3">
-              <button className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-border hover:shadow-md transition-all flex items-center justify-center group">
+              <button className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group">
                 <i className="fa-brands fa-google text-xl text-text2 group-hover:text-red-500 transition-colors"></i>
               </button>
-              <button className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-border hover:shadow-md transition-all flex items-center justify-center group">
+              <button className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group">
                 <i className="fa-brands fa-github text-xl text-text2 group-hover:text-text transition-colors"></i>
               </button>
-              <button className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-border hover:shadow-md transition-all flex items-center justify-center group">
+              <button className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group">
                 <i className="fa-brands fa-discord text-xl text-text2 group-hover:text-neon-purple transition-colors"></i>
               </button>
             </div>

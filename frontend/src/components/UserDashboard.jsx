@@ -7,14 +7,15 @@ const UserDashboard = () => {
       <aside id="sidebar" className="w-72 bg-bg2 border-r border-border flex flex-col flex-shrink-0">
         {/* Logo */}
         <div className="h-20 flex items-center px-6 border-b border-border">
-          <div className="flex items-center gap-2 cursor-pointer">
-            <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
+          <div className="flex items-center gap-2 mb-12 cursor-pointer group">
+            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
+            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
           </div>
         </div>
 
         {/* Navigation Links */}
         <nav className="flex-1 px-4 py-6 space-y-2">
-          <a href="#" id="nav-dashboard" className="flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-purple-50 to-blue-50 text-purple-700 font-semibold transition-all">
+          <a href="#" id="nav-dashboard" className="flex items-center gap-3 px-4 py-3 rounded-xl bg-accent-soft text-purple-700 dark:text-purple-400 font-semibold transition-all">
             <i className="fa-solid fa-gauge-high text-lg"></i>
             <span>Dashboard</span>
           </a>
@@ -39,7 +40,7 @@ const UserDashboard = () => {
         {/* User Profile */}
         <div className="p-4 border-t border-border">
           <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-bg transition-all cursor-pointer">
-            <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg" alt="Ahmed" className="w-12 h-12 rounded-full border-2 border-purple-200 shadow-sm" />
+            <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg" alt="Ahmed" className="w-12 h-12 rounded-full border-2 border-accent/20 shadow-sm" />
             <div className="flex-1">
               <p className="text-text font-semibold text-sm">Ahmed</p>
               <p className="text-text3 text-xs">ahmed@synapse.ai</p>
@@ -66,9 +67,9 @@ const UserDashboard = () => {
               <i className="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-text3"></i>
             </div>
             {/* Notification Bell */}
-            <button className="relative w-11 h-11 rounded-full bg-bg hover:bg-gray-100 flex items-center justify-center transition-all">
+            <button className="relative w-11 h-11 rounded-full bg-bg hover:bg-bg2 hover:shadow-md flex items-center justify-center transition-all">
               <i className="fa-solid fa-bell text-text2 text-lg"></i>
-              <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+              <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-bg2"></span>
             </button>
           </div>
         </header>
@@ -94,7 +95,7 @@ const UserDashboard = () => {
               <div className="flex items-center justify-between mb-4">
                 <div className="relative">
                   <svg className="w-12 h-12 transform -rotate-90">
-                    <circle cx="24" cy="24" r="20" stroke="#E5E7EB" strokeWidth="4" fill="none"></circle>
+                    <circle cx="24" cy="24" r="20" stroke="currentColor" className="text-border" strokeWidth="4" fill="none"></circle>
                     <circle cx="24" cy="24" r="20" stroke="url(#xp-gradient)" strokeWidth="4" fill="none" strokeDasharray="125.6" strokeDashoffset="25" strokeLinecap="round"></circle>
                     <defs>
                       <linearGradient id="xp-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -103,7 +104,7 @@ const UserDashboard = () => {
                       </linearGradient>
                     </defs>
                   </svg>
-                  <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-purple-700">5</span>
+                  <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-purple-600 dark:text-purple-400">5</span>
                 </div>
                 <span className="text-xs font-semibold text-text3 uppercase tracking-wider">Current Level</span>
               </div>
@@ -130,7 +131,7 @@ const UserDashboard = () => {
             <div className="lg:col-span-2 bg-bg2 rounded-2xl p-8 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl font-poppins font-bold text-text">Current Learning Path: Full-Stack Web Dev</h2>
-                <span className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-semibold">In Progress</span>
+                <span className="px-3 py-1 bg-accent-soft text-purple-700 dark:text-purple-400 rounded-full text-xs font-semibold border border-accent/10">In Progress</span>
               </div>
               {/* Book Cover & Progress */}
               <div className="flex flex-col md:flex-row gap-6 mb-6">
@@ -156,7 +157,7 @@ const UserDashboard = () => {
                       <span className="text-sm font-semibold text-text2">Overall Progress</span>
                       <span className="text-2xl font-bold gradient-brand bg-clip-text text-transparent">40%</span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                    <div className="w-full bg-bg3 rounded-full h-3 overflow-hidden">
                       <div className="h-full gradient-brand rounded-full shadow-lg transition-all w-[40%]"></div>
                     </div>
                   </div>
@@ -175,7 +176,7 @@ const UserDashboard = () => {
                 <h2 className="text-lg font-poppins font-bold text-text">Today's Goals</h2>
                 <div className="relative w-16 h-16">
                   <svg className="w-16 h-16 transform -rotate-90">
-                    <circle cx="32" cy="32" r="28" stroke="#E5E7EB" strokeWidth="5" fill="none"></circle>
+                    <circle cx="32" cy="32" r="28" stroke="currentColor" className="text-border" strokeWidth="5" fill="none"></circle>
                     <circle cx="32" cy="32" r="28" stroke="url(#goal-gradient)" strokeWidth="5" fill="none" strokeDasharray="175.84" strokeDashoffset="123" strokeLinecap="round"></circle>
                     <defs>
                       <linearGradient id="goal-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -184,35 +185,35 @@ const UserDashboard = () => {
                       </linearGradient>
                     </defs>
                   </svg>
-                  <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-purple-700">30%</span>
+                  <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-purple-600 dark:text-purple-400">30%</span>
                 </div>
               </div>
               {/* Goals Checklist */}
               <div className="space-y-4 mb-6">
                 <label className="flex items-start gap-3 p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
-                  <input type="checkbox" className="w-5 h-5 rounded border-border text-purple-600 focus:ring-purple-500 mt-0.5" />
+                  <input type="checkbox" className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-text font-medium group-hover:text-purple-700 transition-colors">Read 1 Chapter</p>
+                    <p className="text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Read 1 Chapter</p>
                     <p className="text-xs text-text3 mt-0.5">CSS Grid & Flexbox</p>
                   </div>
                 </label>
                 <label className="flex items-start gap-3 p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
-                  <input type="checkbox" defaultChecked className="w-5 h-5 rounded border-border text-purple-600 focus:ring-purple-500 mt-0.5" />
+                  <input type="checkbox" defaultChecked className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
                   <div className="flex-1 opacity-50">
                     <p className="text-text font-medium line-through">Complete Practice Quiz</p>
                     <p className="text-xs text-text3 mt-0.5">Selectors & Specificity</p>
                   </div>
                 </label>
                 <label className="flex items-start gap-3 p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
-                  <input type="checkbox" className="w-5 h-5 rounded border-border text-purple-600 focus:ring-purple-500 mt-0.5" />
+                  <input type="checkbox" className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-text font-medium group-hover:text-purple-700 transition-colors">Write Code Exercise</p>
+                    <p className="text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Write Code Exercise</p>
                     <p className="text-xs text-text3 mt-0.5">Build responsive layout</p>
                   </div>
                 </label>
               </div>
               {/* Reward Pill */}
-              <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border border-orange-200 rounded-xl p-4 text-center">
+              <div className="bg-accent-soft border border-accent/20 rounded-xl p-4 text-center">
                 <p className="text-sm text-text2 mb-1">Daily Goal Reward</p>
                 <div className="flex items-center justify-center gap-2">
                   <i className="fa-solid fa-star text-yellow-500 text-lg"></i>
@@ -231,7 +232,7 @@ const UserDashboard = () => {
                   <i className="fa-solid fa-books text-purple-600"></i>
                   <h2 className="text-lg font-poppins font-bold text-text">Your Books</h2>
                 </div>
-                <a href="#" className="text-sm font-semibold text-purple-600 hover:text-purple-700 transition-colors">View All</a>
+                <a href="#" className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">View All</a>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {/* Book 1 */}
@@ -240,7 +241,7 @@ const UserDashboard = () => {
                     <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/10b287d2b2-7a5619d1d234279c1777.png" alt="JavaScript Guide" className="w-full h-full object-cover" />
                   </div>
                   <h4 className="text-sm font-semibold text-text mb-1 line-clamp-2">JavaScript Guide</h4>
-                  <div className="w-full bg-gray-200 rounded-full h-1.5">
+                  <div className="w-full bg-bg3 rounded-full h-1.5">
                     <div className="bg-gradient-to-r from-blue-500 to-cyan-500 h-1.5 rounded-full w-[65%]"></div>
                   </div>
                   <p className="text-xs text-text3 mt-1">65% complete</p>
@@ -251,7 +252,7 @@ const UserDashboard = () => {
                     <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-41d674ab65b6a3685a9c.png" alt="CSS Mastery" className="w-full h-full object-cover" />
                   </div>
                   <h4 className="text-sm font-semibold text-text mb-1 line-clamp-2">CSS Mastery</h4>
-                  <div className="w-full bg-gray-200 rounded-full h-1.5">
+                  <div className="w-full bg-bg3 rounded-full h-1.5">
                     <div className="bg-gradient-to-r from-purple-500 to-pink-500 h-1.5 rounded-full w-[40%]"></div>
                   </div>
                   <p className="text-xs text-text3 mt-1">40% complete</p>
@@ -262,7 +263,7 @@ const UserDashboard = () => {
                     <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/ce87820b35-04110d3cadab44ad8871.png" alt="React Patterns" className="w-full h-full object-cover" />
                   </div>
                   <h4 className="text-sm font-semibold text-text mb-1 line-clamp-2">React Patterns</h4>
-                  <div className="w-full bg-gray-200 rounded-full h-1.5">
+                  <div className="w-full bg-bg3 rounded-full h-1.5">
                     <div className="bg-gradient-to-r from-green-500 to-teal-500 h-1.5 rounded-full w-[22%]"></div>
                   </div>
                   <p className="text-xs text-text3 mt-1">22% complete</p>
@@ -274,14 +275,14 @@ const UserDashboard = () => {
             <div className="bg-bg2 rounded-2xl p-6 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-poppins font-bold text-text">Recent Notes</h2>
-                <a href="#" className="text-sm font-semibold text-purple-600 hover:text-purple-700 transition-colors">View All</a>
+                <a href="#" className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">View All</a>
               </div>
               <div className="space-y-4">
                 {/* Note 1 */}
-                <div className="p-4 bg-bg rounded-xl border border-border hover:border-purple-300 hover:bg-purple-50 transition-all cursor-pointer group">
+                <div className="p-4 bg-bg rounded-xl border border-border hover:border-accent/30 hover:bg-accent-soft transition-all cursor-pointer group">
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center flex-shrink-0 group-hover:bg-purple-200 transition-colors">
-                      <i className="fa-solid fa-highlighter text-purple-600 text-sm"></i>
+                    <div className="w-8 h-8 rounded-lg bg-accent-soft flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors">
+                      <i className="fa-solid fa-highlighter text-purple-600 dark:text-purple-400 text-sm"></i>
                     </div>
                     <div className="flex-1">
                       <p className="text-sm text-text font-medium mb-1 line-clamp-2">CSS Grid is incredibly powerful for creating complex layouts without nested containers</p>
@@ -292,10 +293,10 @@ const UserDashboard = () => {
                   </div>
                 </div>
                 {/* Note 2 */}
-                <div className="p-4 bg-bg rounded-xl border border-border hover:border-purple-300 hover:bg-purple-50 transition-all cursor-pointer group">
+                <div className="p-4 bg-bg rounded-xl border border-border hover:border-accent/30 hover:bg-accent-soft transition-all cursor-pointer group">
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-200 transition-colors">
-                      <i className="fa-solid fa-bookmark text-blue-600 text-sm"></i>
+                    <div className="w-8 h-8 rounded-lg bg-accent-soft flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors">
+                      <i className="fa-solid fa-bookmark text-blue-600 dark:text-blue-400 text-sm"></i>
                     </div>
                     <div className="flex-1">
                       <p className="text-sm text-text font-medium mb-1 line-clamp-2">Remember: Use flexbox for 1D layouts, Grid for 2D layouts</p>
@@ -306,10 +307,10 @@ const UserDashboard = () => {
                   </div>
                 </div>
                 {/* Note 3 */}
-                <div className="p-4 bg-bg rounded-xl border border-border hover:border-purple-300 hover:bg-purple-50 transition-all cursor-pointer group">
+                <div className="p-4 bg-bg rounded-xl border border-border hover:border-accent/30 hover:bg-accent-soft transition-all cursor-pointer group">
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center flex-shrink-0 group-hover:bg-orange-200 transition-colors">
-                      <i className="fa-solid fa-lightbulb text-orange-600 text-sm"></i>
+                    <div className="w-8 h-8 rounded-lg bg-accent-soft flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors">
+                      <i className="fa-solid fa-lightbulb text-orange-600 dark:text-orange-400 text-sm"></i>
                     </div>
                     <div className="flex-1">
                       <p className="text-sm text-text font-medium mb-1 line-clamp-2">Custom properties (CSS variables) make theming so much easier!</p>

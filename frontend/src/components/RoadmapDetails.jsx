@@ -141,12 +141,13 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
   const data = roadmapData[roadmapId] || roadmapData['full-stack'];
 
   return (
-    <div className="antialiased selection:bg-purple-600 selection:text-white bg-[#F8F9FA] font-inter">
+    <div className="antialiased selection:bg-accent/30 selection:text-accent bg-bg font-inter transition-colors duration-300">
       {/* Navigation */}
       <nav className="fixed w-full z-50 bg-bg2/85 backdrop-blur-md border-b border-border transition-all duration-300">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
           <div onClick={onBack} className="flex items-center gap-3 cursor-pointer group">
-            <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
+            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
+            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
           </div>
           <div className="hidden md:flex items-center gap-8 bg-bg2/80 px-8 py-3 rounded-[20px] border border-border backdrop-blur-md shadow-sm">
             <a href="#" className="text-sm font-medium text-text2 hover:text-cyan-600 transition-colors">Home</a>
@@ -162,14 +163,14 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
       </nav>
 
       {/* Hero Section */}
-      <section className="pt-32 pb-16 relative overflow-hidden" style={{ background: data.heroGradient }}>
-        <div className="absolute top-0 left-0 w-96 h-96 bg-purple-200/30 blur-[120px] rounded-full pointer-events-none"></div>
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-cyan-200/30 blur-[120px] rounded-full pointer-events-none"></div>
+      <section className="pt-32 pb-16 relative overflow-hidden bg-bg">
+        <div className="absolute top-0 left-0 w-96 h-96 bg-purple-500/10 blur-[120px] rounded-full pointer-events-none"></div>
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-cyan-500/10 blur-[120px] rounded-full pointer-events-none"></div>
         
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 relative z-10">
           <div className="grid lg:grid-cols-12 gap-12 items-start">
             <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 bg-bg2/90 border border-purple-200 px-4 py-2 rounded-full mb-6 backdrop-blur-sm shadow-sm">
+              <div className="inline-flex items-center gap-2 bg-bg2/90 border border-border px-4 py-2 rounded-full mb-6 backdrop-blur-sm shadow-sm">
                 <Zap className="w-4 h-4 text-purple-600" />
                 <span className="text-sm font-semibold text-text2">Learning Roadmap</span>
               </div>
@@ -183,13 +184,13 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
               </p>
               
               <div className="flex flex-wrap items-center gap-3 mb-8">
-                <div className="px-4 py-2 bg-bg2 border border-cyan-200 rounded-full text-sm font-medium text-text2 shadow-sm flex items-center gap-2">
+                <div className="px-4 py-2 bg-bg2 border border-border rounded-full text-sm font-medium text-text2 shadow-sm flex items-center gap-2">
                   <BarChart3 className="w-4 h-4 text-cyan-500" /> {data.level}
                 </div>
-                <div className="px-4 py-2 bg-bg2 border border-purple-200 rounded-full text-sm font-medium text-text2 shadow-sm flex items-center gap-2">
+                <div className="px-4 py-2 bg-bg2 border border-border rounded-full text-sm font-medium text-text2 shadow-sm flex items-center gap-2">
                   <Clock className="w-4 h-4 text-purple-600" /> {data.duration}
                 </div>
-                <div className="px-4 py-2 bg-bg2 border border-orange-200 rounded-full text-sm font-medium text-text2 shadow-sm flex items-center gap-2">
+                <div className="px-4 py-2 bg-bg2 border border-border rounded-full text-sm font-medium text-text2 shadow-sm flex items-center gap-2">
                   <Layout className="w-4 h-4 text-orange-500" /> {data.modulesCount} Modules
                 </div>
               </div>
@@ -198,7 +199,7 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
             <div className="lg:col-span-5">
               <div className="bg-bg2/85 backdrop-blur-md rounded-3xl p-8 border border-border shadow-xl sticky top-28">
                 <div className="text-center mb-6">
-                  <div className="inline-flex items-center gap-2 bg-green-100 border border-green-200 px-4 py-2 rounded-full mb-4">
+                  <div className="inline-flex items-center gap-2 bg-green-500/10 border border-green-500/20 px-4 py-2 rounded-full mb-4">
                     <CheckCircle2 className="w-4 h-4 text-green-600" />
                     <span className="text-sm font-bold text-green-700">Free Forever</span>
                   </div>
@@ -229,7 +230,7 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
       </section>
 
       {/* Skills Section */}
-      <section className="py-16 bg-bg2">
+      <section className="py-16 bg-bg">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12">
           <h3 className="text-center font-display text-2xl font-bold text-text mb-8">Technologies You'll Master</h3>
           
@@ -249,8 +250,8 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
       </section>
 
       {/* Curriculum Section */}
-      <section className="py-24 bg-gradient-to-br from-gray-50 to-blue-50 relative overflow-hidden">
-        <div className="absolute top-1/4 left-0 w-[600px] h-[600px] bg-purple-200/20 blur-[150px] rounded-full pointer-events-none"></div>
+      <section className="py-24 bg-bg2/40 relative overflow-hidden">
+        <div className="absolute top-1/4 left-0 w-[600px] h-[600px] bg-purple-500/5 blur-[150px] rounded-full pointer-events-none"></div>
         
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 relative z-10">
           <div className="text-center mb-16">
@@ -284,9 +285,9 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
                       </div>
                       
                       <div className="flex items-center gap-3 mb-6 flex-wrap">
-                        <span className="px-3 py-1.5 bg-cyan-100 text-cyan-600 rounded-full text-xs font-semibold border border-cyan-200">{module.duration}</span>
-                        <span className="px-3 py-1.5 bg-purple-100 text-purple-600 rounded-full text-xs font-semibold border border-purple-200">{module.hours}</span>
-                        <span className="px-3 py-1.5 bg-green-100 text-green-600 rounded-full text-xs font-semibold border border-green-200">{module.level}</span>
+                        <span className="px-3 py-1.5 bg-cyan-500/10 text-cyan-500 rounded-full text-xs font-semibold border border-cyan-500/20">{module.duration}</span>
+                        <span className="px-3 py-1.5 bg-accent-soft text-purple-600 rounded-full text-xs font-semibold border border-accent/20">{module.hours}</span>
+                        <span className="px-3 py-1.5 bg-green-500/10 text-green-500 rounded-full text-xs font-semibold border border-green-500/20">{module.level}</span>
                       </div>
                       
                       <div>
@@ -331,7 +332,7 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
             </p>
             
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <button className="px-10 py-5 bg-bg2 text-purple-600 rounded-2xl font-bold text-lg hover:bg-gray-100 transition-all transform hover:-translate-y-1 shadow-2xl flex items-center gap-2">
+              <button className="px-10 py-5 bg-bg2 text-purple-600 rounded-2xl font-bold text-lg hover:bg-bg transition-all transform hover:-translate-y-1 shadow-2xl flex items-center gap-2">
                 <Zap className="w-5 h-5" /> Create Free Account
               </button>
               <button className="px-10 py-5 bg-bg2/10 backdrop-blur-sm border-2 border-white text-white rounded-2xl font-bold text-lg hover:bg-bg2/20 transition-all flex items-center gap-2">
@@ -349,7 +350,8 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-16">
             <div className="lg:col-span-4 flex flex-col gap-6">
               <div className="flex items-center gap-3">
-                <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
+                <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
+            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
               </div>
               <p className="text-text2 text-sm leading-relaxed max-w-xs">
                 The definitive AI learning platform for the next generation. Learn smarter, faster, and together.

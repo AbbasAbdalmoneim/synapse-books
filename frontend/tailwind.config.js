@@ -18,6 +18,8 @@ export default {
         border: 'var(--border)',
         accent: '#7c6dfa',
         accent2: '#a78bfa',
+        'accent-light': 'var(--accent-light)',
+        'accent-soft': 'var(--accent-soft)',
         pink: '#f472b6',
         cyan: '#22d3ee',
         green: '#34d399',

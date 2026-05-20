@@ -43,8 +43,9 @@ const HomePage = () => {
     <div className="min-h-screen bg-bg text-text font-sans selection:bg-accent/30 selection:text-white antialiased">
       {/* --- NAVBAR --- */}
       <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
-        <div className="flex items-center gap-2 cursor-pointer">
-          <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
+        <div className="flex items-center gap-2 group cursor-pointer">
+          <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
+          <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
         </div>
         <div className="hidden lg:flex items-center gap-10">
           {[
@@ -530,7 +531,8 @@ const HomePage = () => {
         <div className="max-w-7xl mx-auto grid md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.5fr] gap-20 mb-32 relative z-10">
           <div className="space-y-10">
             <div className="flex items-center gap-2">
-              <img src="/brand/logo-side.png" alt="Synapse" className="h-10 object-contain" />
+              <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-10 object-contain dark:hidden" />
+              <img src="/brand/logo-side-white.png" alt="Synapse" className="h-10 object-contain hidden dark:block" />
             </div>
             <p className="text-text3 text-lg leading-relaxed max-w-sm font-medium opacity-80">The definitive AI learning platform for the next generation. Learn smarter, faster, and together.</p>
             <div className="flex gap-5">

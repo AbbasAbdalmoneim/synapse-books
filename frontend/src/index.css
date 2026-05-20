@@ -11,6 +11,10 @@
   --card: #FFFFFF;
   --card2: #F1F3F5;
   --border: #DEE2E6;
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(0, 0, 0, 0.08);
+  --accent-light: rgba(124, 109, 250, 0.1);
+  --accent-soft: #f3f0ff;
 }
 
 .dark {
@@ -23,9 +27,17 @@
   --card: #16161f;
   --card2: #1c1c2e;
   --border: rgba(255, 255, 255, 0.1);
+  --glass-bg: rgba(15, 15, 26, 0.8);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --accent-light: rgba(124, 109, 250, 0.15);
+  --accent-soft: rgba(124, 109, 250, 0.05);
 }
 
 @layer base {
+  html {
+    @apply transition-colors duration-300;
+  }
+  
   body {
     background-color: var(--bg);
     color: var(--text);
@@ -45,10 +57,10 @@
   }
 
   .glass-panel {
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--glass-bg);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--glass-border);
   }
 
   .password-strength-bar {
@@ -97,7 +109,7 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #E9ECEF;
+  background: var(--bg3);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -108,3 +120,4 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #7B1FA2;
 }
+

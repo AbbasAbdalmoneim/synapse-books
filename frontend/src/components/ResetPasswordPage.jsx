@@ -7,12 +7,12 @@ import {
 
 const ResetPasswordPage = () => {
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-bg overflow-hidden font-inter antialiased selection:bg-purple-100 selection:text-purple-900">
+    <div className="relative min-h-screen flex items-center justify-center bg-bg overflow-hidden font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
       
       {/* Background Decorative Elements */}
-      <div className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] bg-purple-200/30 blur-[120px] rounded-full pointer-events-none"></div>
-      <div className="absolute bottom-[-10%] right-[-5%] w-[500px] h-[500px] bg-cyan-200/30 blur-[120px] rounded-full pointer-events-none"></div>
-      <div className="absolute top-[30%] right-[20%] w-[300px] h-[300px] bg-orange-200/20 blur-[100px] rounded-full pointer-events-none"></div>
+      <div className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] bg-purple-500/10 blur-[120px] rounded-full pointer-events-none"></div>
+      <div className="absolute bottom-[-10%] right-[-5%] w-[500px] h-[500px] bg-cyan-500/10 blur-[120px] rounded-full pointer-events-none"></div>
+      <div className="absolute top-[30%] right-[20%] w-[300px] h-[300px] bg-orange-500/10 blur-[100px] rounded-full pointer-events-none"></div>
 
       <div className="max-w-[1440px] mx-auto px-6 lg:px-12 w-full relative z-10 flex items-center justify-center">
         <div className="w-full max-w-md">

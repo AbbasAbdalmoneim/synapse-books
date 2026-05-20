@@ -21,7 +21,7 @@ const CodeEditorPage = () => {
   const [language, setLanguage] = useState('JavaScript');
 
   return (
-    <div className="min-h-screen bg-bg p-8 font-inter antialiased selection:bg-purple-100 selection:text-purple-900">
+    <div className="min-h-screen bg-bg p-8 font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
       <div className="max-w-[1440px] mx-auto">
         
         {/* Page Header */}
@@ -67,10 +67,10 @@ const CodeEditorPage = () => {
                   </li>
                 </ul>
                 
-                <div className="bg-gradient-to-br from-purple-50 to-cyan-50 rounded-2xl p-6 border border-purple-200 mb-6">
+                <div className="bg-accent-soft rounded-2xl p-6 border border-accent/20 mb-6 transition-colors duration-300">
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center shrink-0">
-                      <Lightbulb className="w-5 h-5 text-purple-600" />
+                    <div className="w-10 h-10 rounded-xl bg-accent-soft flex items-center justify-center shrink-0 border border-accent/10">
+                      <Lightbulb className="w-5 h-5 text-accent" />
                     </div>
                     <div>
                       <h4 className="font-bold text-text mb-2">Pro Tip</h4>
@@ -114,7 +114,7 @@ const CodeEditorPage = () => {
                   <button 
                     key={tab.name}
                     onClick={() => setActiveTab(tab.name)}
-                    className={`flex-1 px-4 py-4 text-sm font-semibold flex items-center justify-center gap-2 transition-all ${activeTab === tab.name ? 'text-purple-700 bg-purple-50 border-b-2 border-purple-700 font-bold' : 'text-text2 hover:text-text hover:bg-bg'}`}
+                    className={`flex-1 px-4 py-4 text-sm font-semibold flex items-center justify-center gap-2 transition-all ${activeTab === tab.name ? 'text-accent bg-accent-soft border-b-2 border-accent font-bold' : 'text-text2 hover:text-text hover:bg-bg'}`}
                   >
                     <tab.icon className="w-4 h-4" />
                     {tab.name}
@@ -123,15 +123,15 @@ const CodeEditorPage = () => {
               </div>
               
               {/* Code Editor Content */}
-              <div className="p-6 bg-bg3 flex-1 flex flex-col">
+              <div className="p-6 bg-bg flex-1 flex flex-col transition-colors duration-300">
                 
                 {/* Editor Toolbar */}
-                <div className="flex items-center justify-between bg-border rounded-xl px-4 py-3 mb-4 border border-border">
+                <div className="flex items-center justify-between bg-bg2 rounded-xl px-4 py-3 mb-4 border border-border">
                   <div className="flex items-center gap-3">
                     <select 
                       value={language}
                       onChange={(e) => setLanguage(e.target.value)}
-                      className="bg-bg2 border border-border rounded-lg px-3 py-1.5 text-sm font-medium text-text2 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500"
+                      className="bg-bg border border-border rounded-lg px-3 py-1.5 text-sm font-medium text-text2 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all"
                     >
                       <option>JavaScript</option>
                       <option>Python</option>
@@ -140,10 +140,10 @@ const CodeEditorPage = () => {
                     </select>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button className="w-8 h-8 rounded-lg bg-bg2 hover:bg-bg3 border border-border flex items-center justify-center text-text2 hover:text-text transition-all" title="Expand">
+                    <button className="w-8 h-8 rounded-lg bg-bg hover:bg-bg2 border border-border flex items-center justify-center text-text2 hover:text-text transition-all" title="Expand">
                       <Expand className="w-4 h-4" />
                     </button>
-                    <button className="w-8 h-8 rounded-lg bg-bg2 hover:bg-bg3 border border-border flex items-center justify-center text-text2 hover:text-text transition-all" title="Reset Code">
+                    <button className="w-8 h-8 rounded-lg bg-bg hover:bg-bg2 border border-border flex items-center justify-center text-text2 hover:text-text transition-all" title="Reset Code">
                       <RotateCcw className="w-4 h-4" />
                     </button>
                   </div>
@@ -200,15 +200,15 @@ const CodeEditorPage = () => {
                 </div>
                 
                 {/* Helper Tips */}
-                <div className="mt-6 bg-gradient-to-br from-cyan-50 to-blue-50 rounded-xl p-4 border border-cyan-200">
+                <div className="mt-6 bg-accent-soft rounded-xl p-4 border border-accent/10 transition-colors duration-300">
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-cyan-100 flex items-center justify-center shrink-0">
-                      <Info className="w-4 h-4 text-cyan-600" />
+                    <div className="w-8 h-8 rounded-lg bg-accent-soft flex items-center justify-center shrink-0 border border-accent/10">
+                      <Info className="w-4 h-4 text-accent" />
                     </div>
                     <div>
                       <h5 className="font-bold text-text text-sm mb-1">Try This</h5>
                       <p className="text-text2 text-xs leading-relaxed">
-                        Modify the <code className="px-1.5 py-0.5 bg-bg2 rounded text-cyan-600 font-mono text-xs font-bold">count</code> variable initialization or add more functionality to explore how closures preserve state.
+                        Modify the <code className="px-1.5 py-0.5 bg-bg2 rounded text-accent font-mono text-xs font-bold">count</code> variable initialization or add more functionality to explore how closures preserve state.
                       </p>
                     </div>
                   </div>

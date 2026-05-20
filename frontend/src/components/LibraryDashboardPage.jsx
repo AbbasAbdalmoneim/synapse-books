@@ -24,10 +24,10 @@ import {
 
 const LibraryDashboardPage = () => {
   const categories = [
-    { title: 'UI/UX Design', count: '234 resources', icon: Palette, bgClass: 'bg-purple-50', iconClass: 'text-purple-600', borderClass: 'border-purple-100' },
-    { title: 'Backend Dev', count: '189 resources', icon: Server, bgClass: 'bg-cyan-50', iconClass: 'text-cyan-600', borderClass: 'border-cyan-100' },
-    { title: 'AI & ML', count: '312 resources', icon: Brain, bgClass: 'bg-purple-50', iconClass: 'text-purple-600', borderClass: 'border-purple-100' },
-    { title: 'Programming', count: '421 resources', icon: Code2, bgClass: 'bg-orange-50', iconClass: 'text-orange-600', borderClass: 'border-orange-100' },
+    { title: 'UI/UX Design', count: '234 resources', icon: Palette, bgClass: 'bg-accent-soft', iconClass: 'text-purple-600', borderClass: 'border-accent/10' },
+    { title: 'Backend Dev', count: '189 resources', icon: Server, bgClass: 'bg-cyan-500/10', iconClass: 'text-cyan-600', borderClass: 'border-cyan-500/10' },
+    { title: 'AI & ML', count: '312 resources', icon: Brain, bgClass: 'bg-accent-soft', iconClass: 'text-purple-600', borderClass: 'border-accent/10' },
+    { title: 'Programming', count: '421 resources', icon: Code2, bgClass: 'bg-orange-500/10', iconClass: 'text-orange-600', borderClass: 'border-orange-500/10' },
   ];
 
   const searchResults = [
@@ -40,9 +40,9 @@ const LibraryDashboardPage = () => {
       pages: '87-104',
       time: '15 min read',
       snippet: 'Recursion is a programming technique where a function calls itself to solve a problem by breaking it down into smaller, similar subproblems. The key concept is that each recursive call works on a progressively smaller portion of the original problem until reaching a base case that can be solved directly.',
-      bgClass: 'from-purple-100 to-purple-50',
+      bgClass: 'from-purple-500/10 to-purple-500/5',
       iconClass: 'text-purple-600',
-      badgeClass: 'bg-purple-50 text-purple-700 border-purple-100'
+      badgeClass: 'bg-accent-soft text-purple-700 border-accent/20'
     },
     {
       title: 'Python Deep Dive',
@@ -53,20 +53,21 @@ const LibraryDashboardPage = () => {
       pages: '142-165',
       time: '20 min read',
       snippet: 'In Python, recursion allows you to write clean, elegant solutions to complex problems. A recursive function must have two essential components: a base case that stops the recursion, and a recursive case that calls the function with modified arguments moving toward the base case.',
-      bgClass: 'from-cyan-100 to-cyan-50',
+      bgClass: 'from-cyan-500/10 to-cyan-500/5',
       iconClass: 'text-cyan-600',
-      badgeClass: 'bg-cyan-50 text-cyan-700 border-cyan-100'
+      badgeClass: 'bg-cyan-500/10 text-cyan-700 border-cyan-500/20'
     }
   ];
 
   return (
-    <div className="flex min-h-screen bg-bg font-inter antialiased selection:bg-purple-100 selection:text-purple-900">
+    <div className="flex min-h-screen bg-bg font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
       
       {/* Left Sidebar */}
-      <aside className="w-64 bg-bg2 border-r border-border flex-shrink-0 hidden lg:flex flex-col fixed h-full z-40">
+      <aside className="w-64 bg-bg2 border-r border-border flex-shrink-0 hidden lg:flex flex-col fixed h-full z-40 transition-colors duration-300">
         <div className="p-6 border-b border-border">
-          <div className="flex items-center gap-2 cursor-pointer group">
-            <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
+          <div className="flex items-center gap-2 mb-12 cursor-pointer group">
+            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
+            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
           </div>
         </div>
         <nav className="flex-1 p-4 space-y-2">
@@ -74,7 +75,7 @@ const LibraryDashboardPage = () => {
             <Home className="w-5 h-5 group-hover:text-cyan-600 transition-colors" />
             <span className="font-medium group-hover:text-text">Dashboard</span>
           </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 bg-purple-50 text-purple-700 rounded-xl transition-all shadow-sm border border-purple-100">
+          <a href="#" className="flex items-center gap-3 px-4 py-3 bg-accent-soft text-purple-700 rounded-xl transition-all shadow-sm border border-accent/10">
             <Book className="w-5 h-5" />
             <span className="font-bold">Library</span>
           </a>
@@ -109,10 +110,10 @@ const LibraryDashboardPage = () => {
       <main className="flex-1 lg:ml-64 flex flex-col min-h-screen">
         
         {/* Top Header Bar */}
-        <header className="bg-bg2/80 backdrop-blur-md border-b border-border sticky top-0 z-40">
+        <header className="bg-bg2/80 backdrop-blur-md border-b border-border sticky top-0 z-40 transition-colors duration-300">
           <div className="px-6 lg:px-12 h-20 flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <button className="lg:hidden w-10 h-10 flex items-center justify-center text-text2 hover:bg-slate-100 rounded-xl">
+              <button className="lg:hidden w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl">
                 <Menu className="w-6 h-6" />
               </button>
               <div>
@@ -121,9 +122,9 @@ const LibraryDashboardPage = () => {
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <button className="w-10 h-10 flex items-center justify-center text-text2 hover:bg-slate-100 rounded-xl relative transition-all">
+              <button className="w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl relative transition-all">
                 <Bell className="w-5 h-5" />
-                <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-orange-500 rounded-full border-2 border-white"></span>
+                <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-orange-500 rounded-full border-2 border-bg2"></span>
               </button>
               <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg" alt="User" className="w-10 h-10 rounded-full shadow-sm lg:hidden" />
             </div>
@@ -161,7 +162,7 @@ const LibraryDashboardPage = () => {
 
             {/* Filters Row */}
             <div className="flex flex-wrap items-center gap-3 mb-8">
-              <div className="flex items-center gap-2 px-3 py-2 bg-slate-100 rounded-xl text-xs font-bold text-text3 uppercase tracking-wider">
+              <div className="flex items-center gap-2 px-3 py-2 bg-bg3 rounded-xl text-xs font-bold text-text3 uppercase tracking-wider">
                 <Filter className="w-3.5 h-3.5" />
                 Filters
               </div>
@@ -173,7 +174,7 @@ const LibraryDashboardPage = () => {
                 <option>Level: All</option>
                 <option>Level: Beginner</option>
               </select>
-              <button className="ml-auto px-4 py-2 text-purple-600 hover:bg-purple-50 rounded-xl text-sm font-bold transition-all">
+              <button className="ml-auto px-4 py-2 text-purple-600 hover:bg-accent-soft rounded-xl text-sm font-bold transition-all">
                 Clear All
               </button>
             </div>
@@ -233,7 +234,7 @@ const LibraryDashboardPage = () => {
                           <span className="flex items-center gap-2"><BookOpen className="w-3.5 h-3.5" /> {result.pages}</span>
                           <span className="flex items-center gap-2"><Clock className="w-3.5 h-3.5" /> {result.time}</span>
                         </div>
-                        <button className="px-6 py-3 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-purple-700 transition-all flex items-center gap-2 shadow-lg shadow-slate-900/10">
+                        <button className="px-6 py-3 bg-text text-bg rounded-xl font-bold text-sm hover:bg-purple-700 hover:text-white transition-all flex items-center gap-2 shadow-lg">
                           Open Chapter
                           <ArrowRight className="w-4 h-4" />
                         </button>
@@ -247,7 +248,7 @@ const LibraryDashboardPage = () => {
         </section>
 
         {/* Categories Section */}
-        <section className="px-6 lg:px-12 pb-12 pt-12 border-t border-border bg-bg2">
+        <section className="px-6 lg:px-12 pb-12 pt-12 border-t border-border bg-bg transition-colors duration-300">
           <div className="max-w-5xl mx-auto">
             <div className="flex items-center justify-between mb-10">
               <div>

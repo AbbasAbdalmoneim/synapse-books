@@ -29,7 +29,8 @@ const CreatePostPage = () => {
         {/* Logo */}
         <div className="p-6 border-b border-border">
           <div className="flex items-center gap-3 cursor-pointer group">
-            <img src="/brand/logo-side.png" alt="Synapse" className="h-10 object-contain group-hover:scale-105 transition-transform" />
+            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-10 object-contain group-hover:scale-105 transition-transform dark:hidden" />
+            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-10 object-contain group-hover:scale-105 transition-transform hidden dark:block" />
           </div>
         </div>
 
@@ -116,7 +117,7 @@ const CreatePostPage = () => {
                   { icon: Code2, label: 'Code' },
                   { icon: ImageIcon, label: 'Image' },
                 ].map((btn) => (
-                  <button key={btn.label} className="w-10 h-10 rounded-xl bg-bg hover:bg-gray-100 border border-border flex items-center justify-center text-text2 hover:text-text transition-all group">
+                  <button key={btn.label} className="w-10 h-10 rounded-xl bg-bg hover:bg-bg2 border border-border flex items-center justify-center text-text2 hover:text-text transition-all group">
                     <btn.icon className="w-4 h-4 group-hover:scale-110 transition-transform" />
                   </button>
                 ))}
@@ -138,13 +139,13 @@ const CreatePostPage = () => {
             <div className="mb-8">
               <label className="block text-sm font-semibold text-text mb-3">Tags (Optional)</label>
               <div className="flex flex-wrap gap-2 mb-3">
-                <span className="px-4 py-2 bg-cyan-100 text-cyan-700 rounded-xl text-sm font-medium border border-cyan-200 flex items-center gap-2">
+                <span className="px-4 py-2 bg-cyan-500/10 text-cyan-600 rounded-xl text-sm font-medium border border-cyan-500/20 flex items-center gap-2">
                   #machine-learning
-                  <button className="hover:text-cyan-900 transition-colors">
+                  <button className="hover:text-cyan-700 transition-colors">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </span>
-                <span className="px-4 py-2 bg-purple-100 text-purple-700 rounded-xl text-sm font-medium border border-purple-200 flex items-center gap-2">
+                <span className="px-4 py-2 bg-accent-soft text-purple-700 rounded-xl text-sm font-medium border border-accent/20 flex items-center gap-2">
                   #python
                   <button className="hover:text-purple-900 transition-colors">
                     <X className="w-3.5 h-3.5" />
@@ -154,7 +155,7 @@ const CreatePostPage = () => {
               <input 
                 type="text" 
                 placeholder="Add tags (press Enter)"
-                className="w-full px-4 py-3 text-sm text-text bg-bg border border-border rounded-xl focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-100 transition-all placeholder:text-text3"
+                className="w-full px-4 py-3 text-sm text-text bg-bg border border-border rounded-xl focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20 transition-all placeholder:text-text3"
               />
             </div>
 
@@ -171,7 +172,7 @@ const CreatePostPage = () => {
           </div>
 
           {/* Tips Section */}
-          <div className="mt-8 bg-gradient-to-br from-purple-50 to-cyan-50 rounded-3xl border border-purple-100 p-6">
+          <div className="mt-8 bg-accent-soft rounded-3xl border border-accent/10 p-6">
             <div className="flex gap-4">
               <div className="shrink-0">
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center shadow-lg">

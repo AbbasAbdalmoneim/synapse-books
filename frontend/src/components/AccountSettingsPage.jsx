@@ -18,10 +18,12 @@ import {
   Mail, 
   HelpCircle,
   Globe,
-  Monitor
+  Monitor,
+  Sun,
+  Moon
 } from 'lucide-react';
 
-const AccountSettingsPage = () => {
+const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
   const [activeTab, setActiveTab] = useState('Profile');
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -41,13 +43,14 @@ const AccountSettingsPage = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-bg font-inter antialiased selection:bg-purple-100 selection:text-purple-900">
+    <div className="flex min-h-screen bg-bg font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
       
       {/* Left Sidebar */}
-      <aside className="w-64 bg-bg2 border-r border-border flex-shrink-0 fixed h-full z-40 hidden lg:flex flex-col">
+      <aside className="w-64 bg-bg2 border-r border-border flex-shrink-0 fixed h-full z-40 hidden lg:flex flex-col transition-colors duration-300">
         <div className="p-6 flex-1">
           <div className="flex items-center gap-2 mb-12 cursor-pointer group">
-            <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
+            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
+            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
           </div>
           
           <nav className="space-y-2">
@@ -69,7 +72,7 @@ const AccountSettingsPage = () => {
             ))}
             
             <div className="pt-4 border-t border-border mt-4">
-              <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-purple-50 to-cyan-50 text-purple-700 border border-purple-100 shadow-sm transition-all font-semibold text-sm">
+              <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl bg-accent-soft text-accent border border-accent/10 shadow-sm transition-all font-semibold text-sm">
                 <Settings className="w-5 h-5" />
                 <span>Settings</span>
               </a>
@@ -99,11 +102,11 @@ const AccountSettingsPage = () => {
               <p className="text-text3 text-sm mt-1">Manage your profile and preferences</p>
             </div>
             <div className="flex items-center gap-3">
-              <button className="w-10 h-10 rounded-xl bg-bg3 hover:bg-border flex items-center justify-center text-text2 transition-all relative">
+              <button className="w-10 h-10 rounded-xl bg-bg border border-border hover:bg-bg2 flex items-center justify-center text-text2 transition-all relative">
                 <Bell className="w-5 h-5" />
                 <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
               </button>
-              <button className="w-10 h-10 rounded-xl bg-bg3 hover:bg-border flex items-center justify-center text-text2 transition-all">
+              <button className="w-10 h-10 rounded-xl bg-bg border border-border hover:bg-bg2 flex items-center justify-center text-text2 transition-all">
                 <Search className="w-5 h-5" />
               </button>
             </div>
@@ -116,7 +119,7 @@ const AccountSettingsPage = () => {
                 <button 
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`px-2 py-4 text-sm font-semibold transition-all whitespace-nowrap border-b-2 ${activeTab === tab ? 'text-purple-700 border-purple-700' : 'text-text3 border-transparent hover:text-text hover:border-border'}`}
+                  className={`px-2 py-4 text-sm font-semibold transition-all whitespace-nowrap border-b-2 ${activeTab === tab ? 'text-accent border-accent' : 'text-text3 border-transparent hover:text-text hover:border-border'}`}
                 >
                   {tab}
                 </button>
@@ -167,7 +170,7 @@ const AccountSettingsPage = () => {
                   <input 
                     type={field.type} 
                     defaultValue={field.value}
-                    className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 transition-all"
+                    className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all"
                   />
                 </div>
               ))}
@@ -176,7 +179,7 @@ const AccountSettingsPage = () => {
                 <textarea 
                   rows="4" 
                   defaultValue="Passionate about AI and machine learning. Currently exploring deep learning and neural networks. Always excited to learn and share knowledge!"
-                  className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 transition-all resize-none leading-relaxed"
+                  className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all resize-none leading-relaxed"
                 />
               </div>
             </div>
@@ -186,7 +189,7 @@ const AccountSettingsPage = () => {
           <section className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-syne font-bold text-text">Security & Password</h2>
-              <span className="px-3 py-1.5 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-100 flex items-center gap-1.5">
+              <span className="px-3 py-1.5 bg-green-500/10 text-green-500 rounded-full text-xs font-bold border border-green-500/20 flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Secure
               </span>
@@ -199,7 +202,7 @@ const AccountSettingsPage = () => {
                   <input 
                     type={showCurrentPassword ? 'text' : 'password'}
                     placeholder="Enter current password"
-                    className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 transition-all pr-12"
+                    className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all pr-12"
                   />
                   <button 
                     onClick={() => setShowCurrentPassword(!showCurrentPassword)}
@@ -217,7 +220,7 @@ const AccountSettingsPage = () => {
                     <input 
                       type={showNewPassword ? 'text' : 'password'}
                       placeholder="Enter new password"
-                      className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 transition-all pr-12"
+                      className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all pr-12"
                     />
                     <button 
                       onClick={() => setShowNewPassword(!showNewPassword)}
@@ -233,7 +236,7 @@ const AccountSettingsPage = () => {
                     <input 
                       type={showConfirmPassword ? 'text' : 'password'}
                       placeholder="Confirm new password"
-                      className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 transition-all pr-12"
+                      className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all pr-12"
                     />
                     <button 
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
@@ -246,7 +249,7 @@ const AccountSettingsPage = () => {
               </div>
               
               <div className="flex justify-between items-center pt-2">
-                <a href="#" className="text-sm text-purple-600 hover:text-cyan-600 transition-colors font-medium underline underline-offset-4">Forgot Password?</a>
+                <a href="#" className="text-sm text-accent hover:text-cyan-500 transition-colors font-medium underline underline-offset-4">Forgot Password?</a>
                 <button className="px-6 py-2.5 bg-bg3 hover:bg-border text-text2 rounded-xl font-semibold text-sm transition-all border border-border">
                   Update Password
                 </button>
@@ -257,7 +260,7 @@ const AccountSettingsPage = () => {
               <h3 className="text-lg font-syne font-bold text-text mb-4">Two-Factor Authentication</h3>
               <div className="flex flex-col sm:flex-row items-center justify-between p-4 bg-bg rounded-2xl border border-border gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center text-purple-700">
+                  <div className="w-12 h-12 rounded-xl bg-accent-soft flex items-center justify-center text-accent">
                     <Smartphone className="w-6 h-6" />
                   </div>
                   <div>
@@ -281,7 +284,7 @@ const AccountSettingsPage = () => {
                 <div>
                   <label className="block text-sm font-semibold text-text2 mb-2">Language</label>
                   <div className="relative">
-                    <select className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 transition-all appearance-none cursor-pointer">
+                    <select className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all appearance-none cursor-pointer">
                       <option>English (US)</option>
                       <option>Spanish</option>
                       <option>French</option>
@@ -294,13 +297,34 @@ const AccountSettingsPage = () => {
                 <div>
                   <label className="block text-sm font-semibold text-text2 mb-2">Timezone</label>
                   <div className="relative">
-                    <select className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 transition-all appearance-none cursor-pointer">
+                    <select className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all appearance-none cursor-pointer">
                       <option>Pacific Time (PT)</option>
                       <option>Eastern Time (ET)</option>
                       <option>UTC</option>
                     </select>
                     <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-text3 pointer-events-none w-4 h-4" />
                   </div>
+                </div>
+              </div>
+
+              <div className="pt-6 border-t border-border">
+                <h3 className="text-lg font-syne font-bold text-text mb-4">Appearance</h3>
+                <div className="flex items-center justify-between p-4 bg-bg rounded-2xl border border-border hover:border-border transition-all">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isDarkMode ? 'bg-accent-soft text-accent' : 'bg-orange-500/10 text-orange-500'}`}>
+                      {isDarkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+                    </div>
+                    <div>
+                      <p className="text-text font-bold text-sm">Dark Mode</p>
+                      <p className="text-text3 text-[11px]">Toggle between light and dark theme</p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => setIsDarkMode(!isDarkMode)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isDarkMode ? 'bg-accent' : 'bg-bg3'}`}
+                  >
+                    <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-bg2 shadow ring-0 transition duration-200 ease-in-out ${isDarkMode ? 'translate-x-5' : 'translate-x-0'}`} />
+                  </button>
                 </div>
               </div>
 
@@ -315,7 +339,7 @@ const AccountSettingsPage = () => {
                   ].map((notif) => (
                     <div key={notif.key} className="flex items-center justify-between p-4 bg-bg rounded-2xl border border-border hover:border-border transition-all">
                       <div className="flex items-center gap-4">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${notif.key === 'email' ? 'bg-cyan-100 text-cyan-600' : notif.key === 'progress' ? 'bg-purple-100 text-purple-600' : notif.key === 'push' ? 'bg-orange-100 text-orange-600' : 'bg-green-100 text-green-600'}`}>
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${notif.key === 'email' ? 'bg-cyan-500/10 text-cyan-500' : notif.key === 'progress' ? 'bg-accent-soft text-accent' : notif.key === 'push' ? 'bg-orange-500/10 text-orange-500' : 'bg-green-500/10 text-green-500'}`}>
                           <notif.icon className="w-5 h-5" />
                         </div>
                         <div>
@@ -325,7 +349,7 @@ const AccountSettingsPage = () => {
                       </div>
                       <button 
                         onClick={() => toggleNotification(notif.key)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${notifications[notif.key] ? (notif.key === 'email' ? 'bg-cyan-500' : notif.key === 'progress' ? 'bg-purple-600' : notif.key === 'push' ? 'bg-orange-500' : 'bg-green-600') : 'bg-bg3'}`}
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${notifications[notif.key] ? (notif.key === 'email' ? 'bg-cyan-500' : notif.key === 'progress' ? 'bg-accent' : notif.key === 'push' ? 'bg-orange-500' : 'bg-green-600') : 'bg-bg3'}`}
                       >
                         <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-bg2 shadow ring-0 transition duration-200 ease-in-out ${notifications[notif.key] ? 'translate-x-5' : 'translate-x-0'}`} />
                       </button>
@@ -338,7 +362,7 @@ const AccountSettingsPage = () => {
 
           {/* Action Row */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-4">
-            <a href="#" className="text-sm text-text2 hover:text-purple-700 transition-colors font-medium flex items-center gap-2">
+            <a href="#" className="text-sm text-text2 hover:text-accent transition-colors font-medium flex items-center gap-2">
               <HelpCircle className="w-4 h-4" />
               Need Help? Contact Support
             </a>

@@ -29,7 +29,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
       level: 'Beginner to Advanced',
       duration: '120 Hours',
       description: 'Master frontend and backend development. Build production-ready web applications with modern frameworks and best practices.',
-      levelColor: 'bg-green-100 text-green-700',
+      levelColor: 'bg-green-500/10 text-green-600',
       accentColor: 'text-cyan-600'
     },
     {
@@ -40,7 +40,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
       level: 'Intermediate to Expert',
       duration: '150 Hours',
       description: 'Learn Python, statistics, ML algorithms, and deep learning. Build intelligent systems and predictive models from scratch.',
-      levelColor: 'bg-orange-100 text-orange-700',
+      levelColor: 'bg-orange-500/10 text-orange-600',
       accentColor: 'text-purple-600'
     },
     {
@@ -51,7 +51,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
       level: 'Beginner Friendly',
       duration: '90 Hours',
       description: 'Create stunning user experiences. Master Figma, design systems, user research, prototyping, and modern design principles.',
-      levelColor: 'bg-blue-100 text-blue-700',
+      levelColor: 'bg-blue-500/10 text-blue-600',
       accentColor: 'text-pink-500'
     },
     {
@@ -62,7 +62,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
       level: 'Beginner to Advanced',
       duration: '110 Hours',
       description: 'Build native iOS and Android apps with React Native and Flutter. Deploy to app stores and reach millions of users.',
-      levelColor: 'bg-green-100 text-green-700',
+      levelColor: 'bg-green-500/10 text-green-600',
       accentColor: 'text-green-600'
     },
     {
@@ -73,7 +73,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
       level: 'Intermediate Level',
       duration: '130 Hours',
       description: 'Master AWS, Docker, Kubernetes, CI/CD pipelines. Automate infrastructure and deploy scalable cloud applications.',
-      levelColor: 'bg-purple-100 text-purple-700',
+      levelColor: 'bg-accent-soft text-purple-600',
       accentColor: 'text-orange-500'
     },
     {
@@ -84,18 +84,19 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
       level: 'Beginner to Intermediate',
       duration: '100 Hours',
       description: 'Learn ethical hacking, network security, cryptography, and threat detection. Protect systems from cyber attacks.',
-      levelColor: 'bg-red-100 text-red-700',
+      levelColor: 'bg-red-500/10 text-red-600',
       accentColor: 'text-indigo-600'
     }
   ];
 
   return (
-    <div className="antialiased selection:bg-purple-600 selection:text-white bg-bg2 font-inter">
+    <div className="antialiased selection:bg-accent/30 selection:text-accent bg-bg font-inter transition-colors duration-300">
       {/* Navigation */}
       <nav className="fixed w-full z-50 bg-bg2/80 backdrop-blur-md border-b border-border transition-all duration-300">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer group">
-            <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
+            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
+            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
           </div>
           <div className="hidden md:flex items-center gap-8 bg-bg2/60 px-8 py-3 rounded-[20px] border border-border backdrop-blur-md shadow-sm">
             <a href="#" className="text-sm font-medium text-text2 hover:text-blue-600 transition-colors">Home</a>
@@ -105,7 +106,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
           </div>
           <div className="flex items-center gap-4">
             <button className="hidden lg:block text-sm font-medium text-text2 hover:text-text px-4 py-2 transition-colors">Login</button>
-            <button className="bg-gray-900 text-white px-6 py-2.5 rounded-full font-semibold text-sm hover:bg-blue-600 transition-all shadow-lg hover:shadow-xl">
+            <button className="bg-text text-bg px-6 py-2.5 rounded-full font-semibold text-sm hover:bg-accent hover:text-white transition-all shadow-lg hover:shadow-xl">
               Get Started
             </button>
           </div>
@@ -135,7 +136,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
       {/* Custom Path CTA Banner */}
       <section className="py-12 relative bg-bg">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12">
-          <div className="relative overflow-hidden bg-gradient-to-br from-white to-purple-50/30 rounded-3xl p-10 lg:p-12 shadow-xl border border-border">
+          <div className="relative overflow-hidden bg-bg2 rounded-3xl p-10 lg:p-12 shadow-xl border border-border">
             <div className="grid lg:grid-cols-2 gap-8 items-center">
               <div>
                 <h2 className="font-display font-bold text-3xl lg:text-4xl text-text mb-4">
@@ -226,7 +227,8 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-16">
             <div className="lg:col-span-4 flex flex-col gap-6">
               <div className="flex items-center gap-3">
-                <img src="/brand/logo-side.png" alt="Synapse" className="h-8 object-contain" />
+                <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
+            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
               </div>
               <p className="text-text2 text-sm leading-relaxed max-w-xs">
                 The definitive AI learning platform for the next generation. Learn smarter, faster, and together.

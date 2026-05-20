@@ -8,7 +8,7 @@ const LoginPage = () => {
   };
 
   return (
-    <section id="login-section" className="relative min-h-screen flex items-center justify-center overflow-hidden bg-bg antialiased selection:bg-neon-purple selection:text-white font-inter">
+    <section id="login-section" className="relative min-h-screen flex items-center justify-center overflow-hidden bg-bg antialiased selection:bg-accent/30 selection:text-accent font-inter transition-colors duration-300">
       {/* Background Gradients */}
       <div className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] bg-accent/10 blur-[150px] rounded-full pointer-events-none"></div>
       <div className="absolute bottom-[-10%] right-[-5%] w-[600px] h-[600px] bg-cyan/10 blur-[150px] rounded-full pointer-events-none"></div>
@@ -20,8 +20,9 @@ const LoginPage = () => {
           {/* Left Side - Branding & Visual */}
           <div id="login-left-panel" className="hidden lg:flex flex-col gap-8 justify-center">
             {/* Logo */}
-            <div className="flex items-center gap-3 mb-4">
-              <img src="/brand/logo-side.png" alt="Synapse" className="h-12 object-contain" />
+            <div className="flex items-center gap-3 mb-12">
+              <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-12 object-contain dark:hidden" />
+              <img src="/brand/logo-side-white.png" alt="Synapse" className="h-12 object-contain hidden dark:block" />
             </div>
             <div className="space-y-6">
               <h1 className="font-display font-bold text-5xl lg:text-6xl leading-[1.1] tracking-tight text-text">
@@ -37,7 +38,7 @@ const LoginPage = () => {
             <div className="relative w-full h-[400px] mt-8">
               <div className="absolute top-[10%] left-[5%] glass-panel p-5 rounded-2xl shadow-lg animate-[bounce_6s_infinite] border border-border">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-cyan-100 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center">
                     <i className="fa-solid fa-graduation-cap text-neon-cyan text-xl"></i>
                   </div>
                   <div>
@@ -49,7 +50,7 @@ const LoginPage = () => {
 
               <div className="absolute bottom-[15%] right-[10%] glass-panel p-5 rounded-2xl shadow-lg animate-[bounce_5s_infinite_reverse] border border-border">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-xl bg-accent-soft flex items-center justify-center">
                     <i className="fa-solid fa-trophy text-neon-purple text-xl"></i>
                   </div>
                   <div>
@@ -130,7 +131,7 @@ const LoginPage = () => {
                   <label className="flex items-center gap-2 cursor-pointer group">
                     <input
                       type="checkbox"
-                      className="w-5 h-5 rounded-lg border-2 border-border text-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all cursor-pointer"
+                      className="w-5 h-5 rounded-lg border-2 border-border bg-bg2 text-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all cursor-pointer"
                     />
                     <span className="text-sm text-text2 font-medium group-hover:text-text transition-colors">Remember me</span>
                   </label>
@@ -157,11 +158,11 @@ const LoginPage = () => {
 
                 {/* Social Login Buttons */}
                 <div className="space-y-3">
-                  <button type="button" className="w-full bg-bg2 border-2 border-border hover:border-gray-400 text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg">
+                  <button type="button" className="w-full bg-bg2 border border-border hover:border-accent text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg">
                     <i className="fa-brands fa-google text-xl text-red-500"></i>
                     Continue with Google
                   </button>
-                  <button type="button" className="w-full bg-bg2 border-2 border-border hover:border-gray-400 text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg">
+                  <button type="button" className="w-full bg-bg2 border border-border hover:border-accent text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg">
                     <i className="fa-brands fa-github text-xl text-text"></i>
                     Continue with GitHub
                   </button>
