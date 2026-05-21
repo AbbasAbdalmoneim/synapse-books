@@ -13,7 +13,8 @@ async function extractChapters(buffer) {
         const outline = await pdfDoc.getOutline();
         
         if (outline && outline.length > 0) {
-            const excludeList = /^(index|copyright|references|dedication|cover|title page|acknowledgments|contents|frontmatter|backmatter|frontpage|notes|about the author|colophon)/i;
+            const excludeList = /^(index|copyright|references|dedication|cover|title page|acknowledgments|contents|frontmatter|backmatter|frontpage|notes|about the author|colophon|exercises|exercise)/i;
+            let seenTitles = {};
             
             const traverseOutline = async (items, depth = 0, parentPartTitle = "") => {
                 for (const item of items) {
@@ -39,9 +40,16 @@ async function extractChapters(buffer) {
                         if (typeof dest === 'string') dest = await pdfDoc.getDestination(dest);
                         const pageIndex = await pdfDoc.getPageIndex(dest[0]);
 
-                        const fullTitle = parentPartTitle
+                        let fullTitle = parentPartTitle
                             ? parentPartTitle + " - " + title
                             : title;
+
+                        if (seenTitles[fullTitle]) {
+                            seenTitles[fullTitle]++;
+                            fullTitle = `${fullTitle} (${seenTitles[fullTitle]})`;
+                        } else {
+                            seenTitles[fullTitle] = 1;
+                        }
 
                         chapters.push({ title: fullTitle, pageStart: pageIndex + 1 });
                     }
@@ -86,7 +94,8 @@ async function extractChapters(buffer) {
             const chapterTitles = Array.isArray(aiResponse.chapters) ? aiResponse.chapters : [];
             
             let lastFoundPage = 0;
-            for (const title of chapterTitles) {
+            let seenFallbackTitles = {};
+            for (let title of chapterTitles) {
                 let foundPage = -1;
                 const cleanTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '');
                 for (let i = lastFoundPage; i < pageTexts.length; i++) {
@@ -97,7 +106,15 @@ async function extractChapters(buffer) {
                         break;
                     }
                 }
-                if (foundPage !== -1) chapters.push({ title, pageStart: foundPage });
+                if (foundPage !== -1) {
+                    if (seenFallbackTitles[title]) {
+                        seenFallbackTitles[title]++;
+                        title = `${title} (${seenFallbackTitles[title]})`;
+                    } else {
+                        seenFallbackTitles[title] = 1;
+                    }
+                    chapters.push({ title, pageStart: foundPage });
+                }
             }
         } catch (err) {
             console.error("AI Fallback failed:", err.message);

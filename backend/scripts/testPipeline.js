@@ -31,7 +31,7 @@ async function testPipeline(config) {
         if (outline && outline.length > 0) {
             console.log("   ✅ PDF Outlines found! Extracting major chapters only...");
 
-            const excludeList = /^(index|copyright|references|dedication|cover|title page|acknowledgments|contents|frontmatter|backmatter|frontpage|notes|about the author|colophon)/i;
+            const excludeList = /^(index|copyright|references|dedication|cover|title page|acknowledgments|contents|frontmatter|backmatter|frontpage|notes|about the author|colophon|exercises|exercise)/i;
 
             // 🧠 The bulletproof fix: (?!\d+\.\d) checks the whole number up front and rejects it if a dot-number follows
             const includePattern = /^(chapter|part|module|intro|preface|(?!\d+\.\d)\d+)/i;
@@ -159,7 +159,7 @@ async function testPipeline(config) {
 }
 
 const args = process.argv.slice(2);
-const r2Key = args[0] || "books/cyber/2/Social Engineering The Science of Human Hacking (Christopher Hadnagy).pdf";
-const title = args[1] || "Social Engineering The Science of Human Hacking";
+const r2Key = args[0] || "books/ML_AI/1/Mathematics for Machine Learning (Marc Peter Deisenroth, A. Aldo Faisal, Cheng Soon Ong).pdf";
+const title = args[1] || "Mathematics for Machine Learning";
 
 testPipeline({ r2Key, title });
