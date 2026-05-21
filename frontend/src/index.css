@@ -1,9 +1,47 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+:root {
+  --bg: #F8F9FA;
+  --bg2: #FFFFFF;
+  --bg3: #E9ECEF;
+  --text: #1A1A1A;
+  --text2: #4A4A4A;
+  --text3: #6C757D;
+  --card: #FFFFFF;
+  --card2: #F1F3F5;
+  --border: #DEE2E6;
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(0, 0, 0, 0.08);
+  --accent-light: rgba(124, 109, 250, 0.1);
+  --accent-soft: #f3f0ff;
+}
+
+.dark {
+  --bg: #0a0a0f;
+  --bg2: #0f0f1a;
+  --bg3: #13131f;
+  --text: #ffffff;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --card: #16161f;
+  --card2: #1c1c2e;
+  --border: rgba(255, 255, 255, 0.1);
+  --glass-bg: rgba(15, 15, 26, 0.8);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --accent-light: rgba(124, 109, 250, 0.15);
+  --accent-soft: rgba(124, 109, 250, 0.05);
+}
+
 @layer base {
+  html {
+    @apply transition-colors duration-300;
+  }
+  
   body {
-    @apply bg-bg text-text font-sans antialiased overflow-x-hidden;
+    background-color: var(--bg);
+    color: var(--text);
+    @apply font-sans antialiased overflow-x-hidden transition-colors duration-300;
   }
 
   em {
@@ -19,10 +57,10 @@
   }
 
   .glass-panel {
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--glass-bg);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--glass-border);
   }
 
   .password-strength-bar {
@@ -46,6 +84,24 @@
   .gradient-brand {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   }
+
+  .glow-border {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .glow-border::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 2px;
+    background: linear-gradient(135deg, #7C3AED, #0066CC);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0.4;
+  }
 }
 
 ::-webkit-scrollbar {
@@ -53,7 +109,7 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #E9ECEF;
+  background: var(--bg3);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -64,3 +120,4 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #7B1FA2;
 }
+
