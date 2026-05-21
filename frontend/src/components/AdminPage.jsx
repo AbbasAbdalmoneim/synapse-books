@@ -1,408 +1,243 @@
 import React, { useState } from 'react';
 import { 
-  Zap, 
-  Upload, 
-  FileText, 
-  Book, 
-  User, 
-  Tag, 
-  Layers, 
-  Globe, 
-  Hash, 
-  Calendar, 
-  Database,
-  Loader2,
-  CheckCircle2,
-  AlertCircle,
-  X
+  Users, 
+  BookOpen, 
+  LayoutDashboard, 
+  BarChart3, 
+  Settings, 
+  Plus, 
+  Search, 
+  Bell, 
+  MoreVertical,
+  Edit,
+  Trash2,
+  CheckCircle,
+  XCircle,
+  ShieldCheck,
+  TrendingUp,
+  BookMarked
 } from 'lucide-react';
 
 const AdminPage = () => {
-  const [formData, setFormData] = useState({
-    title: '',
-    author: '',
-    description: '',
-    genres: '',
-    tags: '',
-    level: 'beginner',
-    language: 'english',
-    isbn: '',
-    published_in: new Date().getFullYear().toString(),
-    bucket_name: '', // Dedicated Bucket Name
-    folder_path: 'programming-books', // Path inside the bucket
-    skipR2: false,
-    skipSupabase: false,
-    skipQdrant: false
-  });
-  
-  const [file, setFile] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState(null); // { type: 'success' | 'error', message: '' }
-  const [progress, setProgress] = useState('');
+  const [activeTab, setActiveTab] = useState('dashboard');
 
-  const handleInputChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
-  };
+  const stats = [
+    { label: 'Total Users', value: '1,284', change: '+12%', icon: Users, color: 'text-blue-600', bg: 'bg-blue-500/10' },
+    { label: 'Books Published', value: '456', change: '+5%', icon: BookOpen, color: 'text-purple-600', bg: 'bg-purple-500/10' },
+    { label: 'Platform XP', value: '2.4M', change: '+18%', icon: TrendingUp, color: 'text-orange-600', bg: 'bg-orange-500/10' },
+    { label: 'Active Sessions', value: '89', change: '+24%', icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-500/10' },
+  ];
 
-  const handleFileChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
-    }
-  };
+  const recentUsers = [
+    { id: 1, name: 'Sarah Chen', email: 'sarah@example.com', role: 'Pro Member', status: 'Active', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg' },
+    { id: 2, name: 'Alex Rivers', email: 'alex@example.com', role: 'User', status: 'Inactive', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg' },
+    { id: 3, name: 'Elena Gomez', email: 'elena@example.com', role: 'Author', status: 'Active', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg' },
+    { id: 4, name: 'Marcus Knight', email: 'marcus@example.com', role: 'Pro Member', status: 'Active', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg' },
+  ];
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!file) {
-      setStatus({ type: 'error', message: 'Please upload a PDF file' });
-      return;
-    }
-
-    setLoading(true);
-    setStatus(null);
-    setProgress('Uploading and processing book...');
-
-    const data = new FormData();
-    data.append('pdf', file);
-    Object.keys(formData).forEach(key => {
-      if (key === 'genres' || key === 'tags') {
-        const array = formData[key].split(',').map(item => item.trim()).filter(item => item !== '');
-        data.append(key, JSON.stringify(array));
-      } else {
-        data.append(key, formData[key]);
-      }
-    });
-
-    try {
-      const response = await fetch('http://localhost:4000/api/admin/ingest-book', {
-        method: 'POST',
-        body: data,
-      });
-
-      const result = await response.json();
-
-      if (response.ok) {
-        const services = [];
-        if (!formData.skipR2) services.push('R2');
-        if (!formData.skipSupabase) services.push('Supabase');
-        if (!formData.skipQdrant) services.push('Qdrant');
-        
-        const serviceList = services.length > 0 
-          ? ` (Updated: ${services.join(', ')})` 
-          : ' (Metadata only)';
-
-        setStatus({ 
-          type: 'success', 
-          message: `Successfully ingested: ${formData.title}${serviceList}` 
-        });
-        setFormData({
-          title: '',
-          author: '',
-          description: '',
-          genres: '',
-          tags: '',
-          level: 'beginner',
-          language: 'english',
-          isbn: '',
-          published_in: new Date().getFullYear().toString(),
-          bucket_name: '',
-          folder_path: 'programming-books',
-          skipR2: false,
-          skipSupabase: false,
-          skipQdrant: false
-        });
-        setFile(null);
-      } else {
-        setStatus({ type: 'error', message: result.error || 'Failed to ingest book' });
-      }
-    } catch (error) {
-      setStatus({ type: 'error', message: 'Network error or server is down' });
-    } finally {
-      setLoading(false);
-      setProgress('');
-    }
-  };
+  const SidebarItem = ({ id, label, icon: Icon }) => (
+    <button
+      onClick={() => setActiveTab(id)}
+      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+        activeTab === id 
+          ? 'bg-accent-soft text-purple-700 dark:text-purple-400 font-bold shadow-sm border border-accent/10' 
+          : 'text-text2 hover:bg-bg hover:text-text font-medium'
+      }`}
+    >
+      <Icon className="w-5 h-5" />
+      <span>{label}</span>
+    </button>
+  );
 
   return (
-    <div className="min-h-screen bg-bg text-text font-sans antialiased text-white p-8">
-      {/* --- HEADER --- */}
-      <div className="max-w-4xl mx-auto mb-12 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-accent to-pink flex items-center justify-center shadow-glow">
-            <Zap className="w-7 h-7 text-white fill-white" />
-          </div>
-          <div>
-            <h1 className="font-syne font-extrabold text-3xl tracking-tighter">Admin Portal</h1>
-            <p className="text-text3 text-sm font-bold uppercase tracking-widest">Book Ingestion Engine</p>
+    <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased transition-colors duration-300">
+      {/* Sidebar */}
+      <aside className="w-64 bg-bg2 border-r border-border flex flex-col flex-shrink-0">
+        <div className="h-20 flex items-center px-6 border-b border-border">
+          <div className="flex items-center gap-2 cursor-pointer group">
+            <ShieldCheck className="w-8 h-8 text-purple-600" />
+            <span className="text-xl font-syne font-bold text-text">Admin Panel</span>
           </div>
         </div>
-      </div>
 
-      <main className="max-w-4xl mx-auto">
-        <div className="bg-card border border-white/10 rounded-[40px] p-10 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-accent/5 rounded-full blur-3xl -mr-20 -mt-20" />
+        <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+          <SidebarItem id="dashboard" label="Dashboard" icon={LayoutDashboard} />
+          <SidebarItem id="users" label="Users" icon={Users} />
+          <SidebarItem id="books" label="Books" icon={BookMarked} />
+          <SidebarItem id="analytics" label="Analytics" icon={BarChart3} />
+          <div className="pt-4 border-t border-border mt-4">
+            <SidebarItem id="settings" label="Settings" icon={Settings} />
+          </div>
+        </nav>
+
+        <div className="p-4 border-t border-border">
+          <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-bg transition-all cursor-pointer">
+            <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg" alt="Admin" className="w-10 h-10 rounded-full border-2 border-purple-500/20" />
+            <div className="flex-1 min-w-0">
+              <p className="text-text font-bold text-sm truncate">Admin User</p>
+              <p className="text-text3 text-[10px] uppercase tracking-wider font-bold">Super Admin</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col overflow-hidden">
+        {/* Header */}
+        <header className="h-20 bg-bg2/80 backdrop-blur-md border-b border-border flex items-center justify-between px-8 sticky top-0 z-40">
+          <h1 className="text-2xl font-syne font-bold text-text capitalize">
+            {activeTab} Overview
+          </h1>
           
-          <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
-            {/* --- BASIC INFO --- */}
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-text3 ml-4 flex items-center gap-2">
-                  <Book className="w-3 h-3" /> Book Title
-                </label>
-                <input 
-                  required
-                  name="title"
-                  value={formData.title}
-                  onChange={handleInputChange}
-                  placeholder="e.g. Clean Code"
-                  className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-text3 ml-4 flex items-center gap-2">
-                  <User className="w-3 h-3" /> Author
-                </label>
-                <input 
-                  required
-                  name="author"
-                  value={formData.author}
-                  onChange={handleInputChange}
-                  placeholder="e.g. Robert C. Martin"
-                  className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner"
-                />
-              </div>
-            </div>
-
-            {/* --- DESCRIPTION --- */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black uppercase tracking-[0.2em] text-text3 ml-4 flex items-center gap-2">
-                <FileText className="w-3 h-3" /> Description
-              </label>
-              <textarea 
-                required
-                name="description"
-                value={formData.description}
-                onChange={handleInputChange}
-                placeholder="Brief summary of the book..."
-                rows="4"
-                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner resize-none"
-              />
-            </div>
-
-            {/* --- TAXONOMY --- */}
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-text3 ml-4 flex items-center gap-2">
-                  <Tag className="w-3 h-3" /> Genres (comma separated)
-                </label>
-                <input 
-                  name="genres"
-                  value={formData.genres}
-                  onChange={handleInputChange}
-                  placeholder="Programming, Tech, Engineering"
-                  className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-text3 ml-4 flex items-center gap-2">
-                  <Tag className="w-3 h-3" /> Tags (comma separated)
-                </label>
-                <input 
-                  name="tags"
-                  value={formData.tags}
-                  onChange={handleInputChange}
-                  placeholder="Clean Code, Best Practices"
-                  className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner"
-                />
-              </div>
-            </div>
-
-            {/* --- METADATA --- */}
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="space-y-2">
-                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-text3 ml-4 flex items-center gap-2">
-                  <Layers className="w-3 h-3" /> Level
-                </label>
-                <select 
-                  name="level"
-                  value={formData.level}
-                  onChange={handleInputChange}
-                  className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner appearance-none"
-                >
-                  <option value="beginner" className="bg-bg2">Beginner</option>
-                  <option value="intermediate" className="bg-bg2">Intermediate</option>
-                  <option value="advanced" className="bg-bg2">Advanced</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-text3 ml-4 flex items-center gap-2">
-                  <Globe className="w-3 h-3" /> Language
-                </label>
-                <input 
-                  name="language"
-                  value={formData.language}
-                  onChange={handleInputChange}
-                  placeholder="English"
-                  className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-text3 ml-4 flex items-center gap-2">
-                  <Hash className="w-3 h-3" /> ISBN
-                </label>
-                <input 
-                  name="isbn"
-                  value={formData.isbn}
-                  onChange={handleInputChange}
-                  placeholder="978-0132350884"
-                  className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner"
-                />
-              </div>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-text3 ml-4 flex items-center gap-2">
-                  <Calendar className="w-3 h-3" /> Published In (Year)
-                </label>
-                <input 
-                  type="number"
-                  name="published_in"
-                  value={formData.published_in}
-                  onChange={handleInputChange}
-                  className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-text3 ml-4 flex items-center gap-2">
-                  <Database className="w-3 h-3" /> R2 Bucket Name
-                </label>
-                <input 
-                  name="bucket_name"
-                  value={formData.bucket_name}
-                  onChange={handleInputChange}
-                  placeholder="e.g. books-pdfs"
-                  className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-[11px] font-black uppercase tracking-[0.2em] text-text3 ml-4 flex items-center gap-2">
-                <Database className="w-3 h-3" /> R2 Folder Path
-              </label>
+          <div className="flex items-center gap-4">
+            <div className="relative hidden md:block">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text3" />
               <input 
-                name="folder_path"
-                value={formData.folder_path}
-                onChange={handleInputChange}
-                placeholder="e.g. programming/web"
-                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner"
+                type="text" 
+                placeholder="Search everything..." 
+                className="w-64 bg-bg border border-border rounded-xl pl-10 pr-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all"
               />
             </div>
+            <button className="w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl relative transition-all">
+              <Bell className="w-5 h-5" />
+              <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
+            </button>
+          </div>
+        </header>
 
-            {/* --- PIPELINE TOGGLES --- */}
-            <div className="grid md:grid-cols-3 gap-6 bg-white/5 p-6 rounded-2xl border border-white/10">
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input 
-                  type="checkbox"
-                  name="skipR2"
-                  checked={formData.skipR2}
-                  onChange={handleInputChange}
-                  className="w-5 h-5 accent-accent bg-white/5 border-white/10 rounded focus:ring-accent"
-                />
-                <span className="font-bold text-sm">Skip R2 Upload</span>
-              </label>
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input 
-                  type="checkbox"
-                  name="skipSupabase"
-                  checked={formData.skipSupabase}
-                  onChange={handleInputChange}
-                  className="w-5 h-5 accent-accent bg-white/5 border-white/10 rounded focus:ring-accent"
-                />
-                <span className="font-bold text-sm">Skip Supabase</span>
-              </label>
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input 
-                  type="checkbox"
-                  name="skipQdrant"
-                  checked={formData.skipQdrant}
-                  onChange={handleInputChange}
-                  className="w-5 h-5 accent-accent bg-white/5 border-white/10 rounded focus:ring-accent"
-                />
-                <span className="font-bold text-sm">Skip Qdrant</span>
-              </label>
-            </div>
-
-            {/* --- FILE UPLOAD --- */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black uppercase tracking-[0.2em] text-text3 ml-4 flex items-center gap-2">
-                <Upload className="w-3 h-3" /> PDF File
-              </label>
-              <div className="relative group cursor-pointer">
-                <input 
-                  type="file"
-                  accept=".pdf"
-                  onChange={handleFileChange}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
-                />
-                <div className={`border-2 border-dashed ${file ? 'border-green/40 bg-green/5' : 'border-white/10 bg-white/5'} rounded-3xl p-10 flex flex-col items-center justify-center gap-4 transition-all group-hover:border-accent/40`}>
-                  <div className={`w-14 h-14 rounded-2xl ${file ? 'bg-green/20 text-green' : 'bg-accent/10 text-accent'} flex items-center justify-center shadow-inner`}>
-                    <Upload className="w-7 h-7" />
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto p-8 space-y-8">
+          {/* Stats Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {stats.map((stat, idx) => (
+              <div key={idx} className="bg-bg2 p-6 rounded-2xl border border-border shadow-sm hover:shadow-md transition-all group">
+                <div className="flex items-center justify-between mb-4">
+                  <div className={`w-12 h-12 rounded-xl ${stat.bg} flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                    <stat.icon className={`w-6 h-6 ${stat.color}`} />
                   </div>
-                  <div className="text-center">
-                    <p className="font-bold text-lg">{file ? file.name : 'Choose a PDF file'}</p>
-                    <p className="text-text3 text-xs uppercase tracking-widest font-black mt-1">or drag and drop it here</p>
+                  <span className="text-[10px] font-bold text-green-500 bg-green-500/10 px-2 py-1 rounded-lg">
+                    {stat.change}
+                  </span>
+                </div>
+                <p className="text-text3 text-sm font-medium mb-1">{stat.label}</p>
+                <h3 className="text-2xl font-bold text-text">{stat.value}</h3>
+              </div>
+            ))}
+          </div>
+
+          {/* Content Sections based on Active Tab */}
+          {activeTab === 'dashboard' && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Recent Users Table */}
+              <div className="lg:col-span-2 bg-bg2 rounded-2xl border border-border overflow-hidden">
+                <div className="p-6 border-b border-border flex items-center justify-between">
+                  <h3 className="text-lg font-syne font-bold text-text">Recent Users</h3>
+                  <button className="text-sm font-bold text-purple-600 hover:text-purple-700">View All</button>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead className="bg-bg text-text3 text-[10px] uppercase tracking-widest font-bold">
+                      <tr>
+                        <th className="px-6 py-4">User</th>
+                        <th className="px-6 py-4">Role</th>
+                        <th className="px-6 py-4">Status</th>
+                        <th className="px-6 py-4">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {recentUsers.map((user) => (
+                        <tr key={user.id} className="hover:bg-bg/50 transition-colors">
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              <img src={user.avatar} className="w-8 h-8 rounded-full" alt="" />
+                              <div>
+                                <p className="text-sm font-bold text-text">{user.name}</p>
+                                <p className="text-[10px] text-text3">{user.email}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-sm text-text2">{user.role}</td>
+                          <td className="px-6 py-4">
+                            <span className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase ${
+                              user.status === 'Active' ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'
+                            }`}>
+                              {user.status}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4">
+                            <button className="p-2 hover:bg-bg3 rounded-lg transition-all">
+                              <MoreVertical className="w-4 h-4 text-text3" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Quick Actions */}
+              <div className="space-y-6">
+                <div className="bg-bg2 p-6 rounded-2xl border border-border">
+                  <h3 className="text-lg font-syne font-bold text-text mb-6">Quick Actions</h3>
+                  <div className="grid grid-cols-1 gap-3">
+                    <button className="flex items-center gap-3 p-4 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">
+                      <Plus className="w-5 h-5" />
+                      Add New Book
+                    </button>
+                    <button className="flex items-center gap-3 p-4 bg-bg border border-border text-text font-bold rounded-xl hover:bg-bg3 transition-all">
+                      <Users className="w-5 h-5 text-purple-600" />
+                      Manage Moderators
+                    </button>
+                    <button className="flex items-center gap-3 p-4 bg-bg border border-border text-text font-bold rounded-xl hover:bg-bg3 transition-all">
+                      <Settings className="w-5 h-5 text-cyan-600" />
+                      System Config
+                    </button>
+                  </div>
+                </div>
+
+                {/* System Health */}
+                <div className="bg-bg2 p-6 rounded-2xl border border-border">
+                  <h3 className="text-lg font-syne font-bold text-text mb-4">System Health</h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-text2">Database</span>
+                      <span className="flex items-center gap-1.5 text-xs font-bold text-green-500">
+                        <CheckCircle className="w-3.5 h-3.5" /> Optimal
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-text2">AI Engine</span>
+                      <span className="flex items-center gap-1.5 text-xs font-bold text-green-500">
+                        <CheckCircle className="w-3.5 h-3.5" /> Online
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-text2">Storage (R2)</span>
+                      <span className="flex items-center gap-1.5 text-xs font-bold text-orange-500">
+                        <TrendingUp className="w-3.5 h-3.5" /> High Load
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
+          )}
 
-            {/* --- STATUS MESSAGES --- */}
-            {status && (
-              <div className={`p-6 rounded-2xl flex items-center gap-4 border ${status.type === 'success' ? 'bg-green/10 border-green/20 text-green' : 'bg-pink/10 border-pink/20 text-pink'}`}>
-                {status.type === 'success' ? <CheckCircle2 className="w-6 h-6 flex-shrink-0" /> : <AlertCircle className="w-6 h-6 flex-shrink-0" />}
-                <p className="font-bold text-sm">{status.message}</p>
-                <button type="button" onClick={() => setStatus(null)} className="ml-auto">
-                  <X className="w-4 h-4 opacity-50 hover:opacity-100" />
+          {activeTab === 'books' && (
+             <div className="bg-bg2 rounded-2xl border border-border p-8 text-center">
+                <div className="w-20 h-20 bg-accent-soft rounded-3xl flex items-center justify-center mx-auto mb-6">
+                  <BookMarked className="w-10 h-10 text-purple-600" />
+                </div>
+                <h3 className="text-2xl font-syne font-bold text-text mb-2">Book Management</h3>
+                <p className="text-text3 max-w-md mx-auto mb-8">
+                  Upload new books, manage existing ones, and configure AI embeddings for semantic search.
+                </p>
+                <button className="px-8 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all">
+                  Launch Book Editor
                 </button>
-              </div>
-            )}
-
-            {/* --- SUBMIT BUTTON --- */}
-            <button 
-              type="submit"
-              disabled={loading}
-              className={`w-full bg-accent text-white font-extrabold py-5 rounded-2xl shadow-glow transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-3 text-lg tracking-tight ${loading ? 'opacity-70 cursor-not-allowed' : ''}`}
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="w-6 h-6 animate-spin" />
-                  {progress || 'Processing...'}
-                </>
-              ) : (
-                <>
-                  Ingest Book to Pipeline <Zap className="w-5 h-5" />
-                </>
-              )}
-            </button>
-          </form>
-        </div>
-
-        {/* --- PIPELINE INFO --- */}
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-4 gap-6">
-          {[
-            { step: '01', title: 'R2 Storage', desc: 'Secure cloud upload' },
-            { step: '02', title: 'AI Extraction', desc: 'Chapter detection' },
-            { step: '03', title: 'Embeddings', desc: 'Neural vectorization' },
-            { step: '04', title: 'Qdrant', desc: 'Semantic indexing' }
-          ].map((item, i) => (
-            <div key={i} className="bg-card2 border border-white/5 p-6 rounded-3xl relative overflow-hidden group">
-               <span className="absolute top-4 right-6 text-4xl font-black text-white/5 group-hover:text-white/10 transition-colors font-syne">{item.step}</span>
-               <h4 className="font-syne font-black text-sm uppercase tracking-widest text-white mb-2">{item.title}</h4>
-               <p className="text-text3 text-[11px] font-bold uppercase tracking-wider">{item.desc}</p>
-            </div>
-          ))}
+             </div>
+          )}
         </div>
       </main>
     </div>

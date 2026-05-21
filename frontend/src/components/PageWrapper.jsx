@@ -13,6 +13,7 @@ import PostDetailsPage from './PostDetailsPage';
 import ResetPasswordPage from './ResetPasswordPage';
 import SignUpPage from './SignUpPage';
 import UserDashboard from './UserDashboard';
+import AdminPage from './AdminPage';
 
 import { 
   Layout, 
@@ -31,7 +32,8 @@ import {
   BarChart,
   ChevronUp,
   Sun,
-  Moon
+  Moon,
+  ShieldAlert
   } from 'lucide-react';
 
   const PageWrapper = () => {
@@ -60,6 +62,7 @@ import {
     { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, component: <CoreChapterReadingPage /> },
     { name: 'Editor', icon: <Code className="w-4 h-4" />, component: <CodeEditorPage /> },
     { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard /> },
+    { name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage /> },
     { name: 'Settings', icon: <Settings className="w-4 h-4" />, component: <AccountSettingsPage isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} /> },
     { name: 'Post Detail', icon: <MessageSquare className="w-4 h-4" />, component: <PostDetailsPage /> },
     { name: 'Create Post', icon: <PlusSquare className="w-4 h-4" />, component: <CreatePostPage /> },
