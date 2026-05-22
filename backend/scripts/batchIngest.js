@@ -10,17 +10,17 @@ const { extractChapters } = require('../lib/ingest');
 
 const r2 = new S3Client({
     region: 'auto',
-    endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    endpoint: "https://" + process.env.R2_ACCOUNT_ID + ".r2.cloudflarestorage.com",
     credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY },
 });
 
 async function processBook(config) {
     try {
-        console.log(`\n========================================`);
-        console.log(`📚 Processing Book: ${config.title}`);
-        console.log(`========================================`);
+        console.log("\n========================================");
+        console.log("📚 Processing Book: " + config.title);
+        console.log("========================================");
         
-        console.log(`\n[STEP 1/5] 📥 Downloading from R2: ${config.r2Key}`);
+        console.log("\n[STEP 1/5] 📥 Downloading from R2: " + config.r2Key);
         const command = new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: config.r2Key });
         const response = await r2.send(command);
         const chunksBuffer = [];
@@ -29,8 +29,8 @@ async function processBook(config) {
 
         console.log('[STEP 2/5] 📄 Extracting Text & Chapters...');
         const { chapters, pageTexts, numPages } = await extractChapters(buffer);
-        console.log(`   ✅ Found ${chapters.length} chapters.`);
-        console.log(`   ✅ Found ${numPages} total pages.`);
+        console.log("   ✅ Found " + chapters.length + " chapters.");
+        console.log("   ✅ Found " + numPages + " total pages.");
 
         console.log('[STEP 3/5] 🗄️ Saving Book to Supabase...');
         const { data: book, error: bookError } = await supabaseAdmin.from('books').upsert(
@@ -52,7 +52,7 @@ async function processBook(config) {
         ).select('id, title').single();
 
         if (bookError) throw bookError;
-        console.log(`   ✅ Book saved with ID: ${book.id}`);
+        console.log("   ✅ Book saved with ID: " + book.id);
 
         console.log('[STEP 4/5] 🗂️ Saving Chapters to Supabase...');
         let dbChapters = [];
@@ -72,7 +72,7 @@ async function processBook(config) {
             if (chapError) throw chapError;
             dbChapters.push({ ...ch, dbId: dbChap.id });
         }
-        console.log(`   ✅ Saved ${dbChapters.length} chapters.`);
+        console.log("   ✅ Saved " + dbChapters.length + " chapters.");
 
         console.log('[STEP 5/5] 🧠 Ingesting into Qdrant...');
         await getQdrantClient();
@@ -95,7 +95,7 @@ async function processBook(config) {
             }
 
             const textChunks = chunkText(chapterText);
-            console.log(`   👉 Processing: ${ch.title} (${textChunks.length} chunks)`);
+            console.log("   👉 Processing: " + ch.title + " (" + textChunks.length + " chunks)");
 
             let points = [];
             for (let i = 0; i < textChunks.length; i++) {
@@ -129,29 +129,33 @@ async function processBook(config) {
                 });
             }
         }
-        console.log(`\n🚀 SUCCESS: "${config.title}" completely processed.`);
+        console.log("\n🚀 SUCCESS: " + config.title + " completely processed.");
         return true;
     } catch (err) { 
-        console.error(`\n💥 FAILED for "${config.title}":`, err); 
+        console.error("\n💥 FAILED for " + config.title + ":", err); 
         return false;
     }
 }
 
 async function main() {
     try {
-        const jsonPath = path.resolve(__dirname, 'books_to_ingest.json');
+        const jsonFileName = process.argv[2] || 'books_to_ingest.json';
+        const jsonPath = path.resolve(__dirname, jsonFileName);
+        
         if (!fs.existsSync(jsonPath)) {
-            console.error(`Error: Could not find ${jsonPath}`);
+            console.error("Error: Could not find " + jsonPath);
+            console.log("Usage: node batchIngest.js [filename.json]");
             process.exit(1);
         }
 
+        console.log("Reading from: " + jsonFileName);
         const booksData = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
         if (!Array.isArray(booksData)) {
             console.error("Error: JSON file must contain an array of book objects.");
             process.exit(1);
         }
 
-        console.log(`Found ${booksData.length} book(s) to ingest.`);
+        console.log("Found " + booksData.length + " book(s) to ingest.");
         
         let successCount = 0;
         let failCount = 0;
@@ -165,9 +169,9 @@ async function main() {
             }
         }
 
-        console.log(`\n🎉 BATCH INGESTION COMPLETE!`);
-        console.log(`✅ Succeeded: ${successCount}`);
-        console.log(`❌ Failed: ${failCount}`);
+        console.log("\n🎉 BATCH INGESTION COMPLETE!");
+        console.log("✅ Succeeded: " + successCount);
+        console.log("❌ Failed: " + failCount);
         
         process.exit(failCount > 0 ? 1 : 0);
     } catch (err) {
