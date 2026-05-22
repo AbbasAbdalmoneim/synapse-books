@@ -159,7 +159,7 @@ async function testPipeline(config) {
 }
 
 const args = process.argv.slice(2);
-const r2Key = args[0] || "books/ML_AI/5/Building LLMs for Production Enhancing LLM Abilities and Reliability (Louis-François Bouchard, Louie Peters).pdf";
-const title = args[1] || "Building LLMs for Production Enhancing LLM Abilities and Reliability";
+const r2Key = args[0] || "books/cyber/3/RTFM Red Team Field Manual (Ben Clark).pdf";
+const title = args[1] || "RTFM Red Team Field Manual";
 
 testPipeline({ r2Key, title });

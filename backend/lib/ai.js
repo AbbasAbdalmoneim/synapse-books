@@ -6,8 +6,6 @@ const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY
 });
 
-console.log('GROQ KEY:', process.env.GROQ_API_KEY?.slice(0, 8));
-
 const ai = {
   chat: async (systemPrompt, userPrompt) => {
     try {

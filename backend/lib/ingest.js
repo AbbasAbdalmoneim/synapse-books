@@ -43,6 +43,7 @@ async function extractChapters(buffer) {
                         let dest = item.dest;
                         if (typeof dest === 'string') dest = await pdfDoc.getDestination(dest);
                         const pageIndex = await pdfDoc.getPageIndex(dest[0]);
+                        const pageNum = pageIndex + 1;
 
                         let fullTitle = parentPartTitle
                             ? parentPartTitle + " - " + title
@@ -55,7 +56,8 @@ async function extractChapters(buffer) {
                             seenTitles[fullTitle] = 1;
                         }
 
-                        chapters.push({ title: fullTitle, pageStart: pageIndex + 1 });
+                        console.log("   📍 Found Chapter: \"" + fullTitle + "\" at Page " + pageNum);
+                        chapters.push({ title: fullTitle, pageStart: pageNum });
                     }
                 }
             };
@@ -88,40 +90,28 @@ async function extractChapters(buffer) {
         }
     });
 
-    console.log("   [DEBUG] Extracted total text length: " + pdfData.text.length);
-    console.log("   [DEBUG] Extracted pages count: " + pageTexts.length);
-
     if (chapters.length === 0) {
         try {
-            const tocContext = pdfData.text.slice(0, 40000); 
+            const tocContext = pdfData.text.slice(0, 10000); 
             const aiResponse = await ai.chat(
-                'You are a precise Table of Contents extractor. You must respond with a JSON object.', 
-                'Text from book:\n' + tocContext + '\n\n' + 
-                'TASK: Extract the main chapter titles from the text above. ' +
-                'Return ONLY a JSON object with this schema: {"chapters": ["Title 1", "Title 2"]}'
+                'Return ONLY JSON: {"chapters": ["Title 1", "Title 2"]}', 
+                'Identify chapter titles from TOC:\n' + tocContext
             );
-            
             const chapterTitles = Array.isArray(aiResponse.chapters) ? aiResponse.chapters : [];
-            console.log("   [DEBUG] AI found " + chapterTitles.length + " potential chapters.");
             
             let lastFoundPage = 0;
             let seenFallbackTitles = {};
             for (let title of chapterTitles) {
                 let foundPage = -1;
-                const cleanTitle = title.toLowerCase()
-                    .replace(/^chapter\s+\d+[:.]?\s*/i, '')
-                    .replace(/^\d+[\.\s]+/, '')
-                    .replace(/[^a-z0-9]/g, '');
-
+                const cleanTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '');
                 for (let i = lastFoundPage; i < pageTexts.length; i++) {
-                    const pageText = pageTexts[i].toLowerCase().replace(/[^a-z0-9]/g, '');
-                    if (pageText.includes(cleanTitle)) {
+                    const header = pageTexts[i].slice(0, 500).toLowerCase().replace(/[^a-z0-9]/g, '');
+                    if (header.includes(cleanTitle)) {
                         foundPage = i + 1;
                         lastFoundPage = i;
                         break;
                     }
                 }
-                
                 if (foundPage !== -1) {
                     if (seenFallbackTitles[title]) {
                         seenFallbackTitles[title]++;
