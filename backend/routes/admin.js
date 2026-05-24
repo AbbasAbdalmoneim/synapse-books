@@ -39,7 +39,8 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
             folder_path: userInputFolder,
             skipR2,
             skipSupabase,
-            skipQdrant
+            skipQdrant,
+            cover_url
         } = req.body;
 
         const file = req.file;
@@ -124,7 +125,7 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
                     published_in: parseInt(published_in),
                     total_pages: numPages,
                     r2_key: r2Key,
-                    cover_url: '' 
+                    cover_url: cover_url || ''
                 },
                 { onConflict: 'title' }
             ).select('id, title').single();
@@ -234,6 +235,8 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
             console.log('[STEP 5/5] ⏭️ Skipping Qdrant Indexing...');
         }
 
+        console.log(`\n🚀 SUCCESS: Book "${title}" ingested successfully!`);
+
         res.json({
             success: true,
             message: `Book "${title}" ingested successfully`,
@@ -243,6 +246,95 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
 
     } catch (err) {
         console.error('Ingestion Error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// GET /api/admin/users
+router.get('/users', async (req, res) => {
+    try {
+        const { data, error } = await supabaseAdmin
+            .from('users')
+            .select('id, email, display_name')
+            .order('email');
+        if (error) throw error;
+        res.json({ users: data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// GET /api/admin/books
+router.get('/books', async (req, res) => {
+    try {
+        const { data, error } = await supabaseAdmin
+            .from('books')
+            .select('id, title, author')
+            .order('title');
+        if (error) throw error;
+        res.json({ books: data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// POST /api/admin/learning-path
+router.post('/learning-path', async (req, res) => {
+    try {
+        const { title, description, difficulty_level, target_interests, tags, cover_url, sections } = req.body;
+
+        if (!title) {
+            return res.status(400).json({ error: 'Title is required' });
+        }
+
+        // Insert learning path
+        const { data: path, error: pathError } = await supabaseAdmin.from('learning_paths').insert({
+            title,
+            description,
+            difficulty_level: difficulty_level || 'beginner',
+            target_interests: Array.isArray(target_interests) ? target_interests : [],
+            tags: Array.isArray(tags) ? tags : [],
+            cover_url: cover_url || '',
+            sections: Array.isArray(sections) ? sections.length : 0,
+            enrolled_count: 0
+        }).select('id').single();
+
+        if (pathError) throw pathError;
+
+        // Flatten and insert unique books into learning_path_books
+        const seenBooks = new Set();
+        const booksData = [];
+        let position = 1;
+
+        if (sections && Array.isArray(sections)) {
+            sections.forEach(section => {
+                if (section.books && Array.isArray(section.books)) {
+                    section.books.forEach(b => {
+                        if (b.book_id && !seenBooks.has(b.book_id)) {
+                            seenBooks.add(b.book_id);
+                            booksData.push({
+                                path_id: path.id,
+                                book_id: b.book_id,
+                                position: position++
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        if (booksData.length > 0) {
+            const { error: booksError } = await supabaseAdmin.from('learning_path_books').insert(booksData);
+            if (booksError) throw booksError;
+        }
+
+        res.json({
+            success: true,
+            message: `Learning path "${title}" created successfully`,
+            pathId: path.id
+        });
+    } catch (err) {
+        console.error('Learning Path Creation Error:', err);
         res.status(500).json({ error: err.message });
     }
 });

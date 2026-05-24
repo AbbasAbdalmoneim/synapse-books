@@ -121,18 +121,20 @@ COMMENT ON COLUMN public.chapters.page_end IS 'Last page of this chapter (inclus
 -- from the LLM; actual ordered list is in learning_path_books.
 -- ============================================================
 
-CREATE TABLE public.learning_paths (
-    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id         UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-    title           TEXT NOT NULL,
-    description     TEXT,
-    book_sequence   JSONB NOT NULL DEFAULT '{}',
-    -- book_sequence shape example:
-    -- { "model": "gpt-4o", "generated_at": "...", "summary": "..." }
-    status          path_status_enum NOT NULL DEFAULT 'active',
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+create table public.learning_paths (
+  id uuid not null default gen_random_uuid (),
+  title text not null,
+  description text null,
+  created_at timestamp with time zone not null default now(),
+  updated_at timestamp with time zone not null default now(),
+  difficulty_level public.difficulty_enum not null default 'beginner'::difficulty_enum,
+  target_interests text[] null default '{}'::text[],
+  tags text[] null default '{}'::text[],
+  cover_url text null,
+  enrolled_count integer not null default 0,
+  sections bigint not null,
+  constraint learning_paths_pkey primary key (id)
+) TABLESPACE pg_default;
 
 COMMENT ON TABLE public.learning_paths IS 'AI-generated ordered reading plans per user.';
 COMMENT ON COLUMN public.learning_paths.book_sequence IS 'LLM generation metadata snapshot (model used, summary, rationale).';
@@ -145,15 +147,21 @@ COMMENT ON COLUMN public.learning_paths.book_sequence IS 'LLM generation metadat
 -- rationale stores the AI explanation for ordering.
 -- ============================================================
 
-CREATE TABLE public.learning_path_books (
-    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    path_id     UUID NOT NULL REFERENCES public.learning_paths(id) ON DELETE CASCADE,
-    book_id     UUID NOT NULL REFERENCES public.books(id) ON DELETE CASCADE,
-    position    INTEGER NOT NULL,
-    rationale   TEXT,
-    UNIQUE (path_id, position),
-    UNIQUE (path_id, book_id)
-);
+create table public.learning_path_books (
+  id uuid not null default gen_random_uuid (),
+  path_id uuid not null,
+  book_id uuid not null,
+  position integer not null,
+  constraint learning_path_books_pkey primary key (id),
+  constraint learning_path_books_path_id_book_id_key unique (path_id, book_id),
+  constraint learning_path_books_path_id_position_key unique (path_id, "position"),
+  constraint learning_path_books_book_id_fkey foreign KEY (book_id) references books (id) on delete CASCADE,
+  constraint learning_path_books_path_id_fkey foreign KEY (path_id) references learning_paths (id) on delete CASCADE
+) TABLESPACE pg_default;
+
+create index IF not exists idx_learning_path_books_path_id on public.learning_path_books using btree (path_id) TABLESPACE pg_default;
+
+create index IF not exists idx_learning_path_books_book_id on public.learning_path_books using btree (book_id) TABLESPACE pg_default;
 
 COMMENT ON TABLE public.learning_path_books IS 'Ordered books within a learning path.';
 COMMENT ON COLUMN public.learning_path_books.position IS 'Reading order index (1-based).';

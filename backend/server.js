@@ -11,7 +11,23 @@ const adminRoutes = require('./routes/admin');
 const app = express();
 
 // ── Middleware ────────────────────────────────────────────────
-app.use(cors({ origin: process.env.FRONTEND_URL || '*' }));
+const allowedOrigins = [
+    process.env.FRONTEND_URL,
+    'http://localhost:3000',
+    'http://localhost:5173'
+].filter(Boolean);
+
+app.use(cors({
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+            return callback(null, true);
+        }
+        if (origin.startsWith('http://localhost:')) {
+            return callback(null, true);
+        }
+        return callback(new Error('Not allowed by CORS'));
+    }
+}));
 app.use(express.json()); // مهم جداً لاستقبال الـ Body من الـ Chatbot
 app.use(express.urlencoded({ extended: true }));
 
@@ -73,6 +89,11 @@ const server = app.listen(PORT, () => {
     ╚═════════════════════════════════════════════════════╝
     `);
 });
+
+// Prevent server socket timeouts on long ingestion tasks
+server.timeout = 600000; // 10 minutes
+server.headersTimeout = 600000;
+server.keepAliveTimeout = 600000;
 
 // التعامل مع الإغلاق المفاجئ للسيرفر
 process.on('SIGTERM', () => {
