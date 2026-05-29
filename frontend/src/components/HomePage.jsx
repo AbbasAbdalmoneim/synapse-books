@@ -40,7 +40,7 @@ const HomePage = () => {
   const [activeTab, setActiveTab] = useState('Recent');
 
   return (
-    <div className="min-h-screen bg-bg text-text font-sans selection:bg-accent/30 selection:text-white antialiased">
+    <div className="min-h-screen bg-bg text-text font-inter selection:bg-accent/30 selection:text-white antialiased">
       {/* --- NAVBAR --- */}
       <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
         <div className="flex items-center gap-2 group cursor-pointer">

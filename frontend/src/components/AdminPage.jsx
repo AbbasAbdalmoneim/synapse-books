@@ -215,16 +215,29 @@ const AdminPage = () => {
 
   const stats = [
     { label: 'Total Users', value: '1,284', change: '+12%', icon: Users, color: 'text-blue-600', bg: 'bg-blue-500/10' },
-    { label: 'Books Published', value: '456', change: '+5%', icon: BookOpen, color: 'text-purple-600', bg: 'bg-purple-500/10' },
-    { label: 'Platform XP', value: '2.4M', change: '+18%', icon: TrendingUp, color: 'text-orange-600', bg: 'bg-orange-500/10' },
-    { label: 'Active Sessions', value: '89', change: '+24%', icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-500/10' },
+    { label: 'Active Books', value: '456', change: '+5%', icon: BookOpen, color: 'text-purple-600', bg: 'bg-purple-500/10' },
+    { label: 'Completed Paths', value: '852', change: '+18%', icon: TrendingUp, color: 'text-orange-600', bg: 'bg-orange-500/10' },
+    { label: 'Platform XP', value: '2.4M', change: '+24%', icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-500/10' },
   ];
 
   const recentUsers = [
-    { id: 1, name: 'Sarah Chen', email: 'sarah@example.com', role: 'Pro Member', status: 'Active', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg' },
-    { id: 2, name: 'Alex Rivers', email: 'alex@example.com', role: 'User', status: 'Inactive', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg' },
-    { id: 3, name: 'Elena Gomez', email: 'elena@example.com', role: 'Author', status: 'Active', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg' },
-    { id: 4, name: 'Marcus Knight', email: 'marcus@example.com', role: 'Pro Member', status: 'Active', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg' },
+    { id: 1, name: 'Sarah Chen', email: 'sarah@example.com', role: 'Student', status: 'Active', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg' },
+    { id: 2, name: 'Alex Rivers', email: 'alex@example.com', role: 'Student', status: 'Inactive', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg' },
+    { id: 3, name: 'Elena Gomez', email: 'elena@example.com', role: 'Admin', status: 'Active', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg' },
+    { id: 4, name: 'Marcus Knight', email: 'marcus@example.com', role: 'Student', status: 'Active', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg' },
+  ];
+
+  const allBooks = [
+    { id: 1, title: 'Deep Learning with Python', author: 'François Chollet', category: 'AI & ML', date: '2024-03-15', cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png' },
+    { id: 2, title: 'Clean Code', author: 'Robert C. Martin', category: 'Programming', date: '2024-02-20', cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-41d674ab65b6a3685a9c.png' },
+    { id: 3, title: 'The Pragmatic Programmer', author: 'Andrew Hunt', category: 'Software Engineering', date: '2024-01-10', cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/ce87820b35-04110d3cadab44ad8871.png' },
+    { id: 4, title: 'Refactoring', author: 'Martin Fowler', category: 'Programming', date: '2023-12-05', cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/10b287d2b2-7a5619d1d234279c1777.png' },
+  ];
+
+  const learningPaths = [
+    { id: 1, title: 'Full-Stack Web Development', progress: 65, lessons: 24, cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png' },
+    { id: 2, title: 'Machine Learning Masterclass', progress: 42, lessons: 18, cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-41d674ab65b6a3685a9c.png' },
+    { id: 3, title: 'UI/UX Design Fundamentals', progress: 88, lessons: 12, cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/ce87820b35-04110d3cadab44ad8871.png' },
   ];
 
   return (
@@ -265,7 +278,7 @@ const AdminPage = () => {
         {/* Header */}
         <header className="h-20 bg-bg2/80 backdrop-blur-md border-b border-border flex items-center justify-between px-8 sticky top-0 z-40">
           <h1 className="text-2xl font-syne font-bold text-text capitalize">
-            {activeTab} Overview
+            {activeTab === 'dashboard' ? 'Overview' : activeTab}
           </h1>
           
           <div className="flex items-center gap-4">
@@ -273,7 +286,7 @@ const AdminPage = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text3" />
               <input 
                 type="text" 
-                placeholder="Search everything..." 
+                placeholder={`Search ${activeTab}...`} 
                 className="w-64 bg-bg border border-border rounded-xl pl-10 pr-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all"
               />
             </div>
@@ -286,437 +299,677 @@ const AdminPage = () => {
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-8 space-y-8">
-          {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {stats.map((stat, idx) => (
-              <div key={idx} className="bg-bg2 p-6 rounded-2xl border border-border shadow-sm hover:shadow-md transition-all group">
-                <div className="flex items-center justify-between mb-4">
-                  <div className={`w-12 h-12 rounded-xl ${stat.bg} flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                    <stat.icon className={`w-6 h-6 ${stat.color}`} />
-                  </div>
-                  <span className="text-[10px] font-bold text-green-500 bg-green-500/10 px-2 py-1 rounded-lg">
-                    {stat.change}
-                  </span>
-                </div>
-                <p className="text-text3 text-sm font-medium mb-1">{stat.label}</p>
-                <h3 className="text-2xl font-bold text-text">{stat.value}</h3>
-              </div>
-            ))}
-          </div>
-
-          {/* Content Sections based on Active Tab */}
+          
+          {/* Dashboard Tab */}
           {activeTab === 'dashboard' && (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              {/* Recent Users Table */}
-              <div className="lg:col-span-2 bg-bg2 rounded-2xl border border-border overflow-hidden">
-                <div className="p-6 border-b border-border flex items-center justify-between">
-                  <h3 className="text-lg font-syne font-bold text-text">Recent Users</h3>
-                  <button className="text-sm font-bold text-purple-600 hover:text-purple-700">View All</button>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left">
-                    <thead className="bg-bg text-text3 text-[10px] uppercase tracking-widest font-bold">
-                      <tr>
-                        <th className="px-6 py-4">User</th>
-                        <th className="px-6 py-4">Role</th>
-                        <th className="px-6 py-4">Status</th>
-                        <th className="px-6 py-4">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {recentUsers.map((user) => (
-                        <tr key={user.id} className="hover:bg-bg/50 transition-colors">
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-3">
-                              <img src={user.avatar} className="w-8 h-8 rounded-full" alt="" />
-                              <div>
-                                <p className="text-sm font-bold text-text">{user.name}</p>
-                                <p className="text-[10px] text-text3">{user.email}</p>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 text-sm text-text2">{user.role}</td>
-                          <td className="px-6 py-4">
-                            <span className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase ${
-                              user.status === 'Active' ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'
-                            }`}>
-                              {user.status}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4">
-                            <button className="p-2 hover:bg-bg3 rounded-lg transition-all">
-                              <MoreVertical className="w-4 h-4 text-text3" />
-                            </button>
-                          </td>
+            <>
+              {/* Stats Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {stats.map((stat, idx) => (
+                  <div key={idx} className="bg-bg2 p-6 rounded-2xl border border-border shadow-sm hover:shadow-md transition-all group">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className={`w-12 h-12 rounded-xl ${stat.bg} flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                        <stat.icon className={`w-6 h-6 ${stat.color}`} />
+                      </div>
+                      <span className="text-[10px] font-bold text-green-500 bg-green-500/10 px-2 py-1 rounded-lg">
+                        {stat.change}
+                      </span>
+                    </div>
+                    <p className="text-text3 text-sm font-medium mb-1">{stat.label}</p>
+                    <h3 className="text-2xl font-bold text-text">{stat.value}</h3>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Recent Users Table */}
+                <div className="lg:col-span-2 bg-bg2 rounded-2xl border border-border overflow-hidden">
+                  <div className="p-6 border-b border-border flex items-center justify-between">
+                    <h3 className="text-lg font-syne font-bold text-text">Recent Users</h3>
+                    <button onClick={() => setActiveTab('users')} className="text-sm font-bold text-purple-600 hover:text-purple-700">View All</button>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                      <thead className="bg-bg text-text3 text-[10px] uppercase tracking-widest font-bold">
+                        <tr>
+                          <th className="px-6 py-4">User</th>
+                          <th className="px-6 py-4">Role</th>
+                          <th className="px-6 py-4">Status</th>
+                          <th className="px-6 py-4">Action</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {recentUsers.map((user) => (
+                          <tr key={user.id} className="hover:bg-bg/50 transition-colors">
+                            <td className="px-6 py-4">
+                              <div className="flex items-center gap-3">
+                                <img src={user.avatar} className="w-8 h-8 rounded-full" alt="" />
+                                <div>
+                                  <p className="text-sm font-bold text-text">{user.name}</p>
+                                  <p className="text-[10px] text-text3">{user.email}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 text-sm text-text2">{user.role}</td>
+                            <td className="px-6 py-4">
+                              <span className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase ${
+                                user.status === 'Active' ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'
+                              }`}>
+                                {user.status}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4">
+                              <button className="p-2 hover:bg-bg3 rounded-lg transition-all">
+                                <MoreVertical className="w-4 h-4 text-text3" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Quick Actions */}
+                <div className="space-y-6">
+                  <div className="bg-bg2 p-6 rounded-2xl border border-border">
+                    <h3 className="text-lg font-syne font-bold text-text mb-6">Quick Actions</h3>
+                    <div className="grid grid-cols-1 gap-3">
+                      <button onClick={() => { setActiveTab('books'); setIsAddingBook(true); }} className="flex items-center gap-3 p-4 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">
+                        <Plus className="w-5 h-5" />
+                        Add New Book
+                      </button>
+                      <button onClick={() => { setActiveTab('paths'); setIsAddingPath(true); }} className="flex items-center gap-3 p-4 bg-bg border border-border text-text font-bold rounded-xl hover:bg-bg3 transition-all">
+                        <BookOpen className="w-5 h-5 text-purple-600" />
+                        Add Learning Path
+                      </button>
+                      <button className="flex items-center gap-3 p-4 bg-bg border border-border text-text font-bold rounded-xl hover:bg-bg3 transition-all">
+                        <Settings className="w-5 h-5 text-cyan-600" />
+                        System Config
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* System Health */}
+                  <div className="bg-bg2 p-6 rounded-2xl border border-border">
+                    <h3 className="text-lg font-syne font-bold text-text mb-4">System Health</h3>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-text2">Database</span>
+                        <span className="flex items-center gap-1.5 text-xs font-bold text-green-500">
+                          <CheckCircle className="w-3.5 h-3.5" /> Optimal
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-text2">AI Engine</span>
+                        <span className="flex items-center gap-1.5 text-xs font-bold text-green-500">
+                          <CheckCircle className="w-3.5 h-3.5" /> Online
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-text2">Storage (R2)</span>
+                        <span className="flex items-center gap-1.5 text-xs font-bold text-orange-500">
+                          <TrendingUp className="w-3.5 h-3.5" /> High Load
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
+            </>
+          )}
 
-              {/* Quick Actions */}
-              <div className="space-y-6">
-                <div className="bg-bg2 p-6 rounded-2xl border border-border">
-                  <h3 className="text-lg font-syne font-bold text-text mb-6">Quick Actions</h3>
-                  <div className="grid grid-cols-1 gap-3">
-                    <button onClick={() => { setActiveTab('books'); setIsAddingBook(true); }} className="flex items-center gap-3 p-4 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">
-                      <Plus className="w-5 h-5" />
-                      Add New Book
-                    </button>
-                    <button onClick={() => { setActiveTab('paths'); setIsAddingPath(true); }} className="flex items-center gap-3 p-4 bg-bg border border-border text-text font-bold rounded-xl hover:bg-bg3 transition-all">
-                      <BookOpen className="w-5 h-5 text-purple-600" />
-                      Add Learning Path
-                    </button>
-                    <button className="flex items-center gap-3 p-4 bg-bg border border-border text-text font-bold rounded-xl hover:bg-bg3 transition-all">
-                      <Settings className="w-5 h-5 text-cyan-600" />
-                      System Config
-                    </button>
-                  </div>
+          {/* Users Tab */}
+          {activeTab === 'users' && (
+            <div className="bg-bg2 rounded-2xl border border-border overflow-hidden">
+              <div className="p-6 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-lg font-syne font-bold text-text">User Management</h3>
+                  <p className="text-xs text-text3 mt-1">Manage platform students and administrators</p>
                 </div>
-
-                {/* System Health */}
-                <div className="bg-bg2 p-6 rounded-2xl border border-border">
-                  <h3 className="text-lg font-syne font-bold text-text mb-4">System Health</h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-text2">Database</span>
-                      <span className="flex items-center gap-1.5 text-xs font-bold text-green-500">
-                        <CheckCircle className="w-3.5 h-3.5" /> Optimal
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-text2">AI Engine</span>
-                      <span className="flex items-center gap-1.5 text-xs font-bold text-green-500">
-                        <CheckCircle className="w-3.5 h-3.5" /> Online
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-text2">Storage (R2)</span>
-                      <span className="flex items-center gap-1.5 text-xs font-bold text-orange-500">
-                        <TrendingUp className="w-3.5 h-3.5" /> High Load
-                      </span>
-                    </div>
+                <div className="flex items-center gap-3">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text3" />
+                    <input 
+                      type="text" 
+                      placeholder="Search by name or email..." 
+                      className="w-full md:w-80 bg-bg border border-border rounded-xl pl-10 pr-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all"
+                    />
                   </div>
+                  <button className="px-4 py-2 bg-purple-600 text-white rounded-xl text-sm font-bold hover:bg-purple-700 transition-all flex items-center gap-2">
+                    <Plus className="w-4 h-4" /> Add User
+                  </button>
                 </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead className="bg-bg text-text3 text-[10px] uppercase tracking-widest font-bold">
+                    <tr>
+                      <th className="px-6 py-4">Name & Email</th>
+                      <th className="px-6 py-4">Role</th>
+                      <th className="px-6 py-4">Status</th>
+                      <th className="px-6 py-4">Joined Date</th>
+                      <th className="px-6 py-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {[...recentUsers, ...recentUsers].map((user, idx) => (
+                      <tr key={idx} className="hover:bg-bg/50 transition-colors">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <img src={user.avatar} className="w-10 h-10 rounded-full border border-border" alt="" />
+                            <div>
+                              <p className="text-sm font-bold text-text">{user.name}</p>
+                              <p className="text-xs text-text3">{user.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase ${
+                            user.role === 'Admin' ? 'bg-purple-500/10 text-purple-600' : 'bg-cyan-500/10 text-cyan-600'
+                          }`}>
+                            {user.role}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2">
+                            <div className={`w-2 h-2 rounded-full ${user.status === 'Active' ? 'bg-green-500' : 'bg-red-500'}`} />
+                            <span className="text-sm text-text font-medium">{user.status}</span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-text3">Oct 24, 2025</td>
+                        <td className="px-6 py-4 text-right space-x-2">
+                          <button className="px-3 py-1.5 bg-bg border border-border text-text2 text-xs font-bold rounded-lg hover:bg-bg3 transition-all">Edit</button>
+                          <button className="px-3 py-1.5 bg-red-500/10 text-red-600 text-xs font-bold rounded-lg hover:bg-red-500/20 transition-all">Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
 
+          {/* Books Tab */}
           {activeTab === 'books' && (
-            <div className="bg-bg2 rounded-2xl border border-border p-8">
+            <>
               {!isAddingBook ? (
-                <div className="text-center">
-                  <div className="w-20 h-20 bg-accent-soft rounded-3xl flex items-center justify-center mx-auto mb-6">
-                    <BookMarked className="w-10 h-10 text-purple-600" />
-                  </div>
-                  <h3 className="text-2xl font-syne font-bold text-text mb-2">Book Management</h3>
-                  <p className="text-text3 max-w-md mx-auto mb-8">
-                    Upload new books, manage existing ones, and configure AI embeddings for semantic search.
-                  </p>
-                  <button onClick={() => setIsAddingBook(true)} className="px-8 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all">
-                    Launch Book Editor
-                  </button>
-                </div>
-              ) : (
-                <div className="max-w-4xl mx-auto relative">
-                  {isSubmitting && (
-                    <div className="absolute inset-0 bg-bg2/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center rounded-2xl min-h-[400px]">
-                      <div className="w-16 h-16 border-4 border-purple-600/30 border-t-purple-600 rounded-full animate-spin mb-4"></div>
-                      <h4 className="text-xl font-syne font-bold text-text mb-2">Ingesting Book...</h4>
-                      <p className="text-text3 text-sm text-center max-w-sm">
-                        Uploading PDF, analyzing table of contents, extracting chapters, and indexing vectors. This may take up to a minute.
-                      </p>
+                <div className="space-y-8">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div>
+                      <h3 className="text-2xl font-syne font-bold text-text">Library Catalog</h3>
+                      <p className="text-text3 text-sm mt-1">Manage and organize available learning resources</p>
                     </div>
-                  )}
-
-                  {submitMessage && (
-                    <div className="absolute inset-0 bg-bg2/95 backdrop-blur-md z-50 flex flex-col items-center justify-center rounded-2xl p-8 min-h-[400px]">
-                      <div className="w-20 h-20 rounded-full flex items-center justify-center mb-6">
-                        {submitMessage.type === 'success' ? (
-                          <CheckCircle className="w-20 h-20 text-green-500 animate-bounce" />
-                        ) : (
-                          <XCircle className="w-20 h-20 text-red-500 animate-pulse" />
-                        )}
-                      </div>
-                      <h4 className="text-2xl font-syne font-bold text-text mb-2">
-                        {submitMessage.type === 'success' ? 'Ingestion Successful!' : 'Ingestion Failed'}
-                      </h4>
-                      <p className="text-text3 text-center max-w-md mb-8 font-medium">
-                        {submitMessage.text}
-                      </p>
-                      <button onClick={() => setSubmitMessage(null)} className="px-8 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">
-                        {submitMessage.type === 'success' ? 'Add Another Book' : 'Try Again'}
-                      </button>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between mb-8">
-                    <h3 className="text-2xl font-syne font-bold text-text">Ingest New Book</h3>
-                    <button onClick={() => setIsAddingBook(false)} className="text-text3 hover:text-text font-bold">
-                      Back to Management
+                    <button onClick={() => setIsAddingBook(true)} className="px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all flex items-center gap-2 shadow-lg shadow-purple-500/20">
+                      <Plus className="w-5 h-5" /> Add New Book
                     </button>
                   </div>
-
-                  <form onSubmit={handleIngestBook} className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Title *</label>
-                        <input required type="text" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="Enter book title" />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Author *</label>
-                        <input required type="text" value={formData.author} onChange={e => setFormData({...formData, author: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="Enter author name" />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-sm font-bold text-text2">Description</label>
-                      <textarea rows="3" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all resize-none" placeholder="Enter description"></textarea>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Genres (comma separated)</label>
-                        <input type="text" value={formData.genres} onChange={e => setFormData({...formData, genres: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="e.g. Sci-Fi, Fantasy" />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Tags (comma separated)</label>
-                        <input type="text" value={formData.tags} onChange={e => setFormData({...formData, tags: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="e.g. AI, Programming" />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Difficulty Level</label>
-                        <select value={formData.level} onChange={e => setFormData({...formData, level: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all">
-                          <option value="beginner">Beginner</option>
-                          <option value="intermediate">Intermediate</option>
-                          <option value="advanced">Advanced</option>
-                        </select>
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Language</label>
-                        <input type="text" value={formData.language} onChange={e => setFormData({...formData, language: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">ISBN</label>
-                        <input type="text" value={formData.isbn} onChange={e => setFormData({...formData, isbn: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Published Year</label>
-                        <input type="number" value={formData.published_in} onChange={e => setFormData({...formData, published_in: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Cover URL</label>
-                        <input type="text" value={formData.cover_url} onChange={e => setFormData({...formData, cover_url: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="http://example.com/cover.jpg" />
-                      </div>
-                    </div>
-
-                    <div className="p-4 bg-bg rounded-xl border border-border">
-                      <h4 className="text-sm font-bold text-text mb-4">Advanced Storage Options</h4>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                        <div className="space-y-2">
-                          <label className="text-xs font-bold text-text3">R2 Bucket Name (optional)</label>
-                          <input type="text" value={formData.bucket_name} onChange={e => setFormData({...formData, bucket_name: e.target.value})} className="w-full bg-bg2 border border-border rounded-lg px-3 py-2 text-sm text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {allBooks.map((book) => (
+                      <div key={book.id} className="bg-bg2 rounded-3xl border border-border overflow-hidden group hover:border-purple-500/30 transition-all shadow-sm">
+                        <div className="aspect-[3/4] relative overflow-hidden">
+                          <img src={book.cover} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" alt="" />
+                          <div className="absolute top-4 left-4">
+                            <span className="px-2.5 py-1 bg-black/50 backdrop-blur-md text-white text-[10px] font-bold rounded-lg uppercase tracking-wider">
+                              {book.category}
+                            </span>
+                          </div>
                         </div>
-                        <div className="space-y-2">
-                          <label className="text-xs font-bold text-text3">Folder Path (optional)</label>
-                          <input type="text" value={formData.folder_path} onChange={e => setFormData({...formData, folder_path: e.target.value})} className="w-full bg-bg2 border border-border rounded-lg px-3 py-2 text-sm text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                        <div className="p-6 space-y-3">
+                          <h4 className="text-lg font-bold text-text line-clamp-1">{book.title}</h4>
+                          <p className="text-xs text-text3 font-medium">By {book.author}</p>
+                          <div className="flex items-center justify-between pt-2 border-t border-border">
+                            <span className="text-[10px] text-text3 font-bold uppercase">Added {book.date}</span>
+                            <div className="flex items-center gap-2">
+                              <button className="p-2 hover:bg-bg rounded-lg transition-all"><Settings className="w-3.5 h-3.5 text-text3" /></button>
+                              <button className="p-2 hover:bg-red-500/10 rounded-lg transition-all"><XCircle className="w-3.5 h-3.5 text-red-500" /></button>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                      <div className="flex flex-wrap gap-4">
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <input type="checkbox" checked={formData.skipR2} onChange={e => setFormData({...formData, skipR2: e.target.checked})} className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500" />
-                          <span className="text-xs font-bold text-text2">Skip R2 Upload</span>
-                        </label>
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <input type="checkbox" checked={formData.skipSupabase} onChange={e => setFormData({...formData, skipSupabase: e.target.checked})} className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500" />
-                          <span className="text-xs font-bold text-text2">Skip Supabase</span>
-                        </label>
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <input type="checkbox" checked={formData.skipQdrant} onChange={e => setFormData({...formData, skipQdrant: e.target.checked})} className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500" />
-                          <span className="text-xs font-bold text-text2">Skip Qdrant</span>
-                        </label>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-sm font-bold text-text2">PDF File *</label>
-                      <div className="border-2 border-dashed border-border rounded-xl p-8 text-center bg-bg hover:bg-bg/80 transition-all cursor-pointer relative">
-                        <input type="file" accept="application/pdf" onChange={e => setPdfFile(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                        <div className="flex flex-col items-center justify-center pointer-events-none">
-                          <Plus className="w-8 h-8 text-purple-500 mb-2" />
-                          <p className="text-sm font-bold text-text">
-                            {pdfFile ? pdfFile.name : 'Click or drag to upload PDF'}
-                          </p>
-                          <p className="text-xs text-text3 mt-1">PDF format only</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end pt-4 border-t border-border">
-                      <button type="submit" disabled={isSubmitting} className={`px-8 py-3 bg-purple-600 text-white rounded-xl font-bold transition-all ${isSubmitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-purple-700 shadow-lg shadow-purple-500/20'}`}>
-                        {isSubmitting ? 'Ingesting...' : 'Ingest Book'}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'paths' && (
-            <div className="bg-bg2 rounded-2xl border border-border p-8">
-              {!isAddingPath ? (
-                <div className="text-center">
-                  <div className="w-20 h-20 bg-accent-soft rounded-3xl flex items-center justify-center mx-auto mb-6">
-                    <BookOpen className="w-10 h-10 text-purple-600" />
+                    ))}
                   </div>
-                  <h3 className="text-2xl font-syne font-bold text-text mb-2">Learning Path Management</h3>
-                  <p className="text-text3 max-w-md mx-auto mb-8">
-                    Create custom sectioned learning paths and organize books into specific learning milestones.
-                  </p>
-                  <button onClick={() => setIsAddingPath(true)} className="px-8 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all">
-                    Create Learning Path
-                  </button>
                 </div>
               ) : (
-                <div className="max-w-4xl mx-auto relative">
-                  {isSubmitting && (
-                    <div className="absolute inset-0 bg-bg2/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center rounded-2xl min-h-[400px]">
-                      <div className="w-16 h-16 border-4 border-purple-600/30 border-t-purple-600 rounded-full animate-spin mb-4"></div>
-                      <h4 className="text-xl font-syne font-bold text-text mb-2">Creating Learning Path...</h4>
-                      <p className="text-text3 text-sm text-center max-w-sm">
-                        Saving path details, difficulty level, and structuring section milestones.
-                      </p>
-                    </div>
-                  )}
-
-                  {pathSubmitMessage && (
-                    <div className="absolute inset-0 bg-bg2/95 backdrop-blur-md z-50 flex flex-col items-center justify-center rounded-2xl p-8 min-h-[400px]">
-                      <div className="w-20 h-20 rounded-full flex items-center justify-center mb-6">
-                        {pathSubmitMessage.type === 'success' ? (
-                          <CheckCircle className="w-20 h-20 text-green-500 animate-bounce" />
-                        ) : (
-                          <XCircle className="w-20 h-20 text-red-500 animate-pulse" />
-                        )}
+                <div className="bg-bg2 rounded-2xl border border-border p-8">
+                  <div className="max-w-4xl mx-auto relative">
+                    {isSubmitting && (
+                      <div className="absolute inset-0 bg-bg2/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center rounded-2xl min-h-[400px]">
+                        <div className="w-16 h-16 border-4 border-purple-600/30 border-t-purple-600 rounded-full animate-spin mb-4"></div>
+                        <h4 className="text-xl font-syne font-bold text-text mb-2">Ingesting Book...</h4>
+                        <p className="text-text3 text-sm text-center max-w-sm">
+                          Uploading PDF, analyzing table of contents, extracting chapters, and indexing vectors. This may take up to a minute.
+                        </p>
                       </div>
-                      <h4 className="text-2xl font-syne font-bold text-text mb-2">
-                        {pathSubmitMessage.type === 'success' ? 'Creation Successful!' : 'Creation Failed'}
-                      </h4>
-                      <p className="text-text3 text-center max-w-md mb-8 font-medium">
-                        {pathSubmitMessage.text}
-                      </p>
-                      <button onClick={() => setPathSubmitMessage(null)} className="px-8 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">
-                        {pathSubmitMessage.type === 'success' ? 'Create Another Path' : 'Try Again'}
-                      </button>
-                    </div>
-                  )}
+                    )}
 
-                  <div className="flex items-center justify-between mb-8">
-                    <h3 className="text-2xl font-syne font-bold text-text">Create Learning Path</h3>
-                    <button onClick={() => setIsAddingPath(false)} className="text-text3 hover:text-text font-bold">
-                      Back to Management
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleCreatePath} className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Path Title *</label>
-                        <input required type="text" value={pathFormData.title} onChange={e => setPathFormData({...pathFormData, title: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="e.g. Introduction to Calculus" />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Difficulty Level</label>
-                        <select value={pathFormData.difficulty_level} onChange={e => setPathFormData({...pathFormData, difficulty_level: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all">
-                          <option value="beginner">Beginner</option>
-                          <option value="intermediate">Intermediate</option>
-                          <option value="advanced">Advanced</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Target Interests (comma separated)</label>
-                        <input type="text" value={pathFormData.target_interests} onChange={e => setPathFormData({...pathFormData, target_interests: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="e.g. Mathematics, Engineering" />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Tags (comma separated)</label>
-                        <input type="text" value={pathFormData.tags} onChange={e => setPathFormData({...pathFormData, tags: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="e.g. Calculus, Math" />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Cover URL</label>
-                        <input type="text" value={pathFormData.cover_url} onChange={e => setPathFormData({...pathFormData, cover_url: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="http://example.com/cover.jpg" />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-sm font-bold text-text2">Description</label>
-                      <textarea rows="3" value={pathFormData.description} onChange={e => setPathFormData({...pathFormData, description: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all resize-none" placeholder="Enter path summary"></textarea>
-                    </div>
-
-                    <div className="space-y-6">
-                      <div className="flex items-center justify-between border-b border-border pb-4">
-                        <h4 className="text-lg font-bold text-text">Path Sections</h4>
-                        <button type="button" onClick={addSectionSlot} className="flex items-center gap-1.5 px-4 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold hover:bg-purple-700 transition-all shadow-md shadow-purple-500/10">
-                          <Plus className="w-3.5 h-3.5" /> Add Section
+                    {submitMessage && (
+                      <div className="absolute inset-0 bg-bg2/95 backdrop-blur-md z-50 flex flex-col items-center justify-center rounded-2xl p-8 min-h-[400px]">
+                        <div className="w-20 h-20 rounded-full flex items-center justify-center mb-6">
+                          {submitMessage.type === 'success' ? (
+                            <CheckCircle className="w-20 h-20 text-green-500 animate-bounce" />
+                          ) : (
+                            <XCircle className="w-20 h-20 text-red-500 animate-pulse" />
+                          )}
+                        </div>
+                        <h4 className="text-2xl font-syne font-bold text-text mb-2">
+                          {submitMessage.type === 'success' ? 'Ingestion Successful!' : 'Ingestion Failed'}
+                        </h4>
+                        <p className="text-text3 text-center max-w-md mb-8 font-medium">
+                          {submitMessage.text}
+                        </p>
+                        <button onClick={() => setSubmitMessage(null)} className="px-8 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">
+                          {submitMessage.type === 'success' ? 'Add Another Book' : 'Try Again'}
                         </button>
                       </div>
+                    )}
 
-                      {sections.length === 0 ? (
-                        <p className="text-sm text-text3 text-center py-8 bg-bg rounded-xl border border-dashed border-border">No sections created yet. Click "Add Section" to begin.</p>
-                      ) : (
-                        <div className="space-y-6">
-                          {sections.map((section, sIdx) => (
-                            <div key={sIdx} className="p-6 bg-bg rounded-2xl border border-border relative space-y-4">
-                              <button type="button" onClick={() => removeSectionSlot(sIdx)} className="absolute top-4 right-4 text-text3 hover:text-red-500 text-xs font-bold">Remove Section</button>
-                              
-                              <div className="space-y-2 max-w-md">
-                                <label className="text-xs font-bold text-text3">Section {sIdx + 1} Title *</label>
-                                <input required type="text" value={section.title} onChange={e => handleSectionTitleChange(sIdx, e.target.value)} className="w-full bg-bg2 border border-border rounded-lg px-3 py-2 text-sm text-text focus:ring-2 focus:ring-purple-500/20 outline-none" placeholder="e.g. Basic Concepts" />
-                              </div>
-
-                              <div className="space-y-3">
-                                <div className="flex items-center justify-between border-t border-border/50 pt-3">
-                                  <h5 className="text-xs font-bold text-text2">Books in this Section</h5>
-                                  <button type="button" onClick={() => addBookToSection(sIdx)} className="flex items-center gap-1 px-2.5 py-1 bg-purple-600/10 text-purple-600 rounded-lg text-[10px] font-bold hover:bg-purple-600/20 transition-all">
-                                    <Plus className="w-3 h-3" /> Add Book
-                                  </button>
-                                </div>
-
-                                {section.books.length === 0 ? (
-                                  <p className="text-xs text-text3 py-2">No books added to this section.</p>
-                                ) : (
-                                  <div className="space-y-3">
-                                    {section.books.map((b, bIdx) => (
-                                      <div key={bIdx} className="flex items-center gap-3 bg-bg2/50 p-3 rounded-xl border border-border/50">
-                                        <div className="flex-1">
-                                          <select required value={b.book_id} onChange={e => handleSectionBookChange(sIdx, bIdx, e.target.value)} className="w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm text-text focus:ring-2 focus:ring-purple-500/20 outline-none">
-                                            <option value="">Select Book</option>
-                                            {booksList.map(item => (
-                                              <option key={item.id} value={item.id}>{item.title} by {item.author}</option>
-                                            ))}
-                                          </select>
-                                        </div>
-                                        <button type="button" onClick={() => removeBookFromSection(sIdx, bIdx)} className="text-xs text-text3 hover:text-red-500 font-bold px-2">Remove</button>
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex justify-end pt-4 border-t border-border">
-                      <button type="submit" disabled={isSubmitting} className={`px-8 py-3 bg-purple-600 text-white rounded-xl font-bold transition-all ${isSubmitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-purple-700 shadow-lg shadow-purple-500/20'}`}>
-                        {isSubmitting ? 'Creating...' : 'Create Path'}
+                    <div className="flex items-center justify-between mb-8">
+                      <h3 className="text-2xl font-syne font-bold text-text">Ingest New Book</h3>
+                      <button onClick={() => setIsAddingBook(false)} className="text-text3 hover:text-text font-bold">
+                        Back to Management
                       </button>
                     </div>
-                  </form>
+
+                    <form onSubmit={handleIngestBook} className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Title *</label>
+                          <input required type="text" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="Enter book title" />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Author *</label>
+                          <input required type="text" value={formData.author} onChange={e => setFormData({...formData, author: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="Enter author name" />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">Description</label>
+                        <textarea rows="3" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all resize-none" placeholder="Enter description"></textarea>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Genres (comma separated)</label>
+                          <input type="text" value={formData.genres} onChange={e => setFormData({...formData, genres: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="e.g. Sci-Fi, Fantasy" />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Tags (comma separated)</label>
+                          <input type="text" value={formData.tags} onChange={e => setFormData({...formData, tags: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="e.g. AI, Programming" />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Difficulty Level</label>
+                          <select value={formData.level} onChange={e => setFormData({...formData, level: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all">
+                            <option value="beginner">Beginner</option>
+                            <option value="intermediate">Intermediate</option>
+                            <option value="advanced">Advanced</option>
+                          </select>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Language</label>
+                          <input type="text" value={formData.language} onChange={e => setFormData({...formData, language: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">ISBN</label>
+                          <input type="text" value={formData.isbn} onChange={e => setFormData({...formData, isbn: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Published Year</label>
+                          <input type="number" value={formData.published_in} onChange={e => setFormData({...formData, published_in: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Cover URL</label>
+                          <input type="text" value={formData.cover_url} onChange={e => setFormData({...formData, cover_url: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="http://example.com/cover.jpg" />
+                        </div>
+                      </div>
+
+                      <div className="p-4 bg-bg rounded-xl border border-border">
+                        <h4 className="text-sm font-bold text-text mb-4">Advanced Storage Options</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                          <div className="space-y-2">
+                            <label className="text-xs font-bold text-text3">R2 Bucket Name (optional)</label>
+                            <input type="text" value={formData.bucket_name} onChange={e => setFormData({...formData, bucket_name: e.target.value})} className="w-full bg-bg2 border border-border rounded-lg px-3 py-2 text-sm text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-xs font-bold text-text3">Folder Path (optional)</label>
+                            <input type="text" value={formData.folder_path} onChange={e => setFormData({...formData, folder_path: e.target.value})} className="w-full bg-bg2 border border-border rounded-lg px-3 py-2 text-sm text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-4">
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" checked={formData.skipR2} onChange={e => setFormData({...formData, skipR2: e.target.checked})} className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500" />
+                            <span className="text-xs font-bold text-text2">Skip R2 Upload</span>
+                          </label>
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" checked={formData.skipSupabase} onChange={e => setFormData({...formData, skipSupabase: e.target.checked})} className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500" />
+                            <span className="text-xs font-bold text-text2">Skip Supabase</span>
+                          </label>
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" checked={formData.skipQdrant} onChange={e => setFormData({...formData, skipQdrant: e.target.checked})} className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500" />
+                            <span className="text-xs font-bold text-text2">Skip Qdrant</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">PDF File *</label>
+                        <div className="border-2 border-dashed border-border rounded-xl p-8 text-center bg-bg hover:bg-bg/80 transition-all cursor-pointer relative">
+                          <input type="file" accept="application/pdf" onChange={e => setPdfFile(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                          <div className="flex flex-col items-center justify-center pointer-events-none">
+                            <Plus className="w-8 h-8 text-purple-500 mb-2" />
+                            <p className="text-sm font-bold text-text">
+                              {pdfFile ? pdfFile.name : 'Click or drag to upload PDF'}
+                            </p>
+                            <p className="text-xs text-text3 mt-1">PDF format only</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end pt-4 border-t border-border">
+                        <button type="submit" disabled={isSubmitting} className={`px-8 py-3 bg-purple-600 text-white rounded-xl font-bold transition-all ${isSubmitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-purple-700 shadow-lg shadow-purple-500/20'}`}>
+                          {isSubmitting ? 'Ingesting...' : 'Ingest Book'}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
                 </div>
               )}
+            </>
+          )}
+
+          {/* Learning Paths Tab */}
+          {activeTab === 'paths' && (
+            <>
+              {!isAddingPath ? (
+                <div className="space-y-8">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div>
+                      <h3 className="text-2xl font-syne font-bold text-text">Learning Paths</h3>
+                      <p className="text-text3 text-sm mt-1">Structured curriculum for guided learning</p>
+                    </div>
+                    <button onClick={() => setIsAddingPath(true)} className="px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all flex items-center gap-2 shadow-lg shadow-purple-500/20">
+                      <Plus className="w-5 h-5" /> Create Learning Path
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    {learningPaths.map((path) => (
+                      <div key={path.id} className="bg-bg2 p-8 rounded-[32px] border border-border shadow-sm hover:shadow-xl transition-all group relative overflow-hidden">
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-purple-600/5 rounded-full -mr-16 -mt-16 blur-2xl group-hover:bg-purple-600/10 transition-colors" />
+                        <div className="relative z-10 space-y-6">
+                          <div className="w-14 h-14 bg-accent-soft rounded-2xl flex items-center justify-center text-purple-600 shadow-inner">
+                            <BookOpen className="w-7 h-7" />
+                          </div>
+                          <h4 className="text-xl font-bold text-text leading-tight">{path.title}</h4>
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between text-xs font-bold text-text3 uppercase">
+                              <span>Path Completion</span>
+                              <span className="text-purple-600">{path.progress}%</span>
+                            </div>
+                            <div className="h-2.5 bg-bg rounded-full overflow-hidden border border-border">
+                              <div className="h-full bg-purple-600 rounded-full shadow-glow" style={{ width: `${path.progress}%` }} />
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between pt-4 border-t border-border/50">
+                            <span className="text-xs font-bold text-text2">{path.lessons} Books Included</span>
+                            <button className="text-sm font-bold text-purple-600 hover:underline">Edit Details</button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-bg2 rounded-2xl border border-border p-8">
+                  <div className="max-w-4xl mx-auto relative">
+                    {isSubmitting && (
+                      <div className="absolute inset-0 bg-bg2/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center rounded-2xl min-h-[400px]">
+                        <div className="w-16 h-16 border-4 border-purple-600/30 border-t-purple-600 rounded-full animate-spin mb-4"></div>
+                        <h4 className="text-xl font-syne font-bold text-text mb-2">Creating Learning Path...</h4>
+                        <p className="text-text3 text-sm text-center max-w-sm">
+                          Saving path details, difficulty level, and structuring section milestones.
+                        </p>
+                      </div>
+                    )}
+
+                    {pathSubmitMessage && (
+                      <div className="absolute inset-0 bg-bg2/95 backdrop-blur-md z-50 flex flex-col items-center justify-center rounded-2xl p-8 min-h-[400px]">
+                        <div className="w-20 h-20 rounded-full flex items-center justify-center mb-6">
+                          {pathSubmitMessage.type === 'success' ? (
+                            <CheckCircle className="w-20 h-20 text-green-500 animate-bounce" />
+                          ) : (
+                            <XCircle className="w-20 h-20 text-red-500 animate-pulse" />
+                          )}
+                        </div>
+                        <h4 className="text-2xl font-syne font-bold text-text mb-2">
+                          {pathSubmitMessage.type === 'success' ? 'Creation Successful!' : 'Creation Failed'}
+                        </h4>
+                        <p className="text-text3 text-center max-w-md mb-8 font-medium">
+                          {pathSubmitMessage.text}
+                        </p>
+                        <button onClick={() => setPathSubmitMessage(null)} className="px-8 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">
+                          {pathSubmitMessage.type === 'success' ? 'Create Another Path' : 'Try Again'}
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between mb-8">
+                      <h3 className="text-2xl font-syne font-bold text-text">Create Learning Path</h3>
+                      <button onClick={() => setIsAddingPath(false)} className="text-text3 hover:text-text font-bold">
+                        Back to Management
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleCreatePath} className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Path Title *</label>
+                          <input required type="text" value={pathFormData.title} onChange={e => setPathFormData({...pathFormData, title: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="e.g. Introduction to Calculus" />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Difficulty Level</label>
+                          <select value={pathFormData.difficulty_level} onChange={e => setPathFormData({...pathFormData, difficulty_level: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all">
+                            <option value="beginner">Beginner</option>
+                            <option value="intermediate">Intermediate</option>
+                            <option value="advanced">Advanced</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Target Interests (comma separated)</label>
+                          <input type="text" value={pathFormData.target_interests} onChange={e => setPathFormData({...pathFormData, target_interests: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="e.g. Mathematics, Engineering" />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Tags (comma separated)</label>
+                          <input type="text" value={pathFormData.tags} onChange={e => setPathFormData({...pathFormData, tags: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="e.g. Calculus, Math" />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-bold text-text2">Cover URL</label>
+                          <input type="text" value={pathFormData.cover_url} onChange={e => setPathFormData({...pathFormData, cover_url: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" placeholder="http://example.com/cover.jpg" />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">Description</label>
+                        <textarea rows="3" value={pathFormData.description} onChange={e => setPathFormData({...pathFormData, description: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all resize-none" placeholder="Enter path summary"></textarea>
+                      </div>
+
+                      <div className="space-y-6">
+                        <div className="flex items-center justify-between border-b border-border pb-4">
+                          <h4 className="text-lg font-bold text-text">Path Sections</h4>
+                          <button type="button" onClick={addSectionSlot} className="flex items-center gap-1.5 px-4 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold hover:bg-purple-700 transition-all shadow-md shadow-purple-500/10">
+                            <Plus className="w-3.5 h-3.5" /> Add Section
+                          </button>
+                        </div>
+
+                        {sections.length === 0 ? (
+                          <p className="text-sm text-text3 text-center py-8 bg-bg rounded-xl border border-dashed border-border">No sections created yet. Click "Add Section" to begin.</p>
+                        ) : (
+                          <div className="space-y-6">
+                            {sections.map((section, sIdx) => (
+                              <div key={sIdx} className="p-6 bg-bg rounded-2xl border border-border relative space-y-4">
+                                <button type="button" onClick={() => removeSectionSlot(sIdx)} className="absolute top-4 right-4 text-text3 hover:text-red-500 text-xs font-bold">Remove Section</button>
+                                
+                                <div className="space-y-2 max-w-md">
+                                  <label className="text-xs font-bold text-text3">Section {sIdx + 1} Title *</label>
+                                  <input required type="text" value={section.title} onChange={e => handleSectionTitleChange(sIdx, e.target.value)} className="w-full bg-bg2 border border-border rounded-lg px-3 py-2 text-sm text-text focus:ring-2 focus:ring-purple-500/20 outline-none" placeholder="e.g. Basic Concepts" />
+                                </div>
+
+                                <div className="space-y-3">
+                                  <div className="flex items-center justify-between border-t border-border/50 pt-3">
+                                    <h5 className="text-xs font-bold text-text2">Books in this Section</h5>
+                                    <button type="button" onClick={() => addBookToSection(sIdx)} className="flex items-center gap-1 px-2.5 py-1 bg-purple-600/10 text-purple-600 rounded-lg text-[10px] font-bold hover:bg-purple-600/20 transition-all">
+                                      <Plus className="w-3 h-3" /> Add Book
+                                    </button>
+                                  </div>
+
+                                  {section.books.length === 0 ? (
+                                    <p className="text-xs text-text3 py-2">No books added to this section.</p>
+                                  ) : (
+                                    <div className="space-y-3">
+                                      {section.books.map((b, bIdx) => (
+                                        <div key={bIdx} className="flex items-center gap-3 bg-bg2/50 p-3 rounded-xl border border-border/50">
+                                          <div className="flex-1">
+                                            <select required value={b.book_id} onChange={e => handleSectionBookChange(sIdx, bIdx, e.target.value)} className="w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm text-text focus:ring-2 focus:ring-purple-500/20 outline-none">
+                                              <option value="">Select Book</option>
+                                              {booksList.map(item => (
+                                                <option key={item.id} value={item.id}>{item.title} by {item.author}</option>
+                                              ))}
+                                            </select>
+                                          </div>
+                                          <button type="button" onClick={() => removeBookFromSection(sIdx, bIdx)} className="text-xs text-text3 hover:text-red-500 font-bold px-2">Remove</button>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex justify-end pt-4 border-t border-border">
+                        <button type="submit" disabled={isSubmitting} className={`px-8 py-3 bg-purple-600 text-white rounded-xl font-bold transition-all ${isSubmitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-purple-700 shadow-lg shadow-purple-500/20'}`}>
+                          {isSubmitting ? 'Creating...' : 'Create Path'}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Analytics Tab */}
+          {activeTab === 'analytics' && (
+            <div className="space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div className="bg-bg2 p-8 rounded-[40px] border border-border shadow-sm">
+                  <div className="flex items-center gap-4 mb-6">
+                    <div className="w-14 h-14 bg-blue-500/10 rounded-2xl flex items-center justify-center text-blue-600">
+                      <Users className="w-8 h-8" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-text3 uppercase tracking-wider">Total Users</p>
+                      <h3 className="text-3xl font-black text-text">1,284</h3>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 text-green-500 font-bold text-sm">
+                    <TrendingUp className="w-4 h-4" /> +12% vs last month
+                  </div>
+                </div>
+                <div className="bg-bg2 p-8 rounded-[40px] border border-border shadow-sm">
+                  <div className="flex items-center gap-4 mb-6">
+                    <div className="w-14 h-14 bg-purple-500/10 rounded-2xl flex items-center justify-center text-purple-600">
+                      <BookMarked className="w-8 h-8" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-text3 uppercase tracking-wider">Active Books</p>
+                      <h3 className="text-3xl font-black text-text">456</h3>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 text-purple-600 font-bold text-sm">
+                    <CheckCircle className="w-4 h-4" /> 98% Ingestion success
+                  </div>
+                </div>
+                <div className="bg-bg2 p-8 rounded-[40px] border border-border shadow-sm">
+                  <div className="flex items-center gap-4 mb-6">
+                    <div className="w-14 h-14 bg-orange-500/10 rounded-2xl flex items-center justify-center text-orange-600">
+                      <TrendingUp className="w-8 h-8" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-text3 uppercase tracking-wider">Completed Paths</p>
+                      <h3 className="text-3xl font-black text-text">852</h3>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 text-orange-500 font-bold text-sm">
+                    <Plus className="w-4 h-4" /> 45 new this week
+                  </div>
+                </div>
+              </div>
+
+              {/* Growth Chart (SVG Placeholder) */}
+              <div className="bg-bg2 rounded-[40px] border border-border p-10">
+                <div className="flex items-center justify-between mb-10">
+                  <div>
+                    <h3 className="text-2xl font-syne font-bold text-text">Daily Growth Rate</h3>
+                    <p className="text-text3 text-sm mt-1">Visualization of platform expansion over the last 30 days</p>
+                  </div>
+                  <select className="bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text font-bold outline-none">
+                    <option>Last 30 Days</option>
+                    <option>Last 6 Months</option>
+                    <option>Year to Date</option>
+                  </select>
+                </div>
+                
+                <div className="h-80 w-full relative">
+                  <svg className="w-full h-full" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="rgba(124, 109, 250, 0.3)" />
+                        <stop offset="100%" stopColor="rgba(124, 109, 250, 0)" />
+                      </linearGradient>
+                    </defs>
+                    <path 
+                      d="M0 280 Q 100 240, 200 260 T 400 200 T 600 220 T 800 140 T 1000 160 T 1200 100 V 320 H 0 Z" 
+                      fill="url(#chartGradient)"
+                    />
+                    <path 
+                      d="M0 280 Q 100 240, 200 260 T 400 200 T 600 220 T 800 140 T 1000 160 T 1200 100" 
+                      fill="none" 
+                      stroke="#7c6dfa" 
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
+                    {/* Data Points */}
+                    <circle cx="200" cy="260" r="5" fill="#7c6dfa" stroke="#fff" strokeWidth="2" />
+                    <circle cx="400" cy="200" r="5" fill="#7c6dfa" stroke="#fff" strokeWidth="2" />
+                    <circle cx="600" cy="220" r="5" fill="#7c6dfa" stroke="#fff" strokeWidth="2" />
+                    <circle cx="800" cy="140" r="5" fill="#7c6dfa" stroke="#fff" strokeWidth="2" />
+                    <circle cx="1000" cy="160" r="5" fill="#7c6dfa" stroke="#fff" strokeWidth="2" />
+                  </svg>
+                  
+                  {/* Grid Lines Placeholder */}
+                  <div className="absolute inset-0 flex flex-col justify-between pointer-events-none border-l border-b border-border/50">
+                    <div className="border-t border-border/20 w-full" />
+                    <div className="border-t border-border/20 w-full" />
+                    <div className="border-t border-border/20 w-full" />
+                    <div className="border-t border-border/20 w-full" />
+                  </div>
+                </div>
+                
+                <div className="flex justify-between mt-6 text-xs font-bold text-text3 uppercase tracking-widest px-2">
+                  <span>Oct 01</span>
+                  <span>Oct 07</span>
+                  <span>Oct 14</span>
+                  <span>Oct 21</span>
+                  <span>Oct 28</span>
+                </div>
+              </div>
             </div>
           )}
         </div>

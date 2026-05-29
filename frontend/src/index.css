@@ -41,7 +41,7 @@
   body {
     background-color: var(--bg);
     color: var(--text);
-    @apply font-sans antialiased overflow-x-hidden transition-colors duration-300;
+    @apply font-inter antialiased overflow-x-hidden transition-colors duration-300;
   }
 
   em {

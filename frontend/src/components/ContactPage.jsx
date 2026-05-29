@@ -25,7 +25,7 @@ import {
 
 const ContactPage = () => {
   return (
-    <div className="min-h-screen bg-bg text-text font-sans selection:bg-accent/30 transition-colors duration-300">
+    <div className="min-h-screen bg-bg text-text font-inter selection:bg-accent/30 transition-colors duration-300">
       {/* Header/Navbar */}
       <nav className="flex items-center justify-between px-6 py-4 border-b border-border backdrop-blur-md sticky top-0 z-50 bg-bg/80 transition-all duration-300">
         <div className="flex items-center gap-2">
