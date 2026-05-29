@@ -13,7 +13,20 @@ import {
   XCircle,
   ShieldCheck,
   TrendingUp,
-  BookMarked
+  BookMarked,
+  Activity,
+  Database,
+  Cpu,
+  HardDrive,
+  Clock,
+  AlertTriangle,
+  Globe,
+  Lock,
+  Palette,
+  Bot,
+  Save,
+  RefreshCw,
+  Key
 } from 'lucide-react';
 
 const SidebarItem = ({ id, label, icon: Icon, activeTab, setActiveTab }) => (
@@ -240,6 +253,22 @@ const AdminPage = () => {
     { id: 3, title: 'UI/UX Design Fundamentals', progress: 88, lessons: 12, cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/ce87820b35-04110d3cadab44ad8871.png' },
   ];
 
+  const healthData = {
+    services: [
+      { name: 'Primary Database', status: 'Healthy', latency: '12ms', usage: '24%', icon: Database, color: 'text-green-500', bg: 'bg-green-500/10' },
+      { name: 'AI Neural Engine', status: 'Healthy', latency: '145ms', usage: '68%', icon: Cpu, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+      { name: 'Cloud Storage (R2)', status: 'Warning', latency: '89ms', usage: '92%', icon: HardDrive, color: 'text-orange-500', bg: 'bg-orange-500/10' },
+      { name: 'Vector DB (Qdrant)', status: 'Healthy', latency: '42ms', usage: '15%', icon: Activity, color: 'text-purple-500', bg: 'bg-purple-500/10' },
+    ],
+    logs: [
+      { id: 1, event: 'Book Ingestion Completed', service: 'AI Engine', time: '2 mins ago', type: 'success' },
+      { id: 2, event: 'High Memory Usage Warning', service: 'Storage', time: '15 mins ago', type: 'warning' },
+      { id: 3, event: 'Database Backup Successful', service: 'Database', time: '1 hour ago', type: 'success' },
+      { id: 4, event: 'Failed Login Attempt (Admin)', service: 'Auth', time: '2 hours ago', type: 'error' },
+      { id: 5, event: 'New Vector Index Created', service: 'Qdrant', time: '3 hours ago', type: 'success' },
+    ]
+  };
+
   return (
     <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased transition-colors duration-300">
       {/* Sidebar */}
@@ -257,6 +286,7 @@ const AdminPage = () => {
           <SidebarItem id="books" label="Books" icon={BookMarked} activeTab={activeTab} setActiveTab={setActiveTab} />
           <SidebarItem id="paths" label="Learning Paths" icon={BookOpen} activeTab={activeTab} setActiveTab={setActiveTab} />
           <SidebarItem id="analytics" label="Analytics" icon={BarChart3} activeTab={activeTab} setActiveTab={setActiveTab} />
+          <SidebarItem id="health" label="System Health" icon={Activity} activeTab={activeTab} setActiveTab={setActiveTab} />
           <div className="pt-4 border-t border-border mt-4">
             <SidebarItem id="settings" label="Settings" icon={Settings} activeTab={activeTab} setActiveTab={setActiveTab} />
           </div>
@@ -278,7 +308,7 @@ const AdminPage = () => {
         {/* Header */}
         <header className="h-20 bg-bg2/80 backdrop-blur-md border-b border-border flex items-center justify-between px-8 sticky top-0 z-40">
           <h1 className="text-2xl font-syne font-bold text-text capitalize">
-            {activeTab === 'dashboard' ? 'Overview' : activeTab}
+            {activeTab === 'dashboard' ? 'Overview' : activeTab.replace('-', ' ')}
           </h1>
           
           <div className="flex items-center gap-4">
@@ -413,6 +443,9 @@ const AdminPage = () => {
                         </span>
                       </div>
                     </div>
+                    <button onClick={() => setActiveTab('health')} className="w-full mt-4 py-2 text-xs font-bold text-purple-600 border border-purple-500/20 rounded-lg hover:bg-purple-500/10 transition-all">
+                      Full Health Report
+                    </button>
                   </div>
                 </div>
               </div>
@@ -968,6 +1001,238 @@ const AdminPage = () => {
                   <span>Oct 14</span>
                   <span>Oct 21</span>
                   <span>Oct 28</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* System Health Tab */}
+          {activeTab === 'health' && (
+            <div className="space-y-8">
+              {/* Health Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {healthData.services.map((service, idx) => (
+                  <div key={idx} className="bg-bg2 p-6 rounded-3xl border border-border shadow-sm group hover:border-purple-500/20 transition-all">
+                    <div className="flex items-center justify-between mb-6">
+                      <div className={`w-12 h-12 rounded-2xl ${service.bg} flex items-center justify-center`}>
+                        <service.icon className={`w-6 h-6 ${service.color}`} />
+                      </div>
+                      <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider ${
+                        service.status === 'Healthy' ? 'bg-green-500/10 text-green-500' : 'bg-orange-500/10 text-orange-500'
+                      }`}>
+                        {service.status}
+                      </span>
+                    </div>
+                    <h4 className="text-lg font-bold text-text mb-4">{service.name}</h4>
+                    <div className="space-y-3">
+                      <div className="flex justify-between text-xs font-bold text-text3">
+                        <span>Latency</span>
+                        <span className="text-text font-mono">{service.latency}</span>
+                      </div>
+                      <div className="flex justify-between text-xs font-bold text-text3">
+                        <span>Resource Usage</span>
+                        <span className="text-text font-mono">{service.usage}</span>
+                      </div>
+                      <div className="h-1.5 w-full bg-bg rounded-full overflow-hidden border border-border">
+                        <div 
+                          className={`h-full ${service.status === 'Healthy' ? 'bg-green-500' : 'bg-orange-500'} rounded-full shadow-glow transition-all duration-1000`} 
+                          style={{ width: service.usage }} 
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* System Logs */}
+                <div className="lg:col-span-2 bg-bg2 rounded-[40px] border border-border overflow-hidden shadow-sm">
+                  <div className="p-8 border-b border-border flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Clock className="w-6 h-6 text-purple-600" />
+                      <h3 className="text-xl font-syne font-bold text-text">Recent System Events</h3>
+                    </div>
+                    <button className="text-xs font-bold text-purple-600 border border-purple-500/20 px-4 py-2 rounded-xl hover:bg-purple-500/10 transition-all">
+                      Export Logs
+                    </button>
+                  </div>
+                  <div className="p-6">
+                    <div className="space-y-2">
+                      {healthData.logs.map((log) => (
+                        <div key={log.id} className="flex items-center gap-4 p-4 hover:bg-bg/50 rounded-2xl transition-all border border-transparent hover:border-border group">
+                          <div className={`w-2 h-2 rounded-full shrink-0 ${
+                            log.type === 'success' ? 'bg-green-500' : log.type === 'warning' ? 'bg-orange-500' : 'bg-red-500'
+                          }`} />
+                          <div className="flex-1">
+                            <p className="text-sm font-bold text-text group-hover:text-purple-600 transition-colors">{log.event}</p>
+                            <p className="text-[10px] text-text3 uppercase font-bold tracking-widest">{log.service}</p>
+                          </div>
+                          <span className="text-xs text-text3 font-medium font-mono">{log.time}</span>
+                          {log.type !== 'success' && <AlertTriangle className="w-4 h-4 text-orange-500 animate-pulse" />}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Performance Metrics */}
+                <div className="space-y-6">
+                  <div className="bg-bg2 p-8 rounded-[40px] border border-border shadow-sm">
+                    <h4 className="text-lg font-syne font-bold text-text mb-6">Real-time Traffic</h4>
+                    <div className="space-y-6">
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-1">
+                          <p className="text-2xl font-black text-text">24.5k</p>
+                          <p className="text-[10px] text-text3 uppercase font-bold tracking-widest">Requests/min</p>
+                        </div>
+                        <Activity className="w-10 h-10 text-blue-500/20" />
+                      </div>
+                      <div className="h-24 w-full flex items-end gap-1 px-1">
+                        {[40, 70, 45, 90, 65, 80, 55, 75, 40, 85].map((h, i) => (
+                          <div key={i} className="flex-1 bg-blue-500/20 rounded-t-sm hover:bg-blue-500 transition-all" style={{ height: `${h}%` }} />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-purple-600 to-accent p-8 rounded-[40px] text-white shadow-lg shadow-purple-500/20 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-2xl" />
+                    <h4 className="text-lg font-bold mb-2 relative z-10">Uptime Score</h4>
+                    <p className="text-4xl font-black mb-4 relative z-10">99.98%</p>
+                    <p className="text-xs font-medium text-white/80 relative z-10">System has been operational for 42 days without incident.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Settings Tab */}
+          {activeTab === 'settings' && (
+            <div className="max-w-5xl mx-auto space-y-12 pb-20">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-3xl font-syne font-bold text-text">System Settings</h3>
+                  <p className="text-text3 mt-1">Configure platform behavior, AI parameters and security</p>
+                </div>
+                <button className="flex items-center gap-2 px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">
+                  <Save className="w-5 h-5" /> Save Changes
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+                {/* Left Column: Navigation Links */}
+                <div className="space-y-2">
+                  <button className="w-full flex items-center gap-3 px-4 py-3 bg-bg2 border border-border text-purple-600 rounded-xl font-bold shadow-sm transition-all text-left">
+                    <Globe className="w-5 h-5" /> General Configuration
+                  </button>
+                  <button className="w-full flex items-center gap-3 px-4 py-3 text-text2 hover:bg-bg2 rounded-xl font-medium transition-all text-left">
+                    <Bot className="w-5 h-5" /> AI Neural Engine
+                  </button>
+                  <button className="w-full flex items-center gap-3 px-4 py-3 text-text2 hover:bg-bg2 rounded-xl font-medium transition-all text-left">
+                    <Lock className="w-5 h-5" /> Security & Access
+                  </button>
+                  <button className="w-full flex items-center gap-3 px-4 py-3 text-text2 hover:bg-bg2 rounded-xl font-medium transition-all text-left">
+                    <Palette className="w-5 h-5" /> Visual Branding
+                  </button>
+                  <button className="w-full flex items-center gap-3 px-4 py-3 text-text2 hover:bg-bg2 rounded-xl font-medium transition-all text-left">
+                    <RefreshCw className="w-5 h-5" /> Backup & Recovery
+                  </button>
+                </div>
+
+                {/* Right Column: Form Fields */}
+                <div className="md:col-span-2 space-y-10">
+                  {/* General Section */}
+                  <section className="space-y-6">
+                    <div className="flex items-center gap-3 border-b border-border pb-4">
+                      <Globe className="w-5 h-5 text-purple-600" />
+                      <h4 className="text-xl font-syne font-bold text-text">General Configuration</h4>
+                    </div>
+                    <div className="grid grid-cols-1 gap-6">
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">Platform Name</label>
+                        <input type="text" defaultValue="Synapse Books" className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">Support Contact Email</label>
+                        <input type="email" defaultValue="support@synapse.edu" className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                      </div>
+                      <div className="flex items-center justify-between p-4 bg-purple-500/5 border border-purple-500/10 rounded-2xl">
+                        <div className="space-y-0.5">
+                          <p className="text-sm font-bold text-text">Maintenance Mode</p>
+                          <p className="text-xs text-text3">Disable public access for scheduled updates</p>
+                        </div>
+                        <div className="w-12 h-6 bg-border rounded-full relative cursor-pointer">
+                          <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-all" />
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* AI Section */}
+                  <section className="space-y-6">
+                    <div className="flex items-center gap-3 border-b border-border pb-4">
+                      <Bot className="w-5 h-5 text-blue-600" />
+                      <h4 className="text-xl font-syne font-bold text-text">AI Neural Engine</h4>
+                    </div>
+                    <div className="space-y-6">
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">Default LLM Model</label>
+                        <select className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all appearance-none">
+                          <option>Gemini 1.5 Pro</option>
+                          <option>Gemini 1.5 Flash</option>
+                          <option>GPT-4o</option>
+                          <option>Claude 3.5 Sonnet</option>
+                        </select>
+                      </div>
+                      <div className="space-y-4">
+                        <div className="flex justify-between items-center">
+                          <label className="text-sm font-bold text-text2">Creativity (Temperature)</label>
+                          <span className="text-xs font-mono font-bold text-blue-600 bg-blue-500/10 px-2 py-1 rounded-lg">0.7</span>
+                        </div>
+                        <input type="range" className="w-full accent-blue-600" />
+                        <div className="flex justify-between text-[10px] text-text3 font-bold uppercase tracking-wider">
+                          <span>Focused</span>
+                          <span>Balanced</span>
+                          <span>Creative</span>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* Integration Section */}
+                  <section className="space-y-6">
+                    <div className="flex items-center gap-3 border-b border-border pb-4">
+                      <Key className="w-5 h-5 text-cyan-600" />
+                      <h4 className="text-xl font-syne font-bold text-text">Service Integrations</h4>
+                    </div>
+                    <div className="space-y-4">
+                      <div className="p-4 bg-bg rounded-2xl border border-border space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 bg-green-500/10 rounded-lg flex items-center justify-center text-green-500">
+                              <Database className="w-4 h-4" />
+                            </div>
+                            <span className="text-sm font-bold text-text">Supabase (Main DB)</span>
+                          </div>
+                          <span className="text-[10px] font-bold text-green-500 uppercase">Connected</span>
+                        </div>
+                        <input type="password" value="••••••••••••••••••••••••••••" readOnly className="w-full bg-bg2 border border-border rounded-xl px-4 py-2 text-xs text-text3 outline-none" />
+                      </div>
+                      
+                      <div className="p-4 bg-bg rounded-2xl border border-border space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 bg-purple-500/10 rounded-lg flex items-center justify-center text-purple-500">
+                              <Activity className="w-4 h-4" />
+                            </div>
+                            <span className="text-sm font-bold text-text">Qdrant (Vector DB)</span>
+                          </div>
+                          <span className="text-[10px] font-bold text-green-500 uppercase">Connected</span>
+                        </div>
+                        <input type="password" value="••••••••••••••••••••••••••••" readOnly className="w-full bg-bg2 border border-border rounded-xl px-4 py-2 text-xs text-text3 outline-none" />
+                      </div>
+                    </div>
+                  </section>
                 </div>
               </div>
             </div>
