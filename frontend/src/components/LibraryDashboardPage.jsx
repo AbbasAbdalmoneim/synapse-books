@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Zap, 
   Search, 
@@ -19,7 +19,9 @@ import {
   ChevronUp, 
   Menu,
   Clock,
-  BookOpen
+  BookOpen,
+  LayoutGrid,
+  List
 } from 'lucide-react';
 
 const LibraryDashboardPage = () => {
@@ -30,34 +32,23 @@ const LibraryDashboardPage = () => {
     { title: 'Programming', count: '421 resources', icon: Code2, bgClass: 'bg-orange-500/10', iconClass: 'text-orange-600', borderClass: 'border-orange-500/10' },
   ];
 
-  const searchResults = [
-    {
-      title: 'Algorithms Unlocked',
-      chapter: 'Chapter 4: Recursion and Divide-and-Conquer',
-      author: 'Thomas H. Cormen',
-      rating: '4.8 (2.4k reviews)',
-      match: '95% Match',
-      pages: '87-104',
-      time: '15 min read',
-      snippet: 'Recursion is a programming technique where a function calls itself to solve a problem by breaking it down into smaller, similar subproblems. The key concept is that each recursive call works on a progressively smaller portion of the original problem until reaching a base case that can be solved directly.',
-      bgClass: 'from-purple-500/10 to-purple-500/5',
-      iconClass: 'text-purple-600',
-      badgeClass: 'bg-accent-soft text-purple-700 border-accent/20'
-    },
-    {
-      title: 'Python Deep Dive',
-      chapter: 'Chapter 7: Recursive Functions in Python',
-      author: 'David Beazley',
-      rating: '4.9 (1.8k reviews)',
-      match: '92% Match',
-      pages: '142-165',
-      time: '20 min read',
-      snippet: 'In Python, recursion allows you to write clean, elegant solutions to complex problems. A recursive function must have two essential components: a base case that stops the recursion, and a recursive case that calls the function with modified arguments moving toward the base case.',
-      bgClass: 'from-cyan-500/10 to-cyan-500/5',
-      iconClass: 'text-cyan-600',
-      badgeClass: 'bg-cyan-500/10 text-cyan-700 border-cyan-500/20'
-    }
-  ];
+  const [books, setBooks] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [viewMode, setViewMode] = useState('list');
+  const [visibleCount, setVisibleCount] = useState(20);
+
+  useEffect(() => {
+    fetch('http://localhost:4000/api/books?limit=1000')
+      .then(res => res.json())
+      .then(data => {
+        setBooks(data.books || []);
+        setIsLoading(false);
+      })
+      .catch(err => {
+        console.error('Error fetching books:', err);
+        setIsLoading(false);
+      });
+  }, []);
 
   return (
     <div className="flex min-h-screen bg-bg font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
@@ -186,56 +177,82 @@ const LibraryDashboardPage = () => {
           <div className="max-w-5xl mx-auto">
             <div className="flex items-center justify-between mb-8">
               <h3 className="text-xl font-syne font-bold text-text flex items-center gap-2">
-                <Search className="w-5 h-5 text-cyan-600" />
-                AI Results for: <span className="text-purple-700 italic">"What is recursion?"</span>
+                <Book className="w-5 h-5 text-cyan-600" />
+                Library Collection
               </h3>
-              <span className="text-xs font-bold text-text3 uppercase tracking-widest">3 results found (0.42s)</span>
+              <div className="flex items-center gap-4">
+                <span className="text-xs font-bold text-text3 uppercase tracking-widest hidden sm:block">{books.length} books</span>
+                <div className="flex items-center bg-bg3 rounded-xl p-1">
+                  <button onClick={() => setViewMode('list')} className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-bg text-purple-600 shadow-sm' : 'text-text3 hover:text-text'}`}>
+                    <List className="w-4 h-4" />
+                  </button>
+                  <button onClick={() => setViewMode('grid')} className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-bg text-purple-600 shadow-sm' : 'text-text3 hover:text-text'}`}>
+                    <LayoutGrid className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-6">
-              {searchResults.map((result, idx) => (
-                <div key={idx} className="bg-bg2 rounded-3xl p-8 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group">
-                  <div className="flex flex-col md:flex-row gap-8">
+            <div className={viewMode === 'grid' ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" : "space-y-6"}>
+              {isLoading ? (
+                <div className="text-center py-12 col-span-full">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+                  <p className="text-text2">Loading library collection...</p>
+                </div>
+              ) : books.length === 0 ? (
+                <div className="text-center py-12 col-span-full">
+                  <p className="text-text2">No books found in the library.</p>
+                </div>
+              ) : books.slice(0, visibleCount).map((book) => (
+                <div key={book.id} className={`bg-bg2 rounded-3xl p-8 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group ${viewMode === 'grid' ? 'flex flex-col h-full' : ''}`}>
+                  <div className={`flex ${viewMode === 'grid' ? 'flex-col gap-6 h-full' : 'flex-col md:flex-row gap-8'}`}>
                     {/* Thumbnail */}
                     <div className="shrink-0 flex justify-center">
-                      <div className={`w-32 h-44 rounded-2xl overflow-hidden shadow-xl bg-gradient-to-br ${result.bgClass} flex items-center justify-center border border-border group-hover:scale-105 transition-transform duration-500`}>
-                        <div className="text-center p-4">
-                          <BookOpen className={`w-12 h-12 ${result.iconClass} mb-2 mx-auto`} />
-                          <p className="text-[10px] font-bold text-text2 uppercase leading-tight">{result.title}</p>
-                        </div>
+                      <div className={`${viewMode === 'grid' ? 'w-full h-48' : 'w-32 h-44'} rounded-2xl overflow-hidden shadow-xl bg-gradient-to-br from-purple-500/10 to-cyan-500/5 flex items-center justify-center border border-border group-hover:scale-105 transition-transform duration-500 relative`}>
+                        {book.cover_url ? (
+                          <img src={book.cover_url} alt={book.title} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="text-center p-4">
+                            <BookOpen className="w-12 h-12 text-purple-600 mb-2 mx-auto" />
+                          </div>
+                        )}
                       </div>
                     </div>
 
                     {/* Content */}
-                    <div className="flex-1">
+                    <div className={`flex-1 flex flex-col ${viewMode === 'grid' ? 'justify-between' : ''}`}>
                       <div className="mb-6">
                         <div className="flex flex-wrap items-center gap-3 mb-2">
-                          <h4 className="text-2xl font-syne font-bold text-text">{result.title}</h4>
-                          <span className={`px-2.5 py-1 ${result.badgeClass} rounded-lg text-[10px] font-bold border uppercase tracking-wider`}>
-                            {result.match}
-                          </span>
+                          <h4 className={`font-syne font-bold text-text ${viewMode === 'grid' ? 'text-xl' : 'text-2xl'}`}>{book.title}</h4>
+                          {book.difficulty_level && (
+                            <span className="px-2.5 py-1 bg-accent-soft text-purple-700 border-accent/20 rounded-lg text-[10px] font-bold border uppercase tracking-wider">
+                              {book.difficulty_level}
+                            </span>
+                          )}
                         </div>
-                        <p className="text-cyan-600 font-bold text-sm mb-3 uppercase tracking-tight">{result.chapter}</p>
+                        {book.genres && book.genres.length > 0 && (
+                          <p className="text-cyan-600 font-bold text-sm mb-3 uppercase tracking-tight">
+                            {book.genres.join(' • ')}
+                          </p>
+                        )}
                         <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-text3 uppercase tracking-tighter">
-                          <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {result.author}</span>
-                          <span className="flex items-center gap-1.5"><Star className="w-3.5 h-3.5 text-orange-500 fill-current" /> {result.rating}</span>
+                          <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {book.author || 'Unknown Author'}</span>
                         </div>
                       </div>
 
-                      <div className="bg-bg rounded-2xl p-6 border border-border mb-6 relative">
+                      <div className={`bg-bg rounded-2xl p-6 border border-border mb-6 relative ${viewMode === 'grid' ? 'flex-1' : ''}`}>
                         <Sparkles className="w-4 h-4 text-purple-600 absolute -top-2 -left-2 bg-bg2 rounded-full p-0.5" />
-                        <p className="text-text2 leading-relaxed text-base italic">
-                          {result.snippet}
+                        <p className="text-text2 leading-relaxed text-base italic line-clamp-3">
+                          {book.description || 'No description available for this book.'}
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between gap-4">
+                      <div className={`flex items-center justify-between gap-4 ${viewMode === 'grid' ? 'flex-col items-start gap-4' : ''}`}>
                         <div className="flex items-center gap-6 text-[10px] font-bold text-text3 uppercase tracking-widest">
-                          <span className="flex items-center gap-2"><BookOpen className="w-3.5 h-3.5" /> {result.pages}</span>
-                          <span className="flex items-center gap-2"><Clock className="w-3.5 h-3.5" /> {result.time}</span>
+                          <span className="flex items-center gap-2"><BookOpen className="w-3.5 h-3.5" /> {book.total_pages || '?'} Pages</span>
                         </div>
-                        <button className="px-6 py-3 bg-text text-bg rounded-xl font-bold text-sm hover:bg-purple-700 hover:text-white transition-all flex items-center gap-2 shadow-lg">
-                          Open Chapter
+                        <button className={`px-6 py-3 bg-text text-bg rounded-xl font-bold text-sm hover:bg-purple-700 hover:text-white transition-all flex items-center justify-center gap-2 shadow-lg ${viewMode === 'grid' ? 'w-full mt-2' : ''}`}>
+                          Read Book
                           <ArrowRight className="w-4 h-4" />
                         </button>
                       </div>
@@ -244,6 +261,17 @@ const LibraryDashboardPage = () => {
                 </div>
               ))}
             </div>
+
+            {visibleCount < books.length && (
+              <div className="mt-12 flex justify-center">
+                <button 
+                  onClick={() => setVisibleCount(prev => prev + 20)}
+                  className="px-8 py-3 bg-bg2 border border-border text-text rounded-xl font-bold text-sm hover:border-purple-300 hover:text-purple-600 hover:shadow-lg transition-all flex items-center gap-2"
+                >
+                  Load More Books
+                </button>
+              </div>
+            )}
           </div>
         </section>
 

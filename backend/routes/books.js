@@ -11,7 +11,7 @@ const router = express.Router();
 //   ?genre=science
 //   ?tag=physics
 //   ?limit=20&offset=0
-router.get('/', authenticate, async (req, res, next) => {
+router.get('/', async (req, res, next) => {
   try {
     const { difficulty, genre, tag, limit = 20, offset = 0 } = req.query;
 
