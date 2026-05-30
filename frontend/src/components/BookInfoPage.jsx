@@ -1,0 +1,169 @@
+import React, { useState, useEffect } from 'react';
+import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle } from 'lucide-react';
+
+const BookInfoPage = ({ bookId, onBack }) => {
+  const [book, setBook] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isAdded, setIsAdded] = useState(false);
+
+  useEffect(() => {
+    if (!bookId) {
+      setIsLoading(false);
+      return;
+    }
+    
+    fetch(`http://localhost:4000/api/books/${bookId}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.book) {
+          setBook(data.book);
+        }
+        setIsLoading(false);
+      })
+      .catch(err => {
+        console.error('Error fetching book:', err);
+        setIsLoading(false);
+      });
+  }, [bookId]);
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen bg-bg items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+      </div>
+    );
+  }
+
+  if (!book) {
+    return (
+      <div className="flex min-h-screen bg-bg items-center justify-center text-text2">
+        <p>Book not found.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen bg-bg font-inter antialiased transition-colors duration-300">
+      <main className="flex-1 flex flex-col min-h-screen relative">
+        {/* Decorative Background */}
+        <div className="absolute top-0 left-0 w-full h-[400px] bg-gradient-to-b from-purple-900/20 to-bg pointer-events-none"></div>
+
+        <div className="max-w-6xl mx-auto px-6 lg:px-12 w-full pt-12 pb-24 relative z-10">
+          
+          {/* Back Button */}
+          <button onClick={onBack} className="flex items-center gap-2 text-text3 hover:text-text mb-8 transition-colors">
+            <ArrowLeft className="w-5 h-5" />
+            <span className="font-bold uppercase tracking-wider text-sm">Back to Library</span>
+          </button>
+
+          <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
+            {/* Left Column - Cover & Actions */}
+            <div className="lg:w-1/3 flex flex-col gap-8 shrink-0">
+              <div className="w-full aspect-[2/3] rounded-3xl overflow-hidden shadow-2xl shadow-purple-500/10 border border-border bg-bg2 relative group">
+                {book.cover_url ? (
+                  <img src={book.cover_url} alt={book.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-500/10 to-cyan-500/10">
+                    <BookOpen className="w-24 h-24 text-purple-600/50" />
+                  </div>
+                )}
+                <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-3xl pointer-events-none"></div>
+              </div>
+
+              <div className="flex flex-col gap-4">
+                <button className="w-full py-4 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-2xl font-bold text-white shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40 transition-all transform hover:-translate-y-1 flex items-center justify-center gap-3 text-lg">
+                  <Play className="w-5 h-5 fill-current" />
+                  Start Reading
+                </button>
+                <button 
+                  onClick={() => setIsAdded(!isAdded)}
+                  className={`w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg ${isAdded ? 'bg-green-500/10 border-green-500/20 text-green-600 hover:bg-green-500/20' : 'bg-bg2 border-border text-text hover:border-purple-300 hover:text-purple-600'}`}
+                >
+                  {isAdded ? (
+                    <>
+                      <CheckCircle className="w-5 h-5" />
+                      Added to Library
+                    </>
+                  ) : (
+                    <>
+                      <BookmarkPlus className="w-5 h-5" />
+                      Add to Library
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Right Column - Info */}
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="flex flex-wrap items-center gap-3 mb-4">
+                {book.difficulty_level && (
+                  <span className="px-3 py-1.5 bg-accent-soft text-purple-700 border-accent/20 rounded-xl text-xs font-bold border uppercase tracking-widest">
+                    {book.difficulty_level}
+                  </span>
+                )}
+                {book.genres && book.genres.length > 0 && book.genres.map(genre => (
+                  <span key={genre} className="px-3 py-1.5 bg-cyan-500/10 text-cyan-700 border-cyan-500/20 rounded-xl text-xs font-bold border uppercase tracking-widest">
+                    {genre}
+                  </span>
+                ))}
+              </div>
+
+              <h1 className="text-4xl lg:text-6xl font-syne font-bold text-text mb-4 leading-tight break-words">
+                {book.title}
+              </h1>
+
+              <div className="text-xl text-cyan-600 font-medium mb-8 flex items-center gap-3 break-words">
+                <Users className="w-6 h-6 shrink-0" />
+                {book.author}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-8 mb-10 pb-10 border-b border-border">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-bold text-text3 uppercase tracking-widest">Rating</span>
+                  <span className="text-lg font-bold text-text flex items-center gap-2">
+                    <Star className="w-5 h-5 text-orange-500 fill-current" /> 4.8
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-bold text-text3 uppercase tracking-widest">Pages</span>
+                  <span className="text-lg font-bold text-text flex items-center gap-2">
+                    <BookOpen className="w-5 h-5 text-text2" /> {book.total_pages || '?'}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-bold text-text3 uppercase tracking-widest">Est. Time</span>
+                  <span className="text-lg font-bold text-text flex items-center gap-2">
+                    <Clock className="w-5 h-5 text-text2" /> {Math.max(1, Math.floor((book.total_pages || 100) / 30))}h read
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <h3 className="text-2xl font-syne font-bold text-text">About this Book</h3>
+                <p className="text-text2 text-lg leading-relaxed">
+                  {book.description || 'No detailed description available for this book. Dive in to explore its contents!'}
+                </p>
+              </div>
+
+              {book.tags && book.tags.length > 0 && (
+                <div className="mt-10">
+                  <h4 className="text-sm font-bold text-text3 uppercase tracking-widest mb-4">Tags</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {book.tags.map(tag => (
+                      <span key={tag} className="px-3 py-1.5 bg-bg2 border border-border text-text2 rounded-lg text-xs font-semibold hover:border-purple-300 transition-colors cursor-pointer">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default BookInfoPage;

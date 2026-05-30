@@ -72,7 +72,7 @@ router.get('/recommended', authenticate, async (req, res, next) => {
 
 // ── GET /api/books/:id ────────────────────────────────────────
 // Returns a single book with all its chapters and the user's progress.
-router.get('/:id', authenticate, async (req, res, next) => {
+router.get('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
 
@@ -96,14 +96,18 @@ router.get('/:id', authenticate, async (req, res, next) => {
     if (bookError) return res.status(404).json({ error: 'Book not found.' });
 
     // Fetch the user's reading progress for this book (if any)
-    const { data: progress } = await supabase
-      .from('user_book_progress')
-      .select('current_page, completion_pct, status, last_read_at')
-      .eq('user_id', req.user.id)
-      .eq('book_id', id)
-      .single();
+    let progress = null;
+    if (req.user && req.user.id) {
+      const { data } = await supabase
+        .from('user_book_progress')
+        .select('current_page, completion_pct, status, last_read_at')
+        .eq('user_id', req.user.id)
+        .eq('book_id', id)
+        .single();
+      progress = data;
+    }
 
-    res.json({ book, progress: progress || null });
+    res.json({ book, progress });
   } catch (err) {
     next(err);
   }

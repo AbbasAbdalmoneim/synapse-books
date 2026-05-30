@@ -24,7 +24,7 @@ import {
   List
 } from 'lucide-react';
 
-const LibraryDashboardPage = () => {
+const LibraryDashboardPage = ({ onBookSelect }) => {
   const categories = [
     { title: 'UI/UX Design', count: '234 resources', icon: Palette, bgClass: 'bg-accent-soft', iconClass: 'text-purple-600', borderClass: 'border-accent/10' },
     { title: 'Backend Dev', count: '189 resources', icon: Server, bgClass: 'bg-cyan-500/10', iconClass: 'text-cyan-600', borderClass: 'border-cyan-500/10' },
@@ -240,7 +240,7 @@ const LibraryDashboardPage = () => {
                   <p className="text-text2">No relevant semantic results found.</p>
                 </div>
               ) : searchResults.map((result, idx) => (
-                <div key={idx} className="bg-bg2 rounded-3xl p-8 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group">
+                <div key={idx} onClick={() => onBookSelect && onBookSelect(result.book_id)} className="bg-bg2 rounded-3xl p-8 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer">
                   <div className="flex flex-col md:flex-row gap-8">
                     {/* Thumbnail */}
                     <div className="shrink-0 flex justify-center">
@@ -324,7 +324,7 @@ const LibraryDashboardPage = () => {
                   <p className="text-text2">No books found in the library.</p>
                 </div>
               ) : books.slice(0, visibleCount).map((book) => (
-                <div key={book.id} className={`bg-bg2 rounded-3xl p-8 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group ${viewMode === 'grid' ? 'flex flex-col h-full' : ''}`}>
+                <div key={book.id} onClick={() => onBookSelect && onBookSelect(book.id)} className={`bg-bg2 rounded-3xl p-8 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer ${viewMode === 'grid' ? 'flex flex-col h-full' : ''}`}>
                   <div className={`flex ${viewMode === 'grid' ? 'flex-col gap-6 h-full' : 'flex-col md:flex-row gap-8'}`}>
                     {/* Thumbnail */}
                     <div className="shrink-0 flex justify-center">

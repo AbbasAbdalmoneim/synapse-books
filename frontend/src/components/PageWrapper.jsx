@@ -14,6 +14,7 @@ import ResetPasswordPage from './ResetPasswordPage';
 import SignUpPage from './SignUpPage';
 import UserDashboard from './UserDashboard';
 import AdminPage from './AdminPage';
+import BookInfoPage from './BookInfoPage';
 
 import { 
   Layout, 
@@ -38,6 +39,7 @@ import {
 
   const PageWrapper = () => {
   const [currentPage, setCurrentPage] = useState('Home');
+  const [selectedBookId, setSelectedBookId] = useState(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const savedTheme = localStorage.getItem('theme');
@@ -58,11 +60,12 @@ import {
     { name: 'Home', icon: <Layout className="w-4 h-4" />, component: <HomePage /> },
     { name: 'Roadmaps', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage /> },
     { name: 'Community', icon: <Users className="w-4 h-4" />, component: <CommunityPage /> },
-    { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage /> },
+    { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onBookSelect={(bookId) => { setSelectedBookId(bookId); setCurrentPage('Book Info'); window.scrollTo(0,0); }} /> },
     { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, component: <CoreChapterReadingPage /> },
     { name: 'Editor', icon: <Code className="w-4 h-4" />, component: <CodeEditorPage /> },
     { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard /> },
     { name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage /> },
+    { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, component: <BookInfoPage bookId={selectedBookId} onBack={() => { setCurrentPage('Library'); setSelectedBookId(null); window.scrollTo(0,0); }} /> },
     { name: 'Settings', icon: <Settings className="w-4 h-4" />, component: <AccountSettingsPage isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} /> },
     { name: 'Post Detail', icon: <MessageSquare className="w-4 h-4" />, component: <PostDetailsPage /> },
     { name: 'Create Post', icon: <PlusSquare className="w-4 h-4" />, component: <CreatePostPage /> },
