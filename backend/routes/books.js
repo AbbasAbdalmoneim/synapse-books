@@ -23,7 +23,10 @@ router.get('/', async (req, res, next) => {
 
     // Apply optional filters
     if (difficulty) query = query.eq('difficulty_level', difficulty);
-    if (genre)      query = query.contains('genres', [genre]);
+    if (genre) {
+      const lower = genre.toLowerCase();
+      query = query.or(`genres.cs.{"${genre}"},tags.cs.{"${genre}"},genres.cs.{"${lower}"},tags.cs.{"${lower}"}`);
+    }
     if (tag)        query = query.contains('tags', [tag]);
 
     const { data, error } = await query;
