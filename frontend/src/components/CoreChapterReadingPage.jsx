@@ -27,6 +27,11 @@ import 'react-pdf/dist/Page/TextLayer.css';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
+import { useCreateBlockNote } from "@blocknote/react";
+import { BlockNoteView } from "@blocknote/mantine";
+import "@blocknote/mantine/style.css";
+import "@blocknote/core/fonts/inter.css";
+
 const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [showTutor, setShowTutor] = useState(true);
   const [activeTab, setActiveTab] = useState('AI Tutor');
@@ -40,7 +45,11 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const [isChatLoading, setIsChatLoading] = useState(false);
+  const [notes, setNotes] = useState('[]');
+  const [isSavingNote, setIsSavingNote] = useState(false);
   const messagesEndRef = React.useRef(null);
+
+  const editor = useCreateBlockNote();
 
   const progressPercentage = numPages ? Math.round((pageNumber / numPages) * 100) : 0;
 
@@ -60,10 +69,18 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     setIsChatLoading(true);
 
     try {
+      let currentChapter = book?.chapters?.find(ch => pageNumber >= ch.page_start && pageNumber <= ch.page_end) || null;
+      if (!currentChapter && book?.chapters?.length > 0) {
+        currentChapter = [...book.chapters].reverse().find(ch => pageNumber >= ch.page_start) || book.chapters[0];
+      }
+      const chapterId = currentChapter ? currentChapter.id : null;
+      const bookTitle = book ? book.title : null;
+      const chapterTitle = currentChapter ? currentChapter.title : null;
+
       const res = await fetch('http://localhost:4000/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMsg })
+        body: JSON.stringify({ message: userMsg, bookId, chapterId, bookTitle, chapterTitle })
       });
       const data = await res.json();
       if (data.status === 'success') {
@@ -85,7 +102,11 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
   const fetchBookmarks = async () => {
     try {
-      const res = await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks`);
+      const token = localStorage.getItem('synapse_token');
+      if (!token) return;
+      const res = await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       const data = await res.json();
       if (data.bookmarks) {
         setBookmarks(data.bookmarks.map(b => b.page_number));
@@ -97,14 +118,22 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
   const toggleBookmark = async () => {
     const isBookmarked = bookmarks.includes(pageNumber);
+    const token = localStorage.getItem('synapse_token');
+    if (!token) return;
     try {
       if (isBookmarked) {
-        await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks/${pageNumber}`, { method: 'DELETE' });
+        await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks/${pageNumber}`, { 
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
         setBookmarks(prev => prev.filter(p => p !== pageNumber));
       } else {
         await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}` 
+          },
           body: JSON.stringify({ page_number: pageNumber })
         });
         setBookmarks(prev => [...prev, pageNumber]);
@@ -119,7 +148,10 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       setIsLoading(false);
       return;
     }
-    fetch(`http://localhost:4000/api/books/${bookId}`)
+    const token = localStorage.getItem('synapse_token');
+    fetch(`http://localhost:4000/api/books/${bookId}`, {
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+    })
       .then(res => res.json())
       .then(data => {
         if (data.book) {
@@ -133,6 +165,66 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
         setIsLoading(false);
       });
   }, [bookId]);
+
+  // Fetch note for the current page
+  React.useEffect(() => {
+    if (!bookId || !pageNumber) return;
+    const token = localStorage.getItem('synapse_token');
+    if (!token) return;
+    
+    fetch(`http://localhost:4000/api/notes/${bookId}?page=${pageNumber}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.note && data.note.content) {
+        editor.replaceBlocks(editor.document, data.note.content);
+      } else {
+        editor.replaceBlocks(editor.document, [{ type: "paragraph", content: "" }]);
+      }
+    })
+    .catch(err => console.error('Error fetching note', err));
+  }, [bookId, pageNumber, editor]);
+
+  const handleNotesChange = async () => {
+    const content = editor.document;
+    setIsSavingNote(true);
+    const token = localStorage.getItem('synapse_token');
+    if (!token) {
+        setIsSavingNote(false);
+        return;
+    }
+
+    let currentChapter = book?.chapters?.find(ch => pageNumber >= ch.page_start && pageNumber <= ch.page_end) || null;
+    if (!currentChapter && book?.chapters?.length > 0) {
+      currentChapter = [...book.chapters].reverse().find(ch => pageNumber >= ch.page_start) || book.chapters[0];
+    }
+    const chapterId = currentChapter ? currentChapter.id : null;
+    const chapterTitle = currentChapter ? currentChapter.title : null;
+    const bookTitle = book ? book.title : null;
+
+    try {
+      await fetch(`http://localhost:4000/api/notes`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` 
+        },
+        body: JSON.stringify({ 
+          bookId, 
+          bookTitle,
+          chapterId,
+          chapterTitle,
+          pageNumber,
+          content 
+        })
+      });
+    } catch (err) {
+      console.error('Error saving note', err);
+    } finally {
+      setIsSavingNote(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -411,12 +503,19 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           )}
           
           {activeTab === 'Notes' && (
-            <div className="flex-1 p-6 flex flex-col h-full">
-              <h3 className="font-syne text-lg font-bold text-text mb-4">Your Notes</h3>
-              <textarea 
-                className="flex-1 w-full bg-bg border border-border rounded-2xl p-5 text-text focus:outline-none focus:border-accent/30 focus:ring-4 focus:ring-accent/5 transition-all resize-none"
-                placeholder="Jot down important concepts here..."
-              ></textarea>
+            <div className="flex-1 p-6 flex flex-col h-full bg-bg relative">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-syne text-lg font-bold text-text">Your Notes</h3>
+                {isSavingNote && <span className="text-xs text-text3 flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></div> Saving...</span>}
+              </div>
+              <div className="flex-1 overflow-y-auto bg-bg border border-border rounded-2xl p-2 shadow-inner">
+                <BlockNoteView 
+                  editor={editor} 
+                  onChange={handleNotesChange}
+                  theme="light"
+                  className="min-h-full"
+                />
+              </div>
             </div>
           )}
 

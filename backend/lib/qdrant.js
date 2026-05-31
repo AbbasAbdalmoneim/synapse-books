@@ -24,6 +24,18 @@ async function ensureCollection(name) {
                     distance: 'Cosine',
                 }
             });
+            
+            if (name === COLLECTIONS.BOOK_CHUNKS) {
+                await client.createPayloadIndex(name, {
+                    field_name: "book_id",
+                    field_schema: "keyword"
+                });
+                await client.createPayloadIndex(name, {
+                    field_name: "chapter_id",
+                    field_schema: "keyword"
+                });
+                console.log(`\n🏗️ Created payload indexes for ${name}`);
+            }
         }
     } catch (err) {
         console.warn(`⚠️ Warning checking/creating collection ${name}:`, err.message);

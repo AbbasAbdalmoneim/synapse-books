@@ -5,7 +5,9 @@ const cors = require('cors');
 // استيراد المسارات (تأكد أن الملفات موجودة في مجلد routes)
 const chatRoutes   = require('./routes/chat');
 const searchRoutes = require('./routes/search');
+const progressRoutes = require('./routes/progress');
 const gamificationRoutes = require('./routes/gamification');
+const notesRoutes = require('./routes/notes');
 const adminRoutes = require('./routes/admin');
 const booksRoutes = require('./routes/books');
 
@@ -52,6 +54,7 @@ app.use('/api/search', searchRoutes);
 app.use('/api/gamification', gamificationRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/books', booksRoutes);
+app.use('/api/notes', notesRoutes);
 
 // ── Health Check ──────────────────────────────────────────────
 app.get('/api/health', (req, res) => {

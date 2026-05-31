@@ -6,7 +6,7 @@ const router = express.Router();
 
 router.post('/', async (req, res) => {
     try {
-        const { message } = req.body;
+        const { message, bookId, chapterId, bookTitle, chapterTitle } = req.body;
 
         if (!message) {
             return res.status(400).json({ error: "Message is required" });
@@ -17,9 +17,20 @@ router.post('/', async (req, res) => {
         // 1. البحث في Qdrant لجلب السياق من الكتب
         const queryVector = await embed(message);
         await getQdrantClient();
+        
+        const filterConditions = [];
+        if (bookId) {
+            filterConditions.push({ key: "book_id", match: { value: bookId } });
+        }
+        if (chapterId) {
+            filterConditions.push({ key: "chapter_id", match: { value: chapterId } });
+        }
+        const filter = filterConditions.length > 0 ? { must: filterConditions } : undefined;
+
         const searchResults = await client.search(COLLECTIONS.BOOK_CHUNKS, {
             vector: queryVector,
             limit: 3,
+            filter: filter,
             with_payload: true
         });
 
@@ -37,6 +48,10 @@ router.post('/', async (req, res) => {
         5. Return the output in a valid JSON format with the following keys:
            "answer": (The explanation in the user's language),
            "found_in_books": (boolean)
+
+        CURRENT BOOK CONTEXT:
+        Book Title: ${bookTitle || "Unknown"}
+        Chapter Title: ${chapterTitle || "Unknown"}
 
         CONTEXT FROM BOOKS:
         ${context || "No context available."}
