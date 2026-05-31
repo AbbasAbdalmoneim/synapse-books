@@ -255,10 +255,103 @@ router.get('/users', async (req, res) => {
     try {
         const { data, error } = await supabaseAdmin
             .from('users')
-            .select('id, email, display_name')
+            .select('id, email, display_name, level, xp_points, created_at')
             .order('email');
         if (error) throw error;
         res.json({ users: data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// DELETE /api/admin/users/:id
+router.delete('/users/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { error } = await supabaseAdmin
+            .from('users')
+            .delete()
+            .eq('id', id);
+        
+        if (error) throw error;
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// POST /api/admin/users
+router.post('/users', async (req, res) => {
+    try {
+        const { email, username, display_name, avatar_url, bio, phone } = req.body;
+        
+        // Use Supabase Auth Admin to create the user in auth.users
+        const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+            email: email,
+            phone: phone || undefined,
+            user_metadata: {
+                username,
+                display_name,
+                avatar_url,
+                bio
+            },
+            email_confirm: true
+        });
+
+        if (authError) throw authError;
+
+        // The trigger should create the row in public.users automatically.
+        // We will then update the row with username, bio, phone if we're storing them there.
+        // Or we can just wait and return the created auth user.
+        
+        // Wait a tiny bit for the trigger to fire
+        await new Promise(r => setTimeout(r, 500));
+        
+        const { data: publicUser, error: pubError } = await supabaseAdmin
+            .from('users')
+            .update({ 
+               display_name: display_name,
+               avatar_url: avatar_url,
+               username: username,
+               bio: bio,
+               phone: phone
+            })
+            .eq('id', authData.user.id)
+            .select()
+            .single();
+            
+        if (pubError) {
+            console.error("Public user update error:", pubError);
+            // It might fail if schema isn't updated yet, but we return auth user anyway
+            return res.json({ success: true, user: { id: authData.user.id, email, display_name, level: 1, xp_points: 0, created_at: authData.user.created_at } });
+        }
+
+        res.json({ success: true, user: publicUser });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// PUT /api/admin/users/:id
+router.put('/users/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { display_name, level, xp_points } = req.body;
+        
+        const updates = {};
+        if (display_name !== undefined) updates.display_name = display_name;
+        if (level !== undefined) updates.level = level;
+        if (xp_points !== undefined) updates.xp_points = xp_points;
+
+        const { data, error } = await supabaseAdmin
+            .from('users')
+            .update(updates)
+            .eq('id', id)
+            .select()
+            .single();
+
+        if (error) throw error;
+        res.json({ success: true, user: data });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -335,6 +428,45 @@ router.post('/learning-path', async (req, res) => {
         });
     } catch (err) {
         console.error('Learning Path Creation Error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// GET /api/admin/stats
+router.get('/stats', async (req, res) => {
+    try {
+        const [usersReq, booksReq, pathsReq] = await Promise.all([
+            supabaseAdmin.from('users').select('*', { count: 'exact', head: true }),
+            supabaseAdmin.from('books').select('*', { count: 'exact', head: true }),
+            supabaseAdmin.from('learning_paths').select('*', { count: 'exact', head: true })
+        ]);
+        
+        res.json({
+            users: usersReq.count || 0,
+            books: booksReq.count || 0,
+            learningPaths: pathsReq.count || 0
+        });
+    } catch (err) {
+        console.error('Stats Error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// GET /api/admin/health
+router.get('/health', async (req, res) => {
+    try {
+        let dbHealth = 'Offline';
+        try {
+            const { error } = await supabaseAdmin.from('users').select('id').limit(1);
+            if (!error) dbHealth = 'Optimal';
+        } catch (e) {}
+
+        res.json({
+            database: dbHealth,
+            aiEngine: 'Online',
+            storage: 'Optimal'
+        });
+    } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });

@@ -28,6 +28,9 @@ CREATE TYPE badge_criteria_enum  AS ENUM ('books_completed', 'quiz_score', 'stre
 CREATE TABLE public.users (
     id             UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     email          TEXT NOT NULL UNIQUE,
+    username       TEXT NOT NULL UNIQUE,
+    bio            TEXT,
+    phone          TEXT UNIQUE,
     display_name   TEXT,
     avatar_url     TEXT,
     xp_points      INTEGER NOT NULL DEFAULT 0,

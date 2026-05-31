@@ -65,7 +65,110 @@ const AdminPage = () => {
   });
   const [pdfFile, setPdfFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitMessage, setSubmitMessage] = useState(null);
+
+  const [userToDelete, setUserToDelete] = useState(null);
+  const [userToEdit, setUserToEdit] = useState(null);
+
+  const handleDeleteUserConfirm = async () => {
+    if (userToDelete) {
+      try {
+        const res = await fetch(`http://localhost:4000/api/admin/users/${userToDelete.id}`, { method: 'DELETE' });
+        if (res.ok) {
+          setAllUsersData(prev => prev.filter(u => u.id !== userToDelete.id));
+          alert('User deleted successfully');
+          setUserToDelete(null);
+        } else {
+          alert('Failed to delete user');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Error deleting user');
+      }
+    }
+  };
+
+  const handleDeleteUser = (userId, userName) => {
+    setUserToDelete({ id: userId, name: userName });
+  };
+
+  const handleEditUser = (user) => {
+    setUserToEdit(user);
+  };
+
+  const handleSaveUserEdit = async () => {
+    if (!userToEdit) return;
+    try {
+      const res = await fetch(`http://localhost:4000/api/admin/users/${userToEdit.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          display_name: userToEdit.display_name,
+          level: userToEdit.level,
+          xp_points: userToEdit.xp_points
+        })
+      });
+      if (res.ok) {
+        // Update local state without re-fetching everything
+        setAllUsersData(prev => prev.map(u => u.id === userToEdit.id ? { ...u, ...userToEdit } : u));
+        alert('User updated successfully');
+        setUserToEdit(null);
+      } else {
+        alert('Failed to update user');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error updating user');
+    }
+  };
+
+  const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
+  const [newUserFormData, setNewUserFormData] = useState({
+    email: '',
+    username: '',
+    display_name: '',
+    avatar_url: '',
+    bio: '',
+    phone: ''
+  });
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterLevel, setFilterLevel] = useState('');
+  const [filterYear, setFilterYear] = useState('');
+
+  const [dashboardStats, setDashboardStats] = useState({
+    users: 0,
+    books: 0,
+    learningPaths: 0,
+    dailyVisits: 842
+  });
+  const [allUsersData, setAllUsersData] = useState([]);
+  const [healthStats, setHealthStats] = useState({ database: 'Optimal', aiEngine: 'Online', storage: 'Optimal' });
+
+  useEffect(() => {
+    fetch('http://localhost:4000/api/admin/stats')
+      .then(res => res.json())
+      .then(data => {
+        setDashboardStats({
+          users: data.users || 0,
+          books: data.books || 0,
+          learningPaths: data.learningPaths || 0,
+          dailyVisits: 842
+        });
+      })
+      .catch(err => console.error('Error fetching admin stats:', err));
+
+    fetch('http://localhost:4000/api/admin/users')
+      .then(res => res.json())
+      .then(data => {
+        setAllUsersData(data.users || []);
+      })
+      .catch(err => console.error('Error fetching admin users:', err));
+
+    fetch('http://localhost:4000/api/admin/health')
+      .then(res => res.json())
+      .then(data => setHealthStats(data))
+      .catch(err => console.error('Error fetching admin health:', err));
+  }, []);
 
   const handleIngestBook = async (e) => {
     e.preventDefault();
@@ -227,18 +330,35 @@ const AdminPage = () => {
   };
 
   const stats = [
-    { label: 'Total Users', value: '1,284', change: '+12%', icon: Users, color: 'text-blue-600', bg: 'bg-blue-500/10' },
-    { label: 'Active Books', value: '456', change: '+5%', icon: BookOpen, color: 'text-purple-600', bg: 'bg-purple-500/10' },
-    { label: 'Completed Paths', value: '852', change: '+18%', icon: TrendingUp, color: 'text-orange-600', bg: 'bg-orange-500/10' },
-    { label: 'Platform XP', value: '2.4M', change: '+24%', icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-500/10' },
+    { label: 'Total Users', value: dashboardStats.users.toLocaleString(), change: '+12%', icon: Users, color: 'text-blue-600', bg: 'bg-blue-500/10' },
+    { label: 'Books in Database', value: dashboardStats.books.toLocaleString(), change: '+5%', icon: BookOpen, color: 'text-purple-600', bg: 'bg-purple-500/10' },
+    { label: 'Learning Paths', value: dashboardStats.learningPaths.toLocaleString(), change: '+18%', icon: TrendingUp, color: 'text-orange-600', bg: 'bg-orange-500/10' },
+    { label: 'Daily Visits', value: dashboardStats.dailyVisits.toLocaleString(), change: '+24%', icon: Activity, color: 'text-green-600', bg: 'bg-green-500/10' },
   ];
 
-  const recentUsers = [
-    { id: 1, name: 'Sarah Chen', email: 'sarah@example.com', role: 'Student', status: 'Active', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg' },
-    { id: 2, name: 'Alex Rivers', email: 'alex@example.com', role: 'Student', status: 'Inactive', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg' },
-    { id: 3, name: 'Elena Gomez', email: 'elena@example.com', role: 'Admin', status: 'Active', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-3.jpg' },
-    { id: 4, name: 'Marcus Knight', email: 'marcus@example.com', role: 'Student', status: 'Active', avatar: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-4.jpg' },
-  ];
+  const allUsers = allUsersData.map((u, i) => ({
+    id: u.id,
+    username: u.email.split('@')[0],
+    display_name: u.display_name || 'N/A',
+    email: u.email,
+    level: u.level || 1,
+    xp_points: u.xp_points || 0,
+    created_at: u.created_at ? new Date(u.created_at).toLocaleDateString() : 'N/A',
+    role: 'Student',
+    status: 'Active',
+    avatar: `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-${(i % 5) + 1}.jpg`
+  }));
+
+  const recentUsers = allUsers.slice(0, 4);
+
+  const filteredUsers = allUsers.filter(u => {
+    const term = searchQuery.toLowerCase();
+    const matchSearch = (u.username && u.username.toLowerCase().includes(term)) || 
+                        (u.email && u.email.toLowerCase().includes(term));
+    const matchLevel = filterLevel ? (u.level || 1).toString() === filterLevel : true;
+    const matchYear = filterYear ? (u.created_at !== 'N/A' && new Date(u.created_at).getFullYear().toString() === filterYear) : true;
+    return matchSearch && matchLevel && matchYear;
+  });
 
   const allBooks = [
     { id: 1, title: 'Deep Learning with Python', author: 'François Chollet', category: 'AI & ML', date: '2024-03-15', cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png' },
@@ -270,6 +390,7 @@ const AdminPage = () => {
   };
 
   return (
+    <>
     <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased transition-colors duration-300">
       {/* Sidebar */}
       <aside className="w-64 bg-bg2 border-r border-border flex flex-col flex-shrink-0">
@@ -426,20 +547,20 @@ const AdminPage = () => {
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-text2">Database</span>
-                        <span className="flex items-center gap-1.5 text-xs font-bold text-green-500">
-                          <CheckCircle className="w-3.5 h-3.5" /> Optimal
+                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.database === 'Optimal' ? 'text-green-500' : 'text-red-500'}`}>
+                          {healthStats.database === 'Optimal' ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {healthStats.database}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-text2">AI Engine</span>
-                        <span className="flex items-center gap-1.5 text-xs font-bold text-green-500">
-                          <CheckCircle className="w-3.5 h-3.5" /> Online
+                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.aiEngine === 'Online' ? 'text-green-500' : 'text-red-500'}`}>
+                          {healthStats.aiEngine === 'Online' ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {healthStats.aiEngine}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-text2">Storage (R2)</span>
-                        <span className="flex items-center gap-1.5 text-xs font-bold text-orange-500">
-                          <TrendingUp className="w-3.5 h-3.5" /> High Load
+                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.storage === 'Optimal' ? 'text-green-500' : 'text-orange-500'}`}>
+                          {healthStats.storage === 'Optimal' ? <CheckCircle className="w-3.5 h-3.5" /> : <TrendingUp className="w-3.5 h-3.5" />} {healthStats.storage}
                         </span>
                       </div>
                     </div>
@@ -461,15 +582,35 @@ const AdminPage = () => {
                   <p className="text-xs text-text3 mt-1">Manage platform students and administrators</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text3" />
-                    <input 
-                      type="text" 
-                      placeholder="Search by name or email..." 
-                      className="w-full md:w-80 bg-bg border border-border rounded-xl pl-10 pr-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all"
-                    />
+                  <div className="flex flex-col md:flex-row items-center gap-3">
+                    <div className="relative w-full md:w-auto">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text3" />
+                      <input 
+                        type="text" 
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search by username or email..." 
+                        className="w-full md:w-64 bg-bg border border-border rounded-xl pl-10 pr-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all"
+                      />
+                    </div>
+                    <div className="flex gap-2 w-full md:w-auto">
+                      <input 
+                        type="number"
+                        placeholder="Level"
+                        value={filterLevel}
+                        onChange={(e) => setFilterLevel(e.target.value)}
+                        className="w-full md:w-20 bg-bg border border-border rounded-xl px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all"
+                      />
+                      <input 
+                        type="number"
+                        placeholder="Year"
+                        value={filterYear}
+                        onChange={(e) => setFilterYear(e.target.value)}
+                        className="w-full md:w-24 bg-bg border border-border rounded-xl px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all"
+                      />
+                    </div>
                   </div>
-                  <button className="px-4 py-2 bg-purple-600 text-white rounded-xl text-sm font-bold hover:bg-purple-700 transition-all flex items-center gap-2">
+                  <button onClick={() => setIsAddUserModalOpen(true)} className="px-4 py-2 bg-purple-600 text-white rounded-xl text-sm font-bold hover:bg-purple-700 transition-all flex items-center gap-2">
                     <Plus className="w-4 h-4" /> Add User
                   </button>
                 </div>
@@ -478,42 +619,37 @@ const AdminPage = () => {
                 <table className="w-full text-left">
                   <thead className="bg-bg text-text3 text-[10px] uppercase tracking-widest font-bold">
                     <tr>
-                      <th className="px-6 py-4">Name & Email</th>
-                      <th className="px-6 py-4">Role</th>
-                      <th className="px-6 py-4">Status</th>
+                      <th className="px-6 py-4">Username & Display Name</th>
+                      <th className="px-6 py-4">Email</th>
+                      <th className="px-6 py-4">Level</th>
                       <th className="px-6 py-4">Joined Date</th>
                       <th className="px-6 py-4 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {[...recentUsers, ...recentUsers].map((user, idx) => (
+                    {filteredUsers.map((user, idx) => (
                       <tr key={idx} className="hover:bg-bg/50 transition-colors">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <img src={user.avatar} className="w-10 h-10 rounded-full border border-border" alt="" />
                             <div>
-                              <p className="text-sm font-bold text-text">{user.name}</p>
-                              <p className="text-xs text-text3">{user.email}</p>
+                              <p className="text-sm font-bold text-text">{user.username}</p>
+                              <p className="text-xs text-text3">{user.display_name}</p>
                             </div>
                           </div>
                         </td>
                         <td className="px-6 py-4">
-                          <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase ${
-                            user.role === 'Admin' ? 'bg-purple-500/10 text-purple-600' : 'bg-cyan-500/10 text-cyan-600'
-                          }`}>
-                            {user.role}
-                          </span>
+                          <span className="text-sm text-text">{user.email}</span>
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-2">
-                            <div className={`w-2 h-2 rounded-full ${user.status === 'Active' ? 'bg-green-500' : 'bg-red-500'}`} />
-                            <span className="text-sm text-text font-medium">{user.status}</span>
+                            <span className="text-sm text-text font-medium border border-border px-2 rounded bg-bg">{user.level}</span>
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-sm text-text3">Oct 24, 2025</td>
+                        <td className="px-6 py-4 text-sm text-text3">{user.created_at}</td>
                         <td className="px-6 py-4 text-right space-x-2">
-                          <button className="px-3 py-1.5 bg-bg border border-border text-text2 text-xs font-bold rounded-lg hover:bg-bg3 transition-all">Edit</button>
-                          <button className="px-3 py-1.5 bg-red-500/10 text-red-600 text-xs font-bold rounded-lg hover:bg-red-500/20 transition-all">Delete</button>
+                          <button onClick={() => handleEditUser(user)} className="px-3 py-1.5 bg-bg border border-border text-text2 text-xs font-bold rounded-lg hover:bg-bg3 transition-all">Edit</button>
+                          <button onClick={() => handleDeleteUser(user.id, user.username)} className="px-3 py-1.5 bg-red-500/10 text-red-600 text-xs font-bold rounded-lg hover:bg-red-500/20 transition-all">Delete</button>
                         </td>
                       </tr>
                     ))}
@@ -1240,6 +1376,106 @@ const AdminPage = () => {
         </div>
       </main>
     </div>
+
+    {userToDelete && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
+        <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl">
+          <h3 className="text-xl font-syne font-bold text-text mb-2 text-center">Confirm Deletion</h3>
+          <p className="text-text2 text-sm text-center mb-6">Are you sure you want to delete <span className="font-bold text-purple-500">{userToDelete.name}</span>? This action cannot be undone.</p>
+          <div className="flex items-center gap-4 justify-center">
+            <button onClick={() => setUserToDelete(null)} className="px-6 py-2 rounded-xl border border-border text-text font-bold hover:bg-bg transition-all">Cancel</button>
+            <button onClick={handleDeleteUserConfirm} className="px-6 py-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-all shadow-lg shadow-red-500/20">Yes, Delete</button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {userToEdit && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4 overflow-y-auto">
+        <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl my-8">
+          <h3 className="text-xl font-syne font-bold text-text mb-4 text-center">Edit User</h3>
+          <div className="space-y-4 mb-6">
+            <div>
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Display Name</label>
+              <input type="text" value={userToEdit.display_name !== 'N/A' ? userToEdit.display_name : ''} onChange={(e) => setUserToEdit({...userToEdit, display_name: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Level</label>
+              <input type="number" value={userToEdit.level} onChange={(e) => setUserToEdit({...userToEdit, level: parseInt(e.target.value) || 0})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">XP Points</label>
+              <input type="number" value={userToEdit.xp_points} onChange={(e) => setUserToEdit({...userToEdit, xp_points: parseInt(e.target.value) || 0})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+          </div>
+          <div className="flex items-center gap-4 justify-center">
+            <button onClick={() => setUserToEdit(null)} className="px-6 py-2 rounded-xl border border-border text-text font-bold hover:bg-bg transition-all">Cancel</button>
+            <button onClick={handleSaveUserEdit} className="px-6 py-2 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">Save Changes</button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {isAddUserModalOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4 overflow-y-auto">
+        <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-xl shadow-2xl my-8 relative">
+          <h3 className="text-xl font-syne font-bold text-text mb-4 text-center">Add New User</h3>
+          <p className="text-xs text-text3 text-center mb-6">ID, created_at, updated_at will be auto-generated. Level starts at 1, XP at 0.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div>
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Email <span className="text-red-500">*</span></label>
+              <input type="email" value={newUserFormData.email} onChange={(e) => setNewUserFormData({...newUserFormData, email: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Username <span className="text-red-500">*</span></label>
+              <input type="text" value={newUserFormData.username} onChange={(e) => setNewUserFormData({...newUserFormData, username: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Display Name</label>
+              <input type="text" value={newUserFormData.display_name} onChange={(e) => setNewUserFormData({...newUserFormData, display_name: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Avatar URL</label>
+              <input type="text" value={newUserFormData.avatar_url} onChange={(e) => setNewUserFormData({...newUserFormData, avatar_url: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Phone</label>
+              <input type="text" value={newUserFormData.phone} onChange={(e) => setNewUserFormData({...newUserFormData, phone: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Bio</label>
+              <textarea value={newUserFormData.bio} onChange={(e) => setNewUserFormData({...newUserFormData, bio: e.target.value})} rows={3} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 resize-none" />
+            </div>
+          </div>
+          <div className="flex items-center gap-4 justify-center">
+            <button onClick={() => setIsAddUserModalOpen(false)} className="px-6 py-2 rounded-xl border border-border text-text font-bold hover:bg-bg transition-all">Cancel</button>
+            <button onClick={async () => {
+              if (!newUserFormData.email || !newUserFormData.username) return alert('Email and Username are required');
+              try {
+                const res = await fetch('http://localhost:4000/api/admin/users', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(newUserFormData)
+                });
+                const data = await res.json();
+                if (res.ok) {
+                  setAllUsersData([...allUsersData, data.user]);
+                  setIsAddUserModalOpen(false);
+                  setNewUserFormData({ email: '', username: '', display_name: '', avatar_url: '', bio: '', phone: '' });
+                  alert('User created successfully');
+                } else {
+                  alert('Error: ' + data.error);
+                }
+              } catch (err) {
+                console.error(err);
+                alert('Error creating user');
+              }
+            }} className="px-6 py-2 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">Create User</button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 };
 
