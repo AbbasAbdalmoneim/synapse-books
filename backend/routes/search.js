@@ -42,15 +42,25 @@ router.get('/', async (req, res) => {
         }
 
         // 3. تجهيز مصفوفة النتائج الأولية واستخراج IDs الكتب
-        const matches = results.map((point) => ({
+        let matches = results.map((point) => ({
             rawText: preClean(point.payload.text),
             book_id: point.payload.book_id,
             chapter: point.payload.chapter_title || "General Content",
             page: point.payload.page_start || 0,
-            score: point.score.toFixed(3)
+            score: point.score.toFixed(3),
+            rawScore: point.score
         }));
 
-        const bookIds = [...new Set(matches.map(m => m.book_id))];
+        // Deduplicate by book_id to only return relevant books (highest score first)
+        const uniqueMatchesMap = new Map();
+        matches.forEach(m => {
+            if (!uniqueMatchesMap.has(m.book_id) || uniqueMatchesMap.get(m.book_id).rawScore < m.rawScore) {
+                uniqueMatchesMap.set(m.book_id, m);
+            }
+        });
+        matches = Array.from(uniqueMatchesMap.values()).sort((a, b) => b.rawScore - a.rawScore);
+
+        const bookIds = matches.map(m => m.book_id);
 
         // 4. جلب بيانات الكتب من Supabase (طلب واحد لجميع الكتب)
         const { data: books, error: fetchErr } = await supabase
@@ -76,6 +86,7 @@ router.get('/', async (req, res) => {
                 const parsed = typeof aiResponse === 'string' ? JSON.parse(aiResponse) : aiResponse;
                 
                 return {
+                    book_id: m.book_id,
                     text: parsed.cleanedText || m.rawText,
                     book_title: bookInfo ? bookInfo.title : "Unknown Book",
                     author: bookInfo ? bookInfo.author : "Unknown Author",
@@ -86,6 +97,7 @@ router.get('/', async (req, res) => {
             } catch (err) {
                 console.error("⚠️ AI Refinement failed for a result, using raw text.");
                 return {
+                    book_id: m.book_id,
                     text: m.rawText,
                     book_title: bookInfo ? bookInfo.title : "Unknown Book",
                     author: bookInfo ? bookInfo.author : "Unknown Author",

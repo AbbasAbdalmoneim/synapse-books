@@ -21,15 +21,43 @@ import {
   Clock,
   BookOpen,
   LayoutGrid,
-  List
+  List,
+  ShieldAlert,
+  Database,
+  Calculator
 } from 'lucide-react';
 
-const LibraryDashboardPage = ({ onBookSelect }) => {
+const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
+  const [genreCounts, setGenreCounts] = useState({ 'UI/UX': 0, 'Cyber Security': 0, 'Data': 0, 'Web': 0, 'Math': 0 });
+
+  useEffect(() => {
+    fetch('http://localhost:4000/api/books?limit=1000')
+      .then(res => res.json())
+      .then(data => {
+        const counts = { 'UI/UX': 0, 'Cyber Security': 0, 'Data': 0, 'Web': 0, 'Math': 0 };
+        (data.books || []).forEach(book => {
+          const checkMatch = (val) => {
+            if (!val) return false;
+            const arr = [...(book.genres || []), ...(book.tags || [])].map(v => typeof v === 'string' ? v.toLowerCase() : '');
+            return arr.includes(val.toLowerCase());
+          };
+          if (checkMatch('UI/UX')) counts['UI/UX']++;
+          if (checkMatch('Cyber Security') || checkMatch('Cyber')) counts['Cyber Security']++;
+          if (checkMatch('Data')) counts['Data']++;
+          if (checkMatch('Web')) counts['Web']++;
+          if (checkMatch('Math')) counts['Math']++;
+        });
+        setGenreCounts(counts);
+      })
+      .catch(err => console.error('Error fetching genre counts:', err));
+  }, []);
+
   const categories = [
-    { title: 'UI/UX Design', count: '234 resources', icon: Palette, bgClass: 'bg-accent-soft', iconClass: 'text-purple-600', borderClass: 'border-accent/10' },
-    { title: 'Backend Dev', count: '189 resources', icon: Server, bgClass: 'bg-cyan-500/10', iconClass: 'text-cyan-600', borderClass: 'border-cyan-500/10' },
-    { title: 'AI & ML', count: '312 resources', icon: Brain, bgClass: 'bg-accent-soft', iconClass: 'text-purple-600', borderClass: 'border-accent/10' },
-    { title: 'Programming', count: '421 resources', icon: Code2, bgClass: 'bg-orange-500/10', iconClass: 'text-orange-600', borderClass: 'border-orange-500/10' },
+    { id: 'UI/UX', title: 'UI/UX', count: `${genreCounts['UI/UX']} books`, icon: Palette, bgClass: 'bg-accent-soft', iconClass: 'text-purple-600', borderClass: 'border-accent/10' },
+    { id: 'Cyber Security', title: 'Cyber', count: `${genreCounts['Cyber Security']} books`, icon: ShieldAlert, bgClass: 'bg-cyan-500/10', iconClass: 'text-cyan-600', borderClass: 'border-cyan-500/10' },
+    { id: 'Data', title: 'Data', count: `${genreCounts['Data']} books`, icon: Database, bgClass: 'bg-accent-soft', iconClass: 'text-purple-600', borderClass: 'border-accent/10' },
+    { id: 'Web', title: 'Web', count: `${genreCounts['Web']} books`, icon: LayoutGrid, bgClass: 'bg-orange-500/10', iconClass: 'text-orange-600', borderClass: 'border-orange-500/10' },
+    { id: 'Math', title: 'Math', count: `${genreCounts['Math']} books`, icon: Calculator, bgClass: 'bg-blue-500/10', iconClass: 'text-blue-600', borderClass: 'border-blue-500/10' },
   ];
 
   const [books, setBooks] = useState([]);
@@ -199,10 +227,14 @@ const LibraryDashboardPage = ({ onBookSelect }) => {
               </div>
               <select value={topicFilter} onChange={e => setTopicFilter(e.target.value)} className="px-4 py-2.5 bg-bg2 border border-border rounded-xl text-sm font-bold text-text2 hover:border-purple-300 focus:outline-none focus:ring-2 focus:ring-purple-500/5 transition-all cursor-pointer">
                 <option value="">Topic: All</option>
-                <option value="Programming">Topic: Programming</option>
-                <option value="Web Development">Topic: Web Development</option>
+                <option value="UI/UX">Topic: UI/UX</option>
+                <option value="Cyber Security">Topic: Cyber Security</option>
+                <option value="Data">Topic: Data</option>
+                <option value="ML">Topic: ML</option>
                 <option value="AI">Topic: AI</option>
-                <option value="Data Science">Topic: Data Science</option>
+                <option value="Web">Topic: Web</option>
+                <option value="Mobile">Topic: Mobile</option>
+                <option value="Math">Topic: Math</option>
               </select>
               <select value={levelFilter} onChange={e => setLevelFilter(e.target.value)} className="px-4 py-2.5 bg-bg2 border border-border rounded-xl text-sm font-bold text-text2 hover:border-purple-300 focus:outline-none focus:ring-2 focus:ring-purple-500/5 transition-all cursor-pointer">
                 <option value="">Level: All</option>
@@ -408,9 +440,20 @@ const LibraryDashboardPage = ({ onBookSelect }) => {
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
               {categories.map((cat, idx) => (
-                <div key={idx} className={`bg-bg2 rounded-[2rem] p-8 border ${cat.borderClass} shadow-sm hover:shadow-2xl hover:shadow-purple-500/10 transition-all group cursor-pointer text-center`}>
+                <div 
+                  key={idx} 
+                  onClick={() => { 
+                    if (onTopicSelect) {
+                      onTopicSelect(cat.id);
+                    } else {
+                      setTopicFilter(cat.id); 
+                      window.scrollTo({ top: 0, behavior: 'smooth' }); 
+                    }
+                  }}
+                  className={`bg-bg2 rounded-[2rem] p-8 border ${cat.borderClass} shadow-sm hover:shadow-2xl hover:shadow-purple-500/10 transition-all group cursor-pointer text-center`}
+                >
                   <div className={`w-16 h-16 rounded-3xl ${cat.bgClass} flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-500 shadow-sm`}>
                     <cat.icon className={`w-8 h-8 ${cat.iconClass}`} />
                   </div>
