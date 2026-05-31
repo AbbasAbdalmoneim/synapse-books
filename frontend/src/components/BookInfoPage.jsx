@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle } from 'lucide-react';
 
-const BookInfoPage = ({ bookId, onBack }) => {
+const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
   const [book, setBook] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAdded, setIsAdded] = useState(false);
@@ -71,7 +71,7 @@ const BookInfoPage = ({ bookId, onBack }) => {
               </div>
 
               <div className="flex flex-col gap-4">
-                <button className="w-full py-4 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-2xl font-bold text-white shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40 transition-all transform hover:-translate-y-1 flex items-center justify-center gap-3 text-lg">
+                <button onClick={onStartReading} className="w-full py-4 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-2xl font-bold text-white shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40 transition-all transform hover:-translate-y-1 flex items-center justify-center gap-3 text-lg">
                   <Play className="w-5 h-5 fill-current" />
                   Start Reading
                 </button>

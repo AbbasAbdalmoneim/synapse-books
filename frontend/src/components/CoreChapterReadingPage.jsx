@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
 import { 
-  Zap, 
   ArrowLeft, 
   Bookmark, 
   MoreVertical, 
   Sparkles, 
-  Highlighter, 
   StickyNote, 
-  Lightbulb, 
   Volume2, 
   Play, 
   Pause, 
@@ -18,29 +15,121 @@ import {
   Copy, 
   Mic, 
   Image as ImageIcon, 
-  Send 
+  Send,
+  ZoomIn,
+  ZoomOut,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
+import { Document, Page, pdfjs } from 'react-pdf';
+import 'react-pdf/dist/Page/AnnotationLayer.css';
+import 'react-pdf/dist/Page/TextLayer.css';
 
-const CoreChapterReadingPage = () => {
+pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+
+const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [showTutor, setShowTutor] = useState(true);
   const [activeTab, setActiveTab] = useState('AI Tutor');
+  const [book, setBook] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  const [numPages, setNumPages] = useState(null);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [scale, setScale] = useState(1.2);
+  const [bookmarks, setBookmarks] = useState([]);
+
+  const progressPercentage = numPages ? Math.round((pageNumber / numPages) * 100) : 0;
+
+  function onDocumentLoadSuccess({ numPages }) {
+    setNumPages(numPages);
+  }
+
+  const fetchBookmarks = async () => {
+    try {
+      const res = await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks`);
+      const data = await res.json();
+      if (data.bookmarks) {
+        setBookmarks(data.bookmarks.map(b => b.page_number));
+      }
+    } catch (err) {
+      console.error('Failed to fetch bookmarks', err);
+    }
+  };
+
+  const toggleBookmark = async () => {
+    const isBookmarked = bookmarks.includes(pageNumber);
+    try {
+      if (isBookmarked) {
+        await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks/${pageNumber}`, { method: 'DELETE' });
+        setBookmarks(prev => prev.filter(p => p !== pageNumber));
+      } else {
+        await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ page_number: pageNumber })
+        });
+        setBookmarks(prev => [...prev, pageNumber]);
+      }
+    } catch (err) {
+      console.error('Failed to toggle bookmark', err);
+    }
+  };
+
+  React.useEffect(() => {
+    if (!bookId) {
+      setIsLoading(false);
+      return;
+    }
+    fetch(`http://localhost:4000/api/books/${bookId}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.book) {
+          setBook(data.book);
+        }
+        setIsLoading(false);
+        fetchBookmarks();
+      })
+      .catch(err => {
+        console.error('Error fetching book:', err);
+        setIsLoading(false);
+      });
+  }, [bookId]);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen bg-bg items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500"></div>
+      </div>
+    );
+  }
+
+  if (!book && bookId) {
+    return (
+      <div className="flex h-screen bg-bg items-center justify-center text-text2">
+        <p>Book not found.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
       
-      {/* Left Section: Reading Canvas (65%) */}
-      <div className="w-full lg:w-[65%] flex flex-col bg-bg2 overflow-y-auto border-r border-border transition-colors duration-300">
+      {/* Left Section: Reading Canvas */}
+      <div className={`w-full ${showTutor ? 'lg:w-[65%]' : 'lg:w-full'} flex flex-col bg-bg2 overflow-y-auto border-r border-border transition-all duration-500`}>
         
         {/* Top Navigation Bar */}
         <div className="sticky top-0 z-40 bg-bg2/80 backdrop-blur-md border-b border-border px-6 lg:px-12 py-4 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <button className="flex items-center gap-2 text-text2 hover:text-cyan-500 transition-colors group">
+            <button onClick={onBack} className="flex items-center gap-2 text-text2 hover:text-cyan-500 transition-colors group">
               <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-              <span className="font-medium text-sm">Back to Path</span>
+              <span className="font-medium text-sm">Back</span>
             </button>
             <div className="flex items-center gap-4">
-              <button className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent transition-all border border-border hover:border-accent/30">
-                <Bookmark className="w-5 h-5" />
+              <button 
+                onClick={toggleBookmark}
+                className={`w-10 h-10 rounded-xl bg-bg flex items-center justify-center transition-all border ${bookmarks.includes(pageNumber) ? 'text-accent border-accent/50' : 'text-text2 hover:text-accent border-border hover:border-accent/30'}`}
+              >
+                <Bookmark className="w-5 h-5" fill={bookmarks.includes(pageNumber) ? 'currentColor' : 'none'} />
               </button>
               <button className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-orange-500 transition-all border border-border hover:border-orange-500/30">
                 <MoreVertical className="w-5 h-5" />
@@ -50,17 +139,55 @@ const CoreChapterReadingPage = () => {
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <h1 className="font-syne text-2xl font-bold text-text">CSS Mastery</h1>
-              <p className="text-text2 text-sm mt-1">Modern Web Styling Techniques</p>
+              <h1 className="font-syne text-2xl font-bold text-text">{book ? book.title : 'Book Title'}</h1>
+              <p className="text-text2 text-sm mt-1">{book ? book.author : 'Author'}</p>
             </div>
+            
+            {/* PDF Controls */}
+            <div className="flex items-center gap-2 bg-bg rounded-xl border border-border p-1">
+              <button 
+                onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
+                className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              <span className="text-xs font-bold text-text3 min-w-[3rem] text-center">{Math.round(scale * 100)}%</span>
+              <button 
+                onClick={() => setScale(s => Math.min(3, s + 0.2))}
+                className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              
+              <div className="w-px h-6 bg-border mx-2"></div>
+              
+              <button 
+                onClick={() => setPageNumber(p => Math.max(1, p - 1))}
+                disabled={pageNumber <= 1}
+                className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors disabled:opacity-50"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="text-xs font-bold text-text3 min-w-[4rem] text-center">
+                {pageNumber} / {numPages || '-'}
+              </span>
+              <button 
+                onClick={() => setPageNumber(p => Math.min(numPages || p, p + 1))}
+                disabled={pageNumber >= numPages}
+                className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors disabled:opacity-50"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
             <div className="flex items-center gap-4 min-w-[280px]">
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-text2 uppercase tracking-wider">Progress</span>
-                  <span className="text-sm font-bold text-accent">60%</span>
+                  <span className="text-sm font-bold text-accent">{progressPercentage}%</span>
                 </div>
                 <div className="w-full bg-bg3 rounded-full h-2 overflow-hidden">
-                  <div className="bg-gradient-to-r from-cyan-500 to-accent h-2 rounded-full shadow-sm" style={{ width: '60%' }}></div>
+                  <div className="bg-gradient-to-r from-cyan-500 to-accent h-2 rounded-full shadow-sm transition-all duration-300" style={{ width: `${progressPercentage}%` }}></div>
                 </div>
               </div>
             </div>
@@ -68,84 +195,39 @@ const CoreChapterReadingPage = () => {
         </div>
 
         {/* Reading Content Area */}
-        <div className="flex-1 px-6 lg:px-16 py-12 max-w-4xl mx-auto">
-          {/* Chapter Header */}
-          <div className="mb-12">
-            <div className="flex items-center gap-3 mb-4">
-              <span className="px-4 py-1.5 bg-accent-soft text-accent rounded-full text-xs font-bold border border-accent/20">Chapter 2</span>
-              <span className="text-text3 text-sm">15 min read</span>
-            </div>
-            <h2 className="font-syne text-4xl lg:text-5xl font-bold text-text mb-4">Flexbox Fundamentals</h2>
-            <p className="text-text2 text-lg leading-relaxed">Master the art of flexible layouts and responsive design patterns using CSS Flexbox.</p>
-          </div>
-
-          {/* Reading Text */}
-          <div className="prose prose-lg max-w-none text-text leading-[1.9]">
-            <p className="mb-6 text-lg">
-              Flexbox, or the Flexible Box Layout, is a powerful CSS layout module designed to provide a more efficient way to arrange, align, and distribute space among items in a container. Unlike traditional layout methods that relied heavily on floats and positioning, Flexbox offers a cleaner and more intuitive approach to creating responsive designs.
-            </p>
-            <p className="mb-6 text-lg">
-              The fundamental concept behind Flexbox is the relationship between a flex container and its flex items. When you apply <code className="px-2 py-1 bg-bg3 text-cyan-500 rounded text-base font-mono">display: flex</code> to an element, it becomes a flex container, and its direct children automatically become flex items.
-            </p>
-
-            {/* Highlighted Text with Tooltip */}
-            <div className="relative mb-6 group/highlight">
-              <p className="text-lg">
-                <span className="bg-accent/10 border-b-2 border-accent/30 rounded-sm px-1">
-                  The main axis is determined by the flex-direction property, which can be set to row, row-reverse, column, or column-reverse.
-                </span> 
-                Understanding this axis system is crucial because many Flexbox properties work relative to these axes. The cross axis is always perpendicular to the main axis.
-              </p>
-              
-              {/* Floating Tooltip */}
-              <div className="absolute -top-16 left-0 bg-bg2 backdrop-blur-xl rounded-2xl px-5 py-3 border border-border shadow-xl flex items-center gap-3 z-30 opacity-0 group-hover/highlight:opacity-100 transition-opacity">
-                <button className="flex items-center gap-2 px-3 py-1.5 bg-accent-soft hover:bg-accent-light rounded-xl text-accent text-xs font-bold transition-all border border-accent/10">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Ask AI
-                </button>
-                <button className="flex items-center gap-2 px-3 py-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 rounded-xl text-cyan-500 text-xs font-bold transition-all border border-cyan-500/10">
-                  <Highlighter className="w-3.5 h-3.5" />
-                  Highlight
-                </button>
-                <button className="flex items-center gap-2 px-3 py-1.5 bg-orange-500/10 hover:bg-orange-500/20 rounded-xl text-orange-500 text-xs font-bold transition-all border border-orange-500/10">
-                  <StickyNote className="w-3.5 h-3.5" />
-                  Note
-                </button>
+        <div className="flex-1 overflow-y-auto bg-bg2 flex justify-center py-8">
+          <div className="shadow-2xl border border-border bg-white" style={{ minWidth: 'min-content' }}>
+            {book && (
+              <Document
+                file={`http://localhost:4000/api/books/${book.id}/pdf`}
+                onLoadSuccess={onDocumentLoadSuccess}
+                loading={
+                  <div className="flex items-center justify-center p-24 text-text2">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-500 mr-4"></div>
+                    Loading PDF...
+                  </div>
+                }
+              >
+                <Page 
+                  pageNumber={pageNumber} 
+                  scale={scale} 
+                  renderTextLayer={true}
+                  renderAnnotationLayer={true}
+                  className="bg-white"
+                />
+              </Document>
+            )}
+            {!book && (
+              <div className="flex items-center justify-center p-24 text-text2 h-full">
+                No book loaded.
               </div>
-            </div>
-
-            <h3 className="font-syne text-2xl font-bold text-text mt-12 mb-6">Key Properties of Flex Containers</h3>
-            <p className="mb-6 text-lg">
-              There are several essential properties that control how flex containers behave. The <code className="px-2 py-1 bg-bg3 text-accent rounded text-base font-mono">justify-content</code> property aligns items along the main axis, while <code className="px-2 py-1 bg-bg3 text-cyan-500 rounded text-base font-mono">align-items</code> handles alignment along the cross axis.
-            </p>
-
-            <div className="bg-bg rounded-2xl p-8 border border-border my-8 transition-colors duration-300">
-              <h4 className="font-syne text-lg font-bold text-text mb-4 flex items-center gap-2">
-                <Lightbulb className="w-5 h-5 text-orange-500" />
-                Pro Tip
-              </h4>
-              <p className="text-text2 leading-relaxed italic">
-                When working with Flexbox, always start by identifying your main axis. This mental model will help you choose the right properties and understand how items will flow within your container.
-              </p>
-            </div>
-          </div>
-
-          {/* Navigation Buttons */}
-          <div className="flex items-center justify-between mt-16 pt-8 border-t border-border">
-            <button className="px-6 py-3 bg-bg2 hover:bg-bg rounded-xl text-text2 font-semibold transition-all border border-border flex items-center gap-2 group">
-              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-              Previous Chapter
-            </button>
-            <button className="px-8 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 text-white rounded-xl font-bold hover:shadow-lg transition-all flex items-center gap-2 group">
-              Next Chapter
-              <ArrowLeft className="w-4 h-4 rotate-180 group-hover:translate-x-1 transition-transform" />
-            </button>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Right Section: Interactive Panel (35%) */}
-      <div className={`hidden lg:flex lg:w-[35%] flex-col bg-bg2 border-l border-border shadow-2xl overflow-hidden transition-all duration-500 ${showTutor ? 'translate-x-0' : 'translate-x-full'}`}>
+      {/* Right Section: Interactive Panel */}
+      <div className={`hidden lg:flex flex-col bg-bg2 border-l border-border shadow-2xl overflow-hidden transition-all duration-500 ${showTutor ? 'lg:w-[35%] translate-x-0 opacity-100' : 'lg:w-0 translate-x-full opacity-0 border-none'}`}>
         
         {/* Audio Player */}
         <div className="p-6 border-b border-border bg-accent-soft/30 transition-colors duration-300">
@@ -199,73 +281,102 @@ const CoreChapterReadingPage = () => {
           </div>
         </div>
 
-        {/* Chat Content */}
+        {/* Dynamic Panel Content */}
         <div className="flex-1 flex flex-col overflow-hidden transition-colors duration-300">
-          <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin">
-            <div className="text-center py-8">
-              <div className="w-16 h-16 rounded-3xl mx-auto mb-4 bg-accent-soft flex items-center justify-center shadow-lg border border-accent/10">
-                <Bot className="w-8 h-8 text-accent" />
-              </div>
-              <h3 className="font-syne text-lg font-bold text-text mb-1">AI Tutor Ready</h3>
-              <p className="text-text3 text-sm max-w-[240px] mx-auto leading-relaxed">Ask me anything about this chapter or highlight text for explanations.</p>
-            </div>
-
-            {/* AI Response Example */}
-            <div className="flex gap-3 max-w-[90%]">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-cyan-500 flex items-center justify-center shrink-0 shadow-sm">
-                <Sparkles className="w-4 h-4 text-white" />
-              </div>
-              <div className="space-y-3">
-                <div className="bg-bg border border-border rounded-2xl rounded-tl-none p-5 shadow-sm">
-                  <p className="text-text text-sm leading-relaxed">
-                    Great choice! The <strong>main axis</strong> in Flexbox is the primary direction of your content flow. 
-                    <br/><br/>
-                    When <code className="text-accent font-bold">flex-direction: row</code>, items flow horizontally. For <code className="text-cyan-500 font-bold">column</code>, they flow vertically.
-                  </p>
+          {activeTab === 'AI Tutor' && (
+            <>
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin">
+                <div className="text-center py-8">
+                  <div className="w-16 h-16 rounded-3xl mx-auto mb-4 bg-accent-soft flex items-center justify-center shadow-lg border border-accent/10">
+                    <Bot className="w-8 h-8 text-accent" />
+                  </div>
+                  <h3 className="font-syne text-lg font-bold text-text mb-1">AI Tutor Ready</h3>
+                  <p className="text-text3 text-sm max-w-[240px] mx-auto leading-relaxed">Ask me anything about this chapter or highlight text for explanations.</p>
                 </div>
-                <div className="flex items-center gap-4">
-                  <span className="text-[10px] font-bold text-text3 uppercase tracking-tighter">AI Tutor · 2s ago</span>
-                  <div className="flex gap-2">
-                    <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-accent transition-all"><ThumbsUp className="w-3.5 h-3.5" /></button>
-                    <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-cyan-500 transition-all"><Copy className="w-3.5 h-3.5" /></button>
+
+                {/* AI Response Example */}
+                <div className="flex gap-3 max-w-[90%]">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-cyan-500 flex items-center justify-center shrink-0 shadow-sm">
+                    <Sparkles className="w-4 h-4 text-white" />
+                  </div>
+                  <div className="space-y-3">
+                    <div className="bg-bg border border-border rounded-2xl rounded-tl-none p-5 shadow-sm">
+                      <p className="text-text text-sm leading-relaxed">
+                        Great choice! The <strong>main axis</strong> in Flexbox is the primary direction of your content flow. 
+                        <br/><br/>
+                        When <code className="text-accent font-bold">flex-direction: row</code>, items flow horizontally. For <code className="text-cyan-500 font-bold">column</code>, they flow vertically.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="text-[10px] font-bold text-text3 uppercase tracking-tighter">AI Tutor · 2s ago</span>
+                      <div className="flex gap-2">
+                        <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-accent transition-all"><ThumbsUp className="w-3.5 h-3.5" /></button>
+                        <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-cyan-500 transition-all"><Copy className="w-3.5 h-3.5" /></button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
 
-          {/* Chat Input */}
-          <div className="p-6 border-t border-border bg-bg2 transition-colors duration-300">
-            <div className="flex gap-3 mb-4">
-              <div className="flex-1 relative">
-                <textarea 
-                  placeholder="Ask a question..." 
-                  rows="1" 
-                  className="w-full bg-bg border border-border rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-accent/30 focus:ring-4 focus:ring-accent/5 transition-all resize-none max-h-32 text-text"
-                />
-                <div className="absolute right-4 bottom-4 flex gap-2">
-                  <button className="text-text3 hover:text-cyan-500 transition-colors"><Mic className="w-4 h-4" /></button>
-                  <button className="text-text3 hover:text-accent transition-colors"><ImageIcon className="w-4 h-4" /></button>
+              {/* Chat Input */}
+              <div className="p-6 border-t border-border bg-bg2 transition-colors duration-300">
+                <div className="flex gap-3 mb-4">
+                  <div className="flex-1 relative">
+                    <textarea 
+                      placeholder="Ask a question..." 
+                      rows="1" 
+                      className="w-full bg-bg border border-border rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-accent/30 focus:ring-4 focus:ring-accent/5 transition-all resize-none max-h-32 text-text"
+                    />
+                    <div className="absolute right-4 bottom-4 flex gap-2">
+                      <button className="text-text3 hover:text-cyan-500 transition-colors"><Mic className="w-4 h-4" /></button>
+                      <button className="text-text3 hover:text-accent transition-colors"><ImageIcon className="w-4 h-4" /></button>
+                    </div>
+                  </div>
+                  <button className="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent to-cyan-500 text-white flex items-center justify-center shadow-lg shadow-accent/20 hover:shadow-accent/40 transition-all transform hover:-translate-y-0.5">
+                    <Send className="w-5 h-5" />
+                  </button>
+                </div>
+                <div className="flex items-center justify-center gap-1.5 opacity-50">
+                  <Sparkles className="w-3 h-3 text-accent" />
+                  <span className="text-[10px] font-bold text-text3 uppercase tracking-[0.2em]">Powered by Synapse AI</span>
                 </div>
               </div>
-              <button className="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent to-cyan-500 text-white flex items-center justify-center shadow-lg shadow-accent/20 hover:shadow-accent/40 transition-all transform hover:-translate-y-0.5">
-                <Send className="w-5 h-5" />
-              </button>
+            </>
+          )}
+          
+          {activeTab === 'Notes' && (
+            <div className="flex-1 p-6 flex flex-col h-full">
+              <h3 className="font-syne text-lg font-bold text-text mb-4">Your Notes</h3>
+              <textarea 
+                className="flex-1 w-full bg-bg border border-border rounded-2xl p-5 text-text focus:outline-none focus:border-accent/30 focus:ring-4 focus:ring-accent/5 transition-all resize-none"
+                placeholder="Jot down important concepts here..."
+              ></textarea>
             </div>
-            <div className="flex items-center justify-center gap-1.5 opacity-50">
-              <Sparkles className="w-3 h-3 text-accent" />
-              <span className="text-[10px] font-bold text-text3 uppercase tracking-[0.2em]">Powered by Synapse AI</span>
+          )}
+
+          {activeTab === 'Code' && (
+            <div className="flex-1 p-6 flex flex-col h-full bg-[#1e1e1e] mt-4 rounded-t-3xl border border-gray-800">
+              <div className="flex items-center justify-between mb-4 border-b border-gray-700 pb-2">
+                <span className="text-gray-300 font-mono text-sm">index.js</span>
+                <button className="text-cyan-400 text-xs font-bold hover:text-cyan-300">RUN</button>
+              </div>
+              <textarea 
+                className="flex-1 w-full bg-transparent text-gray-300 font-mono text-sm focus:outline-none resize-none"
+                placeholder="Write your code here..."
+                defaultValue={"function hello() {\n  console.log('Hello Synapse');\n}\n\nhello();"}
+                spellCheck="false"
+              ></textarea>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
-      {/* Mobile Floating Action Button */}
+      {/* Expand Panel Tab */}
       <button 
         onClick={() => setShowTutor(true)}
-        className="lg:hidden fixed bottom-6 right-6 w-14 h-14 rounded-full bg-gradient-to-r from-purple-600 to-cyan-500 shadow-2xl flex items-center justify-center text-white z-50 animate-bounce"
+        className={`fixed top-1/2 right-0 -translate-y-1/2 w-8 h-24 rounded-l-2xl bg-bg2 border border-r-0 border-border shadow-[-5px_0_20px_rgba(0,0,0,0.1)] flex items-center justify-center text-text2 hover:text-cyan-500 hover:w-10 z-50 transition-all duration-500 ease-in-out ${showTutor ? 'translate-x-full opacity-0' : 'translate-x-0 opacity-100'} lg:flex`}
       >
-        <Sparkles className="w-6 h-6" />
+        <ChevronLeft className="w-5 h-5" />
       </button>
     </div>
   );

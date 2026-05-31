@@ -1,8 +1,16 @@
 const express = require('express');
 const { supabase } = require('../lib/supabase');
 const { authenticate } = require('../middleware/authenticate');
+const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
+const pdfParse = require('pdf-parse');
 
 const router = express.Router();
+
+const r2 = new S3Client({
+    region: 'auto',
+    endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY },
+});
 
 // ── GET /api/books ────────────────────────────────────────────
 // Returns all books, with optional filtering.
@@ -113,5 +121,134 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
+
+// ── GET /api/books/:id/pdf ────────────────────────────────────
+// Streams the PDF from R2
+router.get('/:id/pdf', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { data: book } = await supabase.from('books').select('r2_key').eq('id', id).single();
+    if (!book || !book.r2_key) return res.status(404).json({ error: 'PDF not found' });
+
+    const command = new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: book.r2_key });
+    const response = await r2.send(command);
+    
+    res.setHeader('Content-Type', 'application/pdf');
+    response.Body.pipe(res);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── GET /api/books/:id/text ───────────────────────────────────
+// Extracts text from the PDF in R2
+router.get('/:id/text', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { data: book } = await supabase.from('books').select('r2_key').eq('id', id).single();
+    if (!book || !book.r2_key) return res.status(404).json({ error: 'Text not found' });
+
+    const command = new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: book.r2_key });
+    const response = await r2.send(command);
+    
+    const chunksBuffer = [];
+    for await (const chunk of response.Body) chunksBuffer.push(chunk);
+    const buffer = Buffer.concat(chunksBuffer);
+    
+    const pdfData = await pdfParse(buffer);
+    res.json({ text: pdfData.text });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── GET /api/books/:id/bookmarks ───────────────────────────────
+router.get('/:id/bookmarks', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { data: users } = await supabase.from('users').select('id').limit(1);
+    const userId = users?.[0]?.id;
+    if (!userId) return res.json({ bookmarks: [] });
+
+    const { data, error } = await supabase
+      .from('bookmarks')
+      .select('*')
+      .eq('book_id', id)
+      .eq('user_id', userId);
+      
+    if (error) return res.status(500).json({ error: error.message });
+    res.json({ bookmarks: data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── POST /api/books/:id/bookmarks ──────────────────────────────
+router.post('/:id/bookmarks', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { page_number, note } = req.body;
+    
+    const { data: users } = await supabase.from('users').select('id').limit(1);
+    const userId = users?.[0]?.id;
+    if (!userId) return res.status(400).json({ error: 'No mock user found' });
+
+    const { data: existing } = await supabase
+      .from('bookmarks')
+      .select('id')
+      .eq('book_id', id)
+      .eq('user_id', userId)
+      .eq('page_number', page_number)
+      .maybeSingle();
+      
+    if (existing) {
+      if (note !== undefined) {
+         const { data, error } = await supabase.from('bookmarks').update({ note }).eq('id', existing.id).select().single();
+         if (error) return res.status(500).json({ error: error.message });
+         return res.json({ bookmark: data });
+      }
+      return res.json({ bookmark: existing });
+    }
+
+    const { data, error } = await supabase
+      .from('bookmarks')
+      .insert({
+        book_id: id,
+        user_id: userId,
+        page_number,
+        note
+      })
+      .select()
+      .single();
+      
+    if (error) return res.status(500).json({ error: error.message });
+    res.json({ bookmark: data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── DELETE /api/books/:id/bookmarks/:page ──────────────────────
+router.delete('/:id/bookmarks/:page', async (req, res, next) => {
+  try {
+    const { id, page } = req.params;
+    
+    const { data: users } = await supabase.from('users').select('id').limit(1);
+    const userId = users?.[0]?.id;
+    if (!userId) return res.status(400).json({ error: 'No mock user found' });
+
+    const { error } = await supabase
+      .from('bookmarks')
+      .delete()
+      .eq('book_id', id)
+      .eq('user_id', userId)
+      .eq('page_number', page);
+      
+    if (error) return res.status(500).json({ error: error.message });
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+});
 
 module.exports = router;
