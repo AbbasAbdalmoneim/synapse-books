@@ -37,8 +37,47 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [pageNumber, setPageNumber] = useState(1);
   const [scale, setScale] = useState(1.2);
   const [bookmarks, setBookmarks] = useState([]);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatInput, setChatInput] = useState('');
+  const [isChatLoading, setIsChatLoading] = useState(false);
+  const messagesEndRef = React.useRef(null);
 
   const progressPercentage = numPages ? Math.round((pageNumber / numPages) * 100) : 0;
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  React.useEffect(() => {
+    scrollToBottom();
+  }, [chatMessages]);
+
+  const handleSendMessage = async () => {
+    if (!chatInput.trim() || isChatLoading) return;
+    const userMsg = chatInput.trim();
+    setChatInput('');
+    setChatMessages(prev => [...prev, { role: 'user', content: userMsg }]);
+    setIsChatLoading(true);
+
+    try {
+      const res = await fetch('http://localhost:4000/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: userMsg })
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        setChatMessages(prev => [...prev, { role: 'ai', content: data.answer }]);
+      } else {
+        setChatMessages(prev => [...prev, { role: 'ai', content: data.message || 'Sorry, I encountered an error.' }]);
+      }
+    } catch (err) {
+      console.error(err);
+      setChatMessages(prev => [...prev, { role: 'ai', content: 'Failed to connect to the server.' }]);
+    } finally {
+      setIsChatLoading(false);
+    }
+  };
 
   function onDocumentLoadSuccess({ numPages }) {
     setNumPages(numPages);
@@ -286,36 +325,51 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           {activeTab === 'AI Tutor' && (
             <>
               <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin">
-                <div className="text-center py-8">
-                  <div className="w-16 h-16 rounded-3xl mx-auto mb-4 bg-accent-soft flex items-center justify-center shadow-lg border border-accent/10">
-                    <Bot className="w-8 h-8 text-accent" />
-                  </div>
-                  <h3 className="font-syne text-lg font-bold text-text mb-1">AI Tutor Ready</h3>
-                  <p className="text-text3 text-sm max-w-[240px] mx-auto leading-relaxed">Ask me anything about this chapter or highlight text for explanations.</p>
-                </div>
-
-                {/* AI Response Example */}
-                <div className="flex gap-3 max-w-[90%]">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-cyan-500 flex items-center justify-center shrink-0 shadow-sm">
-                    <Sparkles className="w-4 h-4 text-white" />
-                  </div>
-                  <div className="space-y-3">
-                    <div className="bg-bg border border-border rounded-2xl rounded-tl-none p-5 shadow-sm">
-                      <p className="text-text text-sm leading-relaxed">
-                        Great choice! The <strong>main axis</strong> in Flexbox is the primary direction of your content flow. 
-                        <br/><br/>
-                        When <code className="text-accent font-bold">flex-direction: row</code>, items flow horizontally. For <code className="text-cyan-500 font-bold">column</code>, they flow vertically.
-                      </p>
+                {chatMessages.length === 0 ? (
+                  <div className="text-center py-8">
+                    <div className="w-16 h-16 rounded-3xl mx-auto mb-4 bg-accent-soft flex items-center justify-center shadow-lg border border-accent/10">
+                      <Bot className="w-8 h-8 text-accent" />
                     </div>
-                    <div className="flex items-center gap-4">
-                      <span className="text-[10px] font-bold text-text3 uppercase tracking-tighter">AI Tutor · 2s ago</span>
-                      <div className="flex gap-2">
-                        <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-accent transition-all"><ThumbsUp className="w-3.5 h-3.5" /></button>
-                        <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-cyan-500 transition-all"><Copy className="w-3.5 h-3.5" /></button>
+                    <h3 className="font-syne text-lg font-bold text-text mb-1">AI Tutor Ready</h3>
+                    <p className="text-text3 text-sm max-w-[240px] mx-auto leading-relaxed">Ask me anything about this chapter or highlight text for explanations.</p>
+                  </div>
+                ) : (
+                  chatMessages.map((msg, idx) => (
+                    <div key={idx} className={`flex gap-3 max-w-[90%] ${msg.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-sm ${msg.role === 'user' ? 'bg-bg3 text-text' : 'bg-gradient-to-br from-accent to-cyan-500'}`}>
+                        {msg.role === 'user' ? <div className="text-xs font-bold">U</div> : <Sparkles className="w-4 h-4 text-white" />}
+                      </div>
+                      <div className={`space-y-3 ${msg.role === 'user' ? 'text-right' : ''}`}>
+                        <div className={`border border-border rounded-2xl p-5 shadow-sm ${msg.role === 'user' ? 'bg-bg3 text-text rounded-tr-none' : 'bg-bg text-text rounded-tl-none'}`}>
+                          <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                        </div>
+                        {msg.role === 'ai' && (
+                          <div className="flex items-center gap-4">
+                            <span className="text-[10px] font-bold text-text3 uppercase tracking-tighter">AI Tutor</span>
+                            <div className="flex gap-2">
+                              <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-accent transition-all"><ThumbsUp className="w-3.5 h-3.5" /></button>
+                              <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-cyan-500 transition-all"><Copy className="w-3.5 h-3.5" /></button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
+                  ))
+                )}
+                
+                {isChatLoading && (
+                  <div className="flex gap-3 max-w-[90%]">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-cyan-500 flex items-center justify-center shrink-0 shadow-sm">
+                      <Sparkles className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="bg-bg border border-border rounded-2xl rounded-tl-none p-5 shadow-sm flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-text3 animate-bounce"></div>
+                      <div className="w-2 h-2 rounded-full bg-text3 animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                      <div className="w-2 h-2 rounded-full bg-text3 animate-bounce" style={{ animationDelay: '0.4s' }}></div>
+                    </div>
                   </div>
-                </div>
+                )}
+                <div ref={messagesEndRef} />
               </div>
 
               {/* Chat Input */}
@@ -325,6 +379,14 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                     <textarea 
                       placeholder="Ask a question..." 
                       rows="1" 
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          handleSendMessage();
+                        }
+                      }}
                       className="w-full bg-bg border border-border rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-accent/30 focus:ring-4 focus:ring-accent/5 transition-all resize-none max-h-32 text-text"
                     />
                     <div className="absolute right-4 bottom-4 flex gap-2">
@@ -332,7 +394,11 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                       <button className="text-text3 hover:text-accent transition-colors"><ImageIcon className="w-4 h-4" /></button>
                     </div>
                   </div>
-                  <button className="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent to-cyan-500 text-white flex items-center justify-center shadow-lg shadow-accent/20 hover:shadow-accent/40 transition-all transform hover:-translate-y-0.5">
+                  <button 
+                    onClick={handleSendMessage}
+                    disabled={isChatLoading || !chatInput.trim()}
+                    className="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent to-cyan-500 text-white flex items-center justify-center shadow-lg shadow-accent/20 hover:shadow-accent/40 transition-all transform hover:-translate-y-0.5 disabled:opacity-50 disabled:transform-none"
+                  >
                     <Send className="w-5 h-5" />
                   </button>
                 </div>
