@@ -26,7 +26,8 @@ import {
   Bot,
   Save,
   RefreshCw,
-  Key
+  Key,
+  ArrowLeft
 } from 'lucide-react';
 
 const SidebarItem = ({ id, label, icon: Icon, activeTab, setActiveTab }) => (
@@ -121,6 +122,59 @@ const AdminPage = () => {
     }
   };
 
+  const [bookToDelete, setBookToDelete] = useState(null);
+  const [bookToEdit, setBookToEdit] = useState(null);
+
+  const handleDeleteBookConfirm = async () => {
+    if (bookToDelete) {
+      try {
+        const res = await fetch(`http://localhost:4000/api/admin/books/${bookToDelete.id}`, { method: 'DELETE' });
+        if (res.ok) {
+          setAllBooksData(prev => prev.filter(b => b.id !== bookToDelete.id));
+          alert('Book deleted successfully');
+          setBookToDelete(null);
+        } else {
+          alert('Failed to delete book');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Error deleting book');
+      }
+    }
+  };
+
+  const handleSaveBookEdit = async () => {
+    if (!bookToEdit) return;
+    try {
+      const genresArray = typeof bookToEdit.genres === 'string' ? bookToEdit.genres.split(',').map(s => s.trim()).filter(Boolean) : bookToEdit.genres;
+      const tagsArray = typeof bookToEdit.tags === 'string' ? bookToEdit.tags.split(',').map(s => s.trim()).filter(Boolean) : bookToEdit.tags;
+
+      const res = await fetch(`http://localhost:4000/api/admin/books/${bookToEdit.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: bookToEdit.title,
+          author: bookToEdit.author,
+          description: bookToEdit.description,
+          genres: genresArray,
+          tags: tagsArray,
+          isbn: bookToEdit.isbn,
+          cover_url: bookToEdit.cover_url
+        })
+      });
+      if (res.ok) {
+        setAllBooksData(prev => prev.map(b => b.id === bookToEdit.id ? { ...b, ...bookToEdit } : b));
+        alert('Book updated successfully');
+        setBookToEdit(null);
+      } else {
+        alert('Failed to update book');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error updating book');
+    }
+  };
+
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
   const [newUserFormData, setNewUserFormData] = useState({
     email: '',
@@ -142,6 +196,7 @@ const AdminPage = () => {
     dailyVisits: 842
   });
   const [allUsersData, setAllUsersData] = useState([]);
+  const [allBooksData, setAllBooksData] = useState([]);
   const [healthStats, setHealthStats] = useState({ database: 'Optimal', aiEngine: 'Online', storage: 'Optimal' });
 
   useEffect(() => {
@@ -168,7 +223,20 @@ const AdminPage = () => {
       .then(res => res.json())
       .then(data => setHealthStats(data))
       .catch(err => console.error('Error fetching admin health:', err));
+
+    fetch('http://localhost:4000/api/admin/books')
+      .then(res => res.json())
+      .then(data => setAllBooksData(data.books || []))
+      .catch(err => console.error('Error fetching admin books:', err));
   }, []);
+
+  const [submitMessage, setSubmitMessage] = useState(null);
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    setIsAddingBook(false);
+    setIsAddingPath(false);
+  };
 
   const handleIngestBook = async (e) => {
     e.preventDefault();
@@ -360,12 +428,15 @@ const AdminPage = () => {
     return matchSearch && matchLevel && matchYear;
   });
 
-  const allBooks = [
-    { id: 1, title: 'Deep Learning with Python', author: 'François Chollet', category: 'AI & ML', date: '2024-03-15', cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png' },
-    { id: 2, title: 'Clean Code', author: 'Robert C. Martin', category: 'Programming', date: '2024-02-20', cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-41d674ab65b6a3685a9c.png' },
-    { id: 3, title: 'The Pragmatic Programmer', author: 'Andrew Hunt', category: 'Software Engineering', date: '2024-01-10', cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/ce87820b35-04110d3cadab44ad8871.png' },
-    { id: 4, title: 'Refactoring', author: 'Martin Fowler', category: 'Programming', date: '2023-12-05', cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/10b287d2b2-7a5619d1d234279c1777.png' },
-  ];
+  const allBooks = allBooksData.map(b => ({
+    id: b.id,
+    title: b.title,
+    author: b.author,
+    category: Array.isArray(b.genres) && b.genres.length > 0 ? b.genres[0] : 'General',
+    date: b.created_at ? new Date(b.created_at).toLocaleDateString() : 'N/A',
+    cover: b.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png',
+    cover_url: b.cover_url
+  }));
 
   const learningPaths = [
     { id: 1, title: 'Full-Stack Web Development', progress: 65, lessons: 24, cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png' },
@@ -402,12 +473,12 @@ const AdminPage = () => {
         </div>
 
         <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
-          <SidebarItem id="dashboard" label="Dashboard" icon={LayoutDashboard} activeTab={activeTab} setActiveTab={setActiveTab} />
-          <SidebarItem id="users" label="Users" icon={Users} activeTab={activeTab} setActiveTab={setActiveTab} />
-          <SidebarItem id="books" label="Books" icon={BookMarked} activeTab={activeTab} setActiveTab={setActiveTab} />
-          <SidebarItem id="paths" label="Learning Paths" icon={BookOpen} activeTab={activeTab} setActiveTab={setActiveTab} />
-          <SidebarItem id="analytics" label="Analytics" icon={BarChart3} activeTab={activeTab} setActiveTab={setActiveTab} />
-          <SidebarItem id="health" label="System Health" icon={Activity} activeTab={activeTab} setActiveTab={setActiveTab} />
+          <SidebarItem id="dashboard" label="Dashboard" icon={LayoutDashboard} activeTab={activeTab} setActiveTab={handleTabChange} />
+          <SidebarItem id="users" label="Users" icon={Users} activeTab={activeTab} setActiveTab={handleTabChange} />
+          <SidebarItem id="books" label="Books" icon={BookMarked} activeTab={activeTab} setActiveTab={handleTabChange} />
+          <SidebarItem id="paths" label="Learning Paths" icon={BookOpen} activeTab={activeTab} setActiveTab={handleTabChange} />
+          <SidebarItem id="analytics" label="Analytics" icon={BarChart3} activeTab={activeTab} setActiveTab={handleTabChange} />
+          <SidebarItem id="health" label="System Health" icon={Activity} activeTab={activeTab} setActiveTab={handleTabChange} />
           <div className="pt-4 border-t border-border mt-4">
             <SidebarItem id="settings" label="Settings" icon={Settings} activeTab={activeTab} setActiveTab={setActiveTab} />
           </div>
@@ -691,8 +762,8 @@ const AdminPage = () => {
                           <div className="flex items-center justify-between pt-2 border-t border-border">
                             <span className="text-[10px] text-text3 font-bold uppercase">Added {book.date}</span>
                             <div className="flex items-center gap-2">
-                              <button className="p-2 hover:bg-bg rounded-lg transition-all"><Settings className="w-3.5 h-3.5 text-text3" /></button>
-                              <button className="p-2 hover:bg-red-500/10 rounded-lg transition-all"><XCircle className="w-3.5 h-3.5 text-red-500" /></button>
+                              <button onClick={() => setBookToEdit(book)} className="p-2 hover:bg-bg rounded-lg transition-all"><Settings className="w-3.5 h-3.5 text-text3" /></button>
+                              <button onClick={() => setBookToDelete({ id: book.id, title: book.title })} className="p-2 hover:bg-red-500/10 rounded-lg transition-all"><XCircle className="w-3.5 h-3.5 text-red-500" /></button>
                             </div>
                           </div>
                         </div>
@@ -735,9 +806,14 @@ const AdminPage = () => {
                     )}
 
                     <div className="flex items-center justify-between mb-8">
-                      <h3 className="text-2xl font-syne font-bold text-text">Ingest New Book</h3>
-                      <button onClick={() => setIsAddingBook(false)} className="text-text3 hover:text-text font-bold">
-                        Back to Management
+                      <div className="flex items-center gap-3">
+                        <button type="button" onClick={() => setIsAddingBook(false)} className="p-2 hover:bg-bg rounded-xl transition-all text-text2 hover:text-text">
+                          <ArrowLeft className="w-6 h-6" />
+                        </button>
+                        <h3 className="text-2xl font-syne font-bold text-text">Ingest New Book</h3>
+                      </div>
+                      <button type="button" onClick={() => setIsAddingBook(false)} className="text-text3 hover:text-text font-bold text-sm">
+                        Cancel
                       </button>
                     </div>
 
@@ -1471,6 +1547,68 @@ const AdminPage = () => {
                 alert('Error creating user');
               }
             }} className="px-6 py-2 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">Create User</button>
+          </div>
+        </div>
+      </div>
+    )}
+    {isAddUserModalOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4 overflow-y-auto">
+        <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-xl shadow-2xl my-8 relative">
+          {/* Add User Modal form content untouched */}
+        </div>
+      </div>
+    )}
+
+    {bookToDelete && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
+        <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl">
+          <h3 className="text-xl font-syne font-bold text-text mb-2 text-center">Confirm Deletion</h3>
+          <p className="text-text2 text-sm text-center mb-6">Are you sure you want to delete <span className="font-bold text-purple-500">{bookToDelete.title}</span>? This action cannot be undone.</p>
+          <div className="flex items-center gap-4 justify-center">
+            <button onClick={() => setBookToDelete(null)} className="px-6 py-2 rounded-xl border border-border text-text font-bold hover:bg-bg transition-all">Cancel</button>
+            <button onClick={handleDeleteBookConfirm} className="px-6 py-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-all shadow-lg shadow-red-500/20">Yes, Delete</button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {bookToEdit && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4 overflow-y-auto">
+        <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-xl shadow-2xl my-8">
+          <h3 className="text-xl font-syne font-bold text-text mb-4 text-center">Edit Book</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div className="md:col-span-2">
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Title</label>
+              <input type="text" value={bookToEdit.title || ''} onChange={(e) => setBookToEdit({...bookToEdit, title: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Author</label>
+              <input type="text" value={bookToEdit.author || ''} onChange={(e) => setBookToEdit({...bookToEdit, author: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">ISBN</label>
+              <input type="text" value={bookToEdit.isbn || ''} onChange={(e) => setBookToEdit({...bookToEdit, isbn: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Genres (comma separated)</label>
+              <input type="text" value={Array.isArray(bookToEdit.genres) ? bookToEdit.genres.join(', ') : bookToEdit.genres || ''} onChange={(e) => setBookToEdit({...bookToEdit, genres: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Tags (comma separated)</label>
+              <input type="text" value={Array.isArray(bookToEdit.tags) ? bookToEdit.tags.join(', ') : bookToEdit.tags || ''} onChange={(e) => setBookToEdit({...bookToEdit, tags: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Description</label>
+              <textarea rows={3} value={bookToEdit.description || ''} onChange={(e) => setBookToEdit({...bookToEdit, description: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 resize-none" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Cover URL</label>
+              <input type="text" value={bookToEdit.cover_url || ''} onChange={(e) => setBookToEdit({...bookToEdit, cover_url: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+            </div>
+          </div>
+          <div className="flex items-center gap-4 justify-center">
+            <button onClick={() => setBookToEdit(null)} className="px-6 py-2 rounded-xl border border-border text-text font-bold hover:bg-bg transition-all">Cancel</button>
+            <button onClick={handleSaveBookEdit} className="px-6 py-2 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">Save Changes</button>
           </div>
         </div>
       </div>

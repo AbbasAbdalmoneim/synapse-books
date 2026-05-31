@@ -362,10 +362,45 @@ router.get('/books', async (req, res) => {
     try {
         const { data, error } = await supabaseAdmin
             .from('books')
-            .select('id, title, author')
+            .select('*')
             .order('title');
         if (error) throw error;
         res.json({ books: data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// PUT /api/admin/books/:id
+router.put('/books/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const updates = req.body;
+        const { data, error } = await supabaseAdmin
+            .from('books')
+            .update(updates)
+            .eq('id', id)
+            .select()
+            .single();
+
+        if (error) throw error;
+        res.json({ success: true, book: data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// DELETE /api/admin/books/:id
+router.delete('/books/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { error } = await supabaseAdmin
+            .from('books')
+            .delete()
+            .eq('id', id);
+
+        if (error) throw error;
+        res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
