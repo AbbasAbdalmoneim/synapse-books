@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ArrowRight, 
   Code, 
@@ -20,74 +20,17 @@ import {
 } from 'lucide-react';
 
 const RoadmapsExplorer = ({ onSelectRoadmap }) => {
-  const roadmaps = [
-    {
-      id: 'full-stack',
-      title: 'Full-Stack Web Engineering',
-      icon: <Code className="text-white text-2xl" />,
-      gradient: 'from-blue-400 to-cyan-500',
-      level: 'Beginner to Advanced',
-      duration: '120 Hours',
-      description: 'Master frontend and backend development. Build production-ready web applications with modern frameworks and best practices.',
-      levelColor: 'bg-green-500/10 text-green-600',
-      accentColor: 'text-cyan-600'
-    },
-    {
-      id: 'data-science',
-      title: 'Data Science & Machine Learning',
-      icon: <Brain className="text-white text-2xl" />,
-      gradient: 'from-purple-400 to-pink-500',
-      level: 'Intermediate to Expert',
-      duration: '150 Hours',
-      description: 'Learn Python, statistics, ML algorithms, and deep learning. Build intelligent systems and predictive models from scratch.',
-      levelColor: 'bg-orange-500/10 text-orange-600',
-      accentColor: 'text-purple-600'
-    },
-    {
-      id: 'ui-ux',
-      title: 'UI/UX Design Mastery',
-      icon: <Layout className="text-white text-2xl" />,
-      gradient: 'from-pink-400 to-rose-500',
-      level: 'Beginner Friendly',
-      duration: '90 Hours',
-      description: 'Create stunning user experiences. Master Figma, design systems, user research, prototyping, and modern design principles.',
-      levelColor: 'bg-blue-500/10 text-blue-600',
-      accentColor: 'text-pink-500'
-    },
-    {
-      id: 'mobile-dev',
-      title: 'Mobile App Development',
-      icon: <Smartphone className="text-white text-2xl" />,
-      gradient: 'from-green-400 to-emerald-500',
-      level: 'Beginner to Advanced',
-      duration: '110 Hours',
-      description: 'Build native iOS and Android apps with React Native and Flutter. Deploy to app stores and reach millions of users.',
-      levelColor: 'bg-green-500/10 text-green-600',
-      accentColor: 'text-green-600'
-    },
-    {
-      id: 'cloud-devops',
-      title: 'Cloud & DevOps Engineering',
-      icon: <Globe className="text-white text-2xl" />,
-      gradient: 'from-orange-400 to-red-500',
-      level: 'Intermediate Level',
-      duration: '130 Hours',
-      description: 'Master AWS, Docker, Kubernetes, CI/CD pipelines. Automate infrastructure and deploy scalable cloud applications.',
-      levelColor: 'bg-accent-soft text-purple-600',
-      accentColor: 'text-orange-500'
-    },
-    {
-      id: 'cybersecurity',
-      title: 'Cybersecurity Fundamentals',
-      icon: <Target className="text-white text-2xl" />,
-      gradient: 'from-indigo-400 to-purple-500',
-      level: 'Beginner to Intermediate',
-      duration: '100 Hours',
-      description: 'Learn ethical hacking, network security, cryptography, and threat detection. Protect systems from cyber attacks.',
-      levelColor: 'bg-red-500/10 text-red-600',
-      accentColor: 'text-indigo-600'
-    }
-  ];
+  const [learningPaths, setLearningPaths] = useState([]);
+  
+  useEffect(() => {
+    fetch('http://localhost:4000/api/admin/learning-paths')
+      .then(res => res.json())
+      .then(data => {
+        setLearningPaths(data.learningPaths || []);
+      })
+      .catch(err => console.error('Error fetching learning paths:', err));
+  }, []);
+
 
   return (
     <div className="antialiased selection:bg-accent/30 selection:text-accent bg-bg font-inter transition-colors duration-300">
@@ -100,7 +43,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
           </div>
           <div className="hidden md:flex items-center gap-8 bg-bg2/60 px-8 py-3 rounded-[20px] border border-border backdrop-blur-md shadow-sm">
             <a href="#" className="text-sm font-medium text-text2 hover:text-blue-600 transition-colors">Home</a>
-            <a href="#" className="text-sm font-medium text-purple-600 transition-colors">Roadmaps</a>
+            <a href="#" className="text-sm font-medium text-purple-600 transition-colors">Learning Paths</a>
             <a href="#" className="text-sm font-medium text-text2 hover:text-orange-500 transition-colors">Library</a>
             <a href="#" className="text-sm font-medium text-text2 hover:text-text transition-colors">Community</a>
           </div>
@@ -133,32 +76,6 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
         </div>
       </section>
 
-      {/* Custom Path CTA Banner */}
-      <section className="py-12 relative bg-bg">
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-12">
-          <div className="relative overflow-hidden bg-bg2 rounded-3xl p-10 lg:p-12 shadow-xl border border-border">
-            <div className="grid lg:grid-cols-2 gap-8 items-center">
-              <div>
-                <h2 className="font-display font-bold text-3xl lg:text-4xl text-text mb-4">
-                  Want a personalized journey?
-                </h2>
-                <p className="text-lg text-text2 leading-relaxed">
-                  Tell us your goals, level, and interests, and Synapse AI will generate a unique roadmap just for you in seconds.
-                </p>
-              </div>
-              <div className="flex justify-end">
-                <button className="group relative text-white px-10 py-5 rounded-2xl font-bold text-lg hover:shadow-2xl transition-all overflow-hidden bg-[#E56A39]">
-                  <span className="relative z-10 flex items-center gap-3">
-                    <Sparkles className="w-5 h-5" />
-                    Generate My Custom Path
-                    <ArrowRight className="group-hover:translate-x-1 transition-transform" />
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* Explore Popular Roadmaps Section */}
       <section className="py-20 relative bg-bg">
@@ -166,7 +83,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
           {/* Section Header */}
           <div className="mb-12">
             <h2 className="font-display font-bold text-4xl lg:text-5xl text-text mb-4">
-              Explore Popular Roadmaps
+              Explore Popular Learning Paths
             </h2>
             <p className="text-lg text-text2 max-w-2xl">
               Choose from expertly designed learning paths crafted by industry professionals
@@ -187,29 +104,31 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
 
           {/* Roadmap Cards Grid */}
           <div className="grid lg:grid-cols-3 gap-8">
-            {roadmaps.map((roadmap) => (
-              <div key={roadmap.id} className="group bg-bg2 rounded-3xl p-8 border border-border shadow-sm hover:-translate-y-2 hover:shadow-xl transition-all duration-300">
-                <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${roadmap.gradient} flex items-center justify-center mb-6 shadow-lg`}>
-                  {roadmap.icon}
-                </div>
+            {learningPaths.map((path) => (
+              <div key={path.id} className="group bg-bg2 rounded-3xl p-8 border border-border shadow-sm hover:-translate-y-2 hover:shadow-xl transition-all duration-300">
+                {path.cover_url ? (
+                  <div className="w-16 h-16 rounded-2xl overflow-hidden mb-6 shadow-lg border border-border">
+                    <img src={path.cover_url} alt={path.title} className="w-full h-full object-cover" />
+                  </div>
+                ) : (
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center mb-6 shadow-lg">
+                    <BookOpen className="text-white text-2xl" />
+                  </div>
+                )}
                 <h3 className="font-display font-bold text-2xl text-text mb-3">
-                  {roadmap.title}
+                  {path.title}
                 </h3>
                 <div className="flex items-center gap-3 mb-4">
-                  <span className={`px-3 py-1 rounded-full ${roadmap.levelColor} text-xs font-semibold`}>
-                    {roadmap.level}
-                  </span>
-                  <span className="flex items-center gap-1 text-text2 text-sm">
-                    <Clock className="w-4 h-4" />
-                    {roadmap.duration}
+                  <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-600 text-xs font-semibold uppercase tracking-wider">
+                    {path.difficulty_level || 'Beginner'}
                   </span>
                 </div>
                 <p className="text-text2 leading-relaxed mb-6">
-                  {roadmap.description}
+                  {path.description || 'A comprehensive learning path designed for success.'}
                 </p>
                 <button 
-                  onClick={() => onSelectRoadmap(roadmap.id)}
-                  className={`${roadmap.accentColor} font-semibold text-sm hover:gap-3 flex items-center gap-2 transition-all group`}
+                  onClick={() => onSelectRoadmap(path.id)}
+                  className="text-purple-600 font-semibold text-sm hover:gap-3 flex items-center gap-2 transition-all group"
                 >
                   Preview Path
                   <ArrowRight className="group-hover:translate-x-1 transition-transform" />
@@ -244,7 +163,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
             <div className="lg:col-span-2">
               <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Product</h5>
               <ul className="flex flex-col gap-4">
-                {['Features', 'Pricing', 'Roadmaps', 'Mobile App'].map(item => (
+                {['Features', 'Pricing', 'Learning Paths', 'Mobile App'].map(item => (
                   <li key={item}><a href="#" className="text-text2 hover:text-blue-600 text-sm transition-colors">{item}</a></li>
                 ))}
               </ul>

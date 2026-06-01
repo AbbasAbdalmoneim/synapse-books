@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import RoadmapsExplorer from './RoadmapsExplorer';
-import RoadmapDetails from './RoadmapDetails';
+import LearningPathPage from './LearningPathPage';
 
-const RoadmapsPage = () => {
+const RoadmapsPage = ({ onBookSelect }) => {
   const [currentView, setCurrentView] = useState('explorer'); // 'explorer' or 'details'
   const [selectedRoadmapId, setSelectedRoadmapId] = useState(null);
 
@@ -20,11 +20,11 @@ const RoadmapsPage = () => {
 
   return (
     <div className="min-h-screen bg-bg2">
-      <div className="fixed top-0 left-0 bg-red-500 text-white z-[9999] p-2">Roadmaps Page Active</div>
+
       {currentView === 'explorer' ? (
         <RoadmapsExplorer onSelectRoadmap={handleSelectRoadmap} />
       ) : (
-        <RoadmapDetails roadmapId={selectedRoadmapId} onBack={handleBackToExplorer} />
+        <LearningPathPage pathId={selectedRoadmapId} onBack={handleBackToExplorer} onBookSelect={onBookSelect} />
       )}
     </div>
   );

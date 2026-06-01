@@ -62,7 +62,7 @@ import {
 
   const pages = [
     { name: 'Home', icon: <Layout className="w-4 h-4" />, component: <HomePage /> },
-    { name: 'Roadmaps', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage /> },
+    { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage onBookSelect={(bookId) => { setSelectedBookId(bookId); setCurrentPage('Book Info'); window.scrollTo(0,0); }} /> },
     { name: 'Community', icon: <Users className="w-4 h-4" />, component: <CommunityPage /> },
     { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onBookSelect={(bookId) => { setSelectedBookId(bookId); setCurrentPage('Book Info'); window.scrollTo(0,0); }} onTopicSelect={(topicId) => { setSelectedTopic(topicId); setCurrentPage('Topic'); window.scrollTo(0,0); }} /> },
     { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => { setCurrentPage('Library'); setSelectedBookId(null); window.scrollTo(0,0); }} /> },
