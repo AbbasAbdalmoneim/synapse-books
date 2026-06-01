@@ -16,6 +16,7 @@ import UserDashboard from './UserDashboard';
 import AdminPage from './AdminPage';
 import BookInfoPage from './BookInfoPage';
 import TopicPage from './TopicPage';
+import LearningPathPage from './LearningPathPage';
 
 import { 
   Layout, 
@@ -42,6 +43,7 @@ import {
   const [currentPage, setCurrentPage] = useState('Home');
   const [selectedBookId, setSelectedBookId] = useState(null);
   const [selectedTopic, setSelectedTopic] = useState(null);
+  const [selectedLearningPathId, setSelectedLearningPathId] = useState(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const savedTheme = localStorage.getItem('theme');
@@ -66,7 +68,7 @@ import {
     { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => { setCurrentPage('Library'); setSelectedBookId(null); window.scrollTo(0,0); }} /> },
     { name: 'Editor', icon: <Code className="w-4 h-4" />, component: <CodeEditorPage /> },
     { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard /> },
-    { name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage /> },
+    { name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onPathSelect={(pathId) => { setSelectedLearningPathId(pathId); setCurrentPage('Learning Path'); window.scrollTo(0,0); }} /> },
     { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, component: <BookInfoPage bookId={selectedBookId} onBack={() => { setCurrentPage('Library'); setSelectedBookId(null); window.scrollTo(0,0); }} onStartReading={() => { setCurrentPage('Reading'); window.scrollTo(0,0); }} /> },
     { name: 'Settings', icon: <Settings className="w-4 h-4" />, component: <AccountSettingsPage isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} /> },
     { name: 'Post Detail', icon: <MessageSquare className="w-4 h-4" />, component: <PostDetailsPage /> },
@@ -76,6 +78,7 @@ import {
     { name: 'Reset Pass', icon: <Key className="w-4 h-4" />, component: <ResetPasswordPage /> },
     { name: 'Contact', icon: <Mail className="w-4 h-4" />, component: <ContactPage /> },
     { name: 'Topic', icon: <Library className="w-4 h-4" />, component: <TopicPage topicId={selectedTopic} onBookSelect={(bookId) => { setSelectedBookId(bookId); setCurrentPage('Book Info'); window.scrollTo(0,0); }} onBack={() => { setCurrentPage('Library'); setSelectedTopic(null); window.scrollTo(0,0); }} /> },
+    { name: 'Learning Path', icon: <Map className="w-4 h-4" />, component: <LearningPathPage pathId={selectedLearningPathId} onBack={() => { setCurrentPage('Admin'); setSelectedLearningPathId(null); window.scrollTo(0,0); }} onBookSelect={(bookId) => { setSelectedBookId(bookId); setCurrentPage('Book Info'); window.scrollTo(0,0); }} /> },
   ];
 
   const CurrentComponent = pages.find(p => p.name === currentPage)?.component || <HomePage />;

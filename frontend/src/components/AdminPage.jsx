@@ -44,7 +44,7 @@ const SidebarItem = ({ id, label, icon: Icon, activeTab, setActiveTab }) => (
   </button>
 );
 
-const AdminPage = () => {
+const AdminPage = ({ onPathSelect }) => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isAddingBook, setIsAddingBook] = useState(false);
   const [formData, setFormData] = useState({
@@ -197,6 +197,7 @@ const AdminPage = () => {
   });
   const [allUsersData, setAllUsersData] = useState([]);
   const [allBooksData, setAllBooksData] = useState([]);
+  const [allLearningPathsData, setAllLearningPathsData] = useState([]);
   const [healthStats, setHealthStats] = useState({ database: 'Optimal', aiEngine: 'Online', storage: 'Optimal' });
 
   useEffect(() => {
@@ -228,6 +229,11 @@ const AdminPage = () => {
       .then(res => res.json())
       .then(data => setAllBooksData(data.books || []))
       .catch(err => console.error('Error fetching admin books:', err));
+
+    fetch('http://localhost:4000/api/admin/learning-paths')
+      .then(res => res.json())
+      .then(data => setAllLearningPathsData(data.learningPaths || []))
+      .catch(err => console.error('Error fetching learning paths:', err));
   }, []);
 
   const [submitMessage, setSubmitMessage] = useState(null);
@@ -438,11 +444,13 @@ const AdminPage = () => {
     cover_url: b.cover_url
   }));
 
-  const learningPaths = [
-    { id: 1, title: 'Full-Stack Web Development', progress: 65, lessons: 24, cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png' },
-    { id: 2, title: 'Machine Learning Masterclass', progress: 42, lessons: 18, cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-41d674ab65b6a3685a9c.png' },
-    { id: 3, title: 'UI/UX Design Fundamentals', progress: 88, lessons: 12, cover: 'https://storage.googleapis.com/uxpilot-auth.appspot.com/ce87820b35-04110d3cadab44ad8871.png' },
-  ];
+  const learningPaths = allLearningPathsData.map(p => ({
+    id: p.id,
+    title: p.title,
+    progress: p.progress || 0,
+    lessons: p.sections || 0,
+    cover: p.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'
+  }));
 
   const healthData = {
     services: [
@@ -940,12 +948,20 @@ const AdminPage = () => {
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                     {learningPaths.map((path) => (
-                      <div key={path.id} className="bg-bg2 p-8 rounded-[32px] border border-border shadow-sm hover:shadow-xl transition-all group relative overflow-hidden">
+                      <div 
+                        key={path.id} 
+                        className="bg-bg2 p-8 rounded-[32px] border border-border shadow-sm hover:shadow-xl transition-all group relative overflow-hidden cursor-pointer"
+                        onClick={() => onPathSelect && onPathSelect(path.id)}
+                      >
                         <div className="absolute top-0 right-0 w-32 h-32 bg-purple-600/5 rounded-full -mr-16 -mt-16 blur-2xl group-hover:bg-purple-600/10 transition-colors" />
                         <div className="relative z-10 space-y-6">
-                          <div className="w-14 h-14 bg-accent-soft rounded-2xl flex items-center justify-center text-purple-600 shadow-inner">
-                            <BookOpen className="w-7 h-7" />
-                          </div>
+                          {path.cover ? (
+                            <img src={path.cover} alt={path.title} className="w-14 h-14 rounded-2xl object-cover shadow-inner" />
+                          ) : (
+                            <div className="w-14 h-14 bg-accent-soft rounded-2xl flex items-center justify-center text-purple-600 shadow-inner">
+                              <BookOpen className="w-7 h-7" />
+                            </div>
+                          )}
                           <h4 className="text-xl font-bold text-text leading-tight">{path.title}</h4>
                           <div className="space-y-3">
                             <div className="flex items-center justify-between text-xs font-bold text-text3 uppercase">
@@ -958,7 +974,7 @@ const AdminPage = () => {
                           </div>
                           <div className="flex items-center justify-between pt-4 border-t border-border/50">
                             <span className="text-xs font-bold text-text2">{path.lessons} Books Included</span>
-                            <button className="text-sm font-bold text-purple-600 hover:underline">Edit Details</button>
+                            <button onClick={() => onPathSelect && onPathSelect(path.id)} className="text-sm font-bold text-purple-600 hover:underline">Edit Details</button>
                           </div>
                         </div>
                       </div>

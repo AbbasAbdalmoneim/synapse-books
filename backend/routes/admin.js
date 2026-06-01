@@ -467,6 +467,55 @@ router.post('/learning-path', async (req, res) => {
     }
 });
 
+// GET /api/admin/learning-paths
+router.get('/learning-paths', async (req, res) => {
+    try {
+        const { data, error } = await supabaseAdmin
+            .from('learning_paths')
+            .select('*')
+            .order('created_at', { ascending: false });
+        if (error) throw error;
+        res.json({ learningPaths: data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// GET /api/admin/learning-path/:id
+router.get('/learning-path/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { data: path, error: pathError } = await supabaseAdmin
+            .from('learning_paths')
+            .select('*')
+            .eq('id', id)
+            .single();
+            
+        if (pathError) throw pathError;
+
+        // Fetch associated books
+        const { data: pathBooks, error: booksError } = await supabaseAdmin
+            .from('learning_path_books')
+            .select(`
+                position,
+                books (
+                    id, title, author, cover_url, description
+                )
+            `)
+            .eq('path_id', id)
+            .order('position', { ascending: true });
+
+        if (booksError) throw booksError;
+
+        res.json({ 
+            path: path,
+            books: pathBooks 
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // GET /api/admin/stats
 router.get('/stats', async (req, res) => {
     try {
