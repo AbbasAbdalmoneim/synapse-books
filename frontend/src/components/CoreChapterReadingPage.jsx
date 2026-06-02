@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { apiFetch } from '../lib/api';
 import { 
   ArrowLeft, 
   Bookmark, 
@@ -77,7 +78,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       const bookTitle = book ? book.title : null;
       const chapterTitle = currentChapter ? currentChapter.title : null;
 
-      const res = await fetch('http://localhost:4000/api/chat', {
+      const res = await apiFetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: userMsg, bookId, chapterId, bookTitle, chapterTitle })
@@ -104,7 +105,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     try {
       const token = localStorage.getItem('synapse_token');
       if (!token) return;
-      const res = await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks`, {
+      const res = await apiFetch(`/api/books/${bookId}/bookmarks`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -122,13 +123,13 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     if (!token) return;
     try {
       if (isBookmarked) {
-        await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks/${pageNumber}`, { 
+        await apiFetch(`/api/books/${bookId}/bookmarks/${pageNumber}`, { 
           method: 'DELETE',
           headers: { 'Authorization': `Bearer ${token}` }
         });
         setBookmarks(prev => prev.filter(p => p !== pageNumber));
       } else {
-        await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks`, {
+        await apiFetch(`/api/books/${bookId}/bookmarks`, {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
@@ -149,7 +150,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       return;
     }
     const token = localStorage.getItem('synapse_token');
-    fetch(`http://localhost:4000/api/books/${bookId}`, {
+    apiFetch(`/api/books/${bookId}`, {
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
     })
       .then(res => res.json())
@@ -172,7 +173,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     const token = localStorage.getItem('synapse_token');
     if (!token) return;
     
-    fetch(`http://localhost:4000/api/notes/${bookId}?page=${pageNumber}`, {
+    apiFetch(`/api/notes/${bookId}?page=${pageNumber}`, {
       headers: { 'Authorization': `Bearer ${token}` }
     })
     .then(res => res.json())
@@ -204,7 +205,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     const bookTitle = book ? book.title : null;
 
     try {
-      await fetch(`http://localhost:4000/api/notes`, {
+      await apiFetch(`/api/notes`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

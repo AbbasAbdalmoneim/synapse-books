@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { apiFetch } from '../lib/api';
 import { 
   ArrowRight, 
   Code, 
@@ -23,7 +24,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
   const [learningPaths, setLearningPaths] = useState([]);
   
   useEffect(() => {
-    fetch('http://localhost:4000/api/admin/learning-paths')
+    apiFetch('/api/admin/learning-paths')
       .then(res => res.json())
       .then(data => {
         setLearningPaths(data.learningPaths || []);

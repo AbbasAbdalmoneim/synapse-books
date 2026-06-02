@@ -1,9 +1,18 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 
-const SignUpPage = () => {
+const SignUpPage = ({ onNavigate }) => {
+  const { signup } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const [strength, setStrength] = useState({ text: 'Enter password', class: 'bg-bg3', textClass: 'text-text3', width: '0%' });
 
   useEffect(() => {
@@ -26,6 +35,45 @@ const SignUpPage = () => {
       setStrength({ text: 'Strong', class: 'bg-neon-cyan', textClass: 'text-neon-cyan', width: '100%' });
     }
   }, [password]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    // Client-side validation
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+
+    if (!agreedToTerms) {
+      setError('You must agree to the Terms of Service and Privacy Policy.');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      await signup(fullName, email, password);
+      setSuccess('Account created! Check your email to confirm, then log in.');
+      // Clear form
+      setFullName('');
+      setEmail('');
+      setPassword('');
+      setConfirmPassword('');
+      setAgreedToTerms(false);
+    } catch (err) {
+      setError(err.message || 'Failed to create account. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <section id="signup-section" className="relative min-h-screen flex items-center justify-center py-12 px-4 bg-bg overflow-hidden font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
@@ -108,11 +156,36 @@ const SignUpPage = () => {
               <h2 className="font-display text-3xl lg:text-4xl font-bold text-text mb-2">Create Account</h2>
               <p className="text-text2">Start your learning journey today</p>
             </div>
-            <form id="signup-form" className="space-y-5" onSubmit={(e) => e.preventDefault()}>
+
+            {/* Error Message */}
+            {error && (
+              <div className="mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-medium flex items-center gap-3">
+                <i className="fa-solid fa-circle-exclamation text-lg"></i>
+                {error}
+              </div>
+            )}
+
+            {/* Success Message */}
+            {success && (
+              <div className="mb-6 p-4 rounded-2xl bg-green-500/10 border border-green-500/30 text-green-400 text-sm font-medium flex items-center gap-3">
+                <i className="fa-solid fa-circle-check text-lg"></i>
+                <div>
+                  <p>{success}</p>
+                  <button
+                    onClick={() => onNavigate?.('Login')}
+                    className="mt-2 font-bold text-neon-cyan hover:text-neon-purple transition-colors underline"
+                  >
+                    Go to Login →
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <form id="signup-form" className="space-y-5" onSubmit={handleSubmit}>
               <div id="fullname-field">
                 <label htmlFor="fullname" className="block text-sm font-semibold text-text mb-2">Full Name</label>
                 <div className="relative">
-                  <input type="text" id="fullname" name="fullname" placeholder="John Doe" required className="w-full px-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all" />
+                  <input type="text" id="fullname" name="fullname" placeholder="John Doe" required value={fullName} onChange={(e) => setFullName(e.target.value)} disabled={isLoading} className="w-full px-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50" />
                 </div>
               </div>
               <div id="email-field">
@@ -121,7 +194,7 @@ const SignUpPage = () => {
                   <div className="absolute left-4 top-1/2 -translate-y-1/2 text-text3">
                     <i className="fa-solid fa-envelope"></i>
                   </div>
-                  <input type="email" id="email" name="email" placeholder="user@email.com" required className="w-full pl-11 pr-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all" />
+                  <input type="email" id="email" name="email" placeholder="user@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} className="w-full pl-11 pr-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50" />
                 </div>
               </div>
               <div id="password-field">
@@ -135,7 +208,8 @@ const SignUpPage = () => {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-purple focus:ring-2 focus:ring-neon-purple/20 transition-all pr-12"
+                    disabled={isLoading}
+                    className="w-full px-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-purple focus:ring-2 focus:ring-neon-purple/20 transition-all pr-12 disabled:opacity-50"
                   />
                   <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-text3 hover:text-text2 transition-colors">
                     <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
@@ -160,7 +234,10 @@ const SignUpPage = () => {
                     name="confirm-password"
                     placeholder="••••••••••••"
                     required
-                    className="w-full px-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-purple focus:ring-2 focus:ring-neon-purple/20 transition-all pr-12"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    disabled={isLoading}
+                    className="w-full px-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-purple focus:ring-2 focus:ring-neon-purple/20 transition-all pr-12 disabled:opacity-50"
                   />
                   <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-text3 hover:text-text2 transition-colors">
                     <i className={`fa-solid ${showConfirmPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
@@ -168,13 +245,28 @@ const SignUpPage = () => {
                 </div>
               </div>
               <div id="terms-checkbox" className="flex items-start gap-3 pt-2">
-                <input type="checkbox" id="terms" name="terms" required className="w-5 h-5 mt-0.5 rounded border-border text-neon-purple focus:ring-neon-purple focus:ring-2 cursor-pointer" />
+                <input type="checkbox" id="terms" name="terms" checked={agreedToTerms} onChange={(e) => setAgreedToTerms(e.target.checked)} disabled={isLoading} className="w-5 h-5 mt-0.5 rounded border-border text-neon-purple focus:ring-neon-purple focus:ring-2 cursor-pointer" />
                 <label htmlFor="terms" className="text-sm text-text2 cursor-pointer">
-                  I agree to the <a href="#" className="text-neon-purple font-semibold hover:text-neon-cyan transition-colors">Terms of Service</a> and <a href="#" className="text-neon-purple font-semibold hover:text-neon-cyan transition-colors">Privacy Policy</a>
+                  I agree to the <span className="text-neon-purple font-semibold">Terms of Service</span> and <span className="text-neon-purple font-semibold">Privacy Policy</span>
                 </label>
               </div>
-              <button type="submit" id="signup-button" className="w-full py-4 bg-gradient-to-r from-neon-cyan to-neon-purple rounded-xl font-bold text-white text-lg hover:shadow-neon-purple transition-all transform hover:-translate-y-0.5 mt-6">
-                SIGN UP
+              <button
+                type="submit"
+                id="signup-button"
+                disabled={isLoading}
+                className="w-full py-4 bg-gradient-to-r from-neon-cyan to-neon-purple rounded-xl font-bold text-white text-lg hover:shadow-neon-purple transition-all transform hover:-translate-y-0.5 mt-6 disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-3"
+              >
+                {isLoading ? (
+                  <>
+                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Creating account...
+                  </>
+                ) : (
+                  'SIGN UP'
+                )}
               </button>
             </form>
             <div id="divider" className="relative my-8">
@@ -186,20 +278,26 @@ const SignUpPage = () => {
               </div>
             </div>
             <div id="social-buttons" className="grid grid-cols-3 gap-3">
-              <button className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group">
+              <button disabled className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group opacity-60 cursor-not-allowed">
                 <i className="fa-brands fa-google text-xl text-text2 group-hover:text-red-500 transition-colors"></i>
               </button>
-              <button className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group">
+              <button disabled className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group opacity-60 cursor-not-allowed">
                 <i className="fa-brands fa-github text-xl text-text2 group-hover:text-text transition-colors"></i>
               </button>
-              <button className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group">
+              <button disabled className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group opacity-60 cursor-not-allowed">
                 <i className="fa-brands fa-discord text-xl text-text2 group-hover:text-neon-purple transition-colors"></i>
               </button>
             </div>
             <div id="login-link" className="text-center mt-8">
               <p className="text-text2">
                 Already have an account?
-                <a href="#" className="font-bold text-neon-purple hover:text-neon-cyan transition-colors ml-1">Login</a>
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.('Login')}
+                  className="font-bold text-neon-purple hover:text-neon-cyan transition-colors ml-1"
+                >
+                  Login
+                </button>
               </p>
             </div>
           </div>
@@ -210,5 +308,3 @@ const SignUpPage = () => {
 };
 
 export default SignUpPage;
-
-

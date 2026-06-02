@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { apiFetch } from '../lib/api';
 import { 
   Zap, 
   Search, 
@@ -31,7 +32,7 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
   const [genreCounts, setGenreCounts] = useState({ 'UI/UX': 0, 'Cyber Security': 0, 'Data': 0, 'Web': 0, 'Math': 0 });
 
   useEffect(() => {
-    fetch('http://localhost:4000/api/books?limit=1000')
+    apiFetch('/api/books?limit=1000')
       .then(res => res.json())
       .then(data => {
         const counts = { 'UI/UX': 0, 'Cyber Security': 0, 'Data': 0, 'Web': 0, 'Math': 0 };
@@ -98,7 +99,7 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
     }
     setSearchQuery(searchInput);
     setIsSearching(true);
-    fetch(`http://localhost:4000/api/search?q=${encodeURIComponent(searchInput)}`)
+    apiFetch(`/api/search?q=${encodeURIComponent(searchInput)}`)
       .then(res => res.json())
       .then(data => {
         setSearchResults(data.results || []);

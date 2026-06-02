@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { apiFetch } from '../lib/api';
 import { ArrowLeft, BookOpen, Target } from 'lucide-react';
 
 const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
@@ -8,7 +9,7 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
 
   useEffect(() => {
     if (pathId) {
-      fetch(`http://localhost:4000/api/admin/learning-path/${pathId}`)
+      apiFetch(`/api/admin/learning-path/${pathId}`)
         .then(res => res.json())
         .then(data => {
           setPathData(data.path);

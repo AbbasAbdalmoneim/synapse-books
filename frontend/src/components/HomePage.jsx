@@ -36,36 +36,40 @@ import {
   Library
 } from 'lucide-react';
 
-const HomePage = () => {
+const HomePage = ({ onNavigate }) => {
   const [activeTab, setActiveTab] = useState('Recent');
 
   return (
     <div className="min-h-screen bg-bg text-text font-inter selection:bg-accent/30 selection:text-white antialiased">
       {/* --- NAVBAR --- */}
       <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
-        <div className="flex items-center gap-2 group cursor-pointer">
+        <div className="flex items-center gap-2 group cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
           <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
           <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
         </div>
         <div className="hidden lg:flex items-center gap-10">
           {[
-            { name: 'Home', icon: Home, active: true },
-            { name: 'Dashboard', icon: Layout },
-            { name: 'Library', icon: Library },
-            { name: 'Community', icon: Users },
+            { name: 'Home', target: 'Home' },
+            { name: 'Library', target: 'Library' },
+            { name: 'Roadmaps', target: 'Learning Paths' },
+            { name: 'Community', target: 'Community' },
+            { name: 'Contact', target: 'Contact' },
           ].map((item) => (
-            <a key={item.name} href="#" className={`flex items-center gap-2 text-sm font-bold transition-all uppercase tracking-widest ${item.active ? 'text-accent' : 'text-text2 hover:text-text'}`}>
-              <item.icon className="w-4 h-4" />
+            <button 
+              key={item.name} 
+              onClick={() => onNavigate && onNavigate(item.target)}
+              className="flex items-center gap-2 text-sm font-bold transition-all uppercase tracking-widest text-text2 hover:text-text"
+            >
               {item.name}
-            </a>
+            </button>
           ))}
         </div>
         <div className="flex items-center gap-4">
-          <button className="text-text2 hover:text-text text-sm font-bold transition-all px-4 py-2 uppercase tracking-widest">
+          <button onClick={() => onNavigate && onNavigate('Login')} className="text-text2 hover:text-text text-sm font-bold transition-all px-4 py-2 uppercase tracking-widest">
             Login
           </button>
-          <button className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-all tracking-wide">
-            Get Started
+          <button onClick={() => onNavigate && onNavigate('Sign Up')} className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-all tracking-wide">
+            Sign Up
           </button>
         </div>
       </nav>
@@ -94,7 +98,7 @@ const HomePage = () => {
               </p>
               
               <div className="flex flex-col sm:flex-row items-center gap-5 pt-2">
-                <button className="w-full sm:w-auto bg-gradient-to-br from-accent to-[#6366f1] text-white font-extrabold px-10 py-5 rounded-2xl shadow-glowHero hover:scale-[1.02] transition-all text-lg tracking-tight">
+                <button onClick={() => onNavigate && onNavigate('Sign Up')} className="w-full sm:w-auto bg-gradient-to-br from-accent to-[#6366f1] text-white font-extrabold px-10 py-5 rounded-2xl shadow-glowHero hover:scale-[1.02] transition-all text-lg tracking-tight">
                   Start your journey now
                 </button>
                 <button className="w-full sm:w-auto bg-card border border-border text-text font-bold px-10 py-5 rounded-2xl flex items-center justify-center gap-3 hover:bg-bg transition-all text-lg backdrop-blur-sm">
@@ -376,150 +380,47 @@ const HomePage = () => {
           </div>
         </section>
 
-        {/* --- CONTINUE LEARNING --- */}
+        {/* --- LEARNING PATHS (Marketing) --- */}
         <section className="py-32 px-8 bg-bg2/40">
           <div className="max-w-7xl mx-auto space-y-20">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-border pb-12">
               <div className="space-y-4">
-                <p className="text-pink text-xs font-bold uppercase tracking-[0.4em]">Continue Learning</p>
-                <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-text">Pick Up Where You Left Off</h2>
+                <p className="text-pink text-xs font-bold uppercase tracking-[0.4em]">Structured Roadmaps</p>
+                <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-text">Follow Expert Learning Paths</h2>
+                <p className="text-text3 text-xl max-w-3xl font-medium opacity-90 leading-relaxed">Don't know where to start? Our curated roadmaps guide you step-by-step from beginner to mastery.</p>
               </div>
-              <button className="text-accent font-black flex items-center gap-3 group hover:gap-5 transition-all uppercase tracking-[0.3em] text-xs pb-1">
-                View All <ChevronRight className="w-6 h-6" />
+              <button onClick={() => onNavigate && onNavigate('Learning Paths')} className="text-accent font-black flex items-center gap-3 group hover:gap-5 transition-all uppercase tracking-[0.3em] text-xs pb-1">
+                Explore All Paths <ChevronRight className="w-6 h-6" />
               </button>
             </div>
             
             <div className="grid md:grid-cols-3 gap-10">
               {[
-                { title: 'Python for Data Science', desc: 'Master data analysis, visualization, and machine learning fundamentals.', progress: 65, time: '3h 20m', icon: Code, color: 'accent' },
-                { title: 'Machine Learning Fundamentals', desc: 'Build intelligent systems with supervised and unsupervised learning.', progress: 42, time: '8h 15m', icon: Brain, color: 'cyan' },
-                { title: 'Full-Stack Web Development', desc: 'Build modern web applications with React, Node.js, and beyond.', progress: 28, time: '2h 45m', icon: Globe, color: 'orange' },
+                { title: 'Python for Data Science', desc: 'Master data analysis, visualization, and machine learning fundamentals.', progress: 100, time: '35 hours', icon: Code, color: 'accent' },
+                { title: 'Machine Learning Basics', desc: 'Build intelligent systems with supervised and unsupervised learning.', progress: 100, time: '40 hours', icon: Brain, color: 'cyan' },
+                { title: 'Full-Stack Web Dev', desc: 'Build modern web applications with React, Node.js, and beyond.', progress: 100, time: '55 hours', icon: Globe, color: 'orange' },
               ].map((course, i) => (
                 <div key={i} className="bg-card border border-border rounded-[48px] p-12 hover:border-accent/20 transition-all group relative overflow-hidden hover:-translate-y-3 duration-500 shadow-xl">
                   <div className={`w-20 h-20 rounded-2xl bg-${course.color}/10 flex items-center justify-center text-${course.color} mb-12 group-hover:scale-110 transition-transform duration-500 shadow-inner`}>
                     <course.icon className="w-10 h-10" />
                   </div>
                   <div className="absolute top-12 right-12 flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-green/10 text-green border border-green/20">
-                     <span className="w-2 h-2 rounded-full bg-green animate-pulse" />
-                     <span className="text-[11px] font-black uppercase tracking-[0.3em]">In Progress</span>
+                     <span className="text-[11px] font-black uppercase tracking-[0.3em]">Curated</span>
                   </div>
                   <div className="space-y-4 mb-12">
                     <h3 className="text-3xl font-extrabold font-syne tracking-tight leading-tight group-hover:text-accent transition-colors duration-500 text-text">{course.title}</h3>
                     <p className="text-text3 text-lg leading-relaxed font-medium opacity-80">{course.desc}</p>
                   </div>
-                  <div className="space-y-4">
-                    <div className="flex justify-between text-[13px] font-black uppercase tracking-[0.3em] text-text3">
-                      <span>Progress</span>
-                      <span className={`text-${course.color}`}>{course.progress}%</span>
-                    </div>
-                    <div className="h-3.5 bg-bg3 rounded-full overflow-hidden p-0.5 border border-border shadow-inner">
-                      <div className={`h-full bg-${course.color} rounded-full shadow-glow relative`} style={{ width: `${course.progress}%` }}>
-                         <div className="absolute inset-0 bg-bg2/20 animate-pulse" />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between mt-12">
+                  <div className="flex items-center justify-between mt-12 pt-8 border-t border-border">
                     <span className="text-xs font-black text-text3 flex items-center gap-3 uppercase tracking-[0.3em]">
-                      <Clock className="w-5 h-5" /> {course.time} left
+                      <Clock className="w-5 h-5" /> {course.time}
                     </span>
-                    <button className={`bg-${course.color} text-white font-black px-8 py-3.5 rounded-2xl hover:scale-105 active:scale-95 transition-all text-[11px] uppercase tracking-[0.3em] shadow-lg shadow-accent/20`}>
-                      Continue
+                    <button onClick={() => onNavigate && onNavigate('Learning Paths')} className={`bg-${course.color}/10 text-${course.color} font-black px-8 py-3.5 rounded-2xl hover:bg-${course.color} hover:text-white transition-all text-[11px] uppercase tracking-[0.3em]`}>
+                      Preview
                     </button>
                   </div>
                 </div>
               ))}
-            </div>
-          </div>
-        </section>
-
-        {/* --- COMMUNITY HUB --- */}
-        <section className="py-32 px-8">
-          <div className="max-w-7xl mx-auto space-y-24">
-            <div className="text-center space-y-6">
-              <p className="text-cyan text-xs font-bold uppercase tracking-[0.5em]">Community Hub</p>
-              <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-text">Learn Together, Grow Together</h2>
-              <p className="text-text3 text-xl max-w-3xl mx-auto font-medium opacity-90 leading-relaxed">Join thousands of learners sharing knowledge, solving problems, and celebrating wins in our vibrant Discord-style community.</p>
-            </div>
-
-            <div className="grid lg:grid-cols-[1fr_340px] gap-16">
-              <div className="space-y-10">
-                <div className="flex gap-10 border-b border-border pb-8">
-                  {['Recent', 'Hot', 'New'].map((tab) => (
-                    <button 
-                      key={tab} 
-                      onClick={() => setActiveTab(tab)}
-                      className={`text-[13px] font-black uppercase tracking-[0.4em] pb-8 -mb-8.5 transition-all relative ${activeTab === tab ? 'text-accent border-b-4 border-accent' : 'text-text3 hover:text-text'}`}
-                    >
-                      {tab}
-                    </button>
-                  ))}
-                </div>
-                {[
-                  { user: 'Sarah Chen', badge: 'Pro Member', time: '2h ago', title: 'How do I optimize my neural network training time?', desc: "I'm working on a CNN for image classification and training is taking forever.", tags: ['Machine Learning', 'PyTorch'], likes: 24, replies: 8 },
-                  { user: 'Marcus Johnson', time: '5h ago', title: 'Just finished the React Advanced Patterns course!', desc: "The compound components pattern blew my mind. Already refactoring my side project.", tags: ['React', 'Success Story'], likes: 42, replies: 12 },
-                  { user: 'David Park', badge: 'Mentor', time: '1d ago', title: 'Free 1-on-1 mentorship slots open for Python beginners', desc: "I have 5 slots available this week. Drop a comment if you're stuck on fundamentals!", tags: ['Python', 'Mentorship'], likes: 67, replies: 18 },
-                ].map((post, i) => (
-                  <div key={i} className="bg-card/40 border border-border rounded-[48px] p-12 hover:bg-card/60 transition-all cursor-pointer group shadow-xl">
-                    <div className="flex items-center justify-between mb-8">
-                      <div className="flex items-center gap-5">
-                        <div className="w-12 h-12 rounded-full bg-bg2 flex items-center justify-center text-sm font-black border border-border shadow-lg text-text">
-                           {post.user.split(' ').map(n => n[0]).join('')}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-4 text-text">
-                            <span className="font-black text-lg tracking-tight">{post.user}</span>
-                            {post.badge && <span className={`text-[10px] ${post.badge === 'Pro Member' ? 'bg-orange/20 text-orange' : 'bg-accent/20 text-accent'} px-3 py-1 rounded uppercase font-black tracking-[0.2em]`}>{post.badge}</span>}
-                          </div>
-                          <p className="text-[11px] text-text3 font-black uppercase tracking-[0.3em] mt-1">{post.time}</p>
-                        </div>
-                      </div>
-                    </div>
-                    <h4 className="text-2xl font-black mb-5 group-hover:text-accent transition-colors tracking-tight leading-tight text-text">{post.title}</h4>
-                    <p className="text-text2 text-lg leading-relaxed mb-8 font-medium opacity-90">{post.desc}</p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex gap-3">
-                        {post.tags.map(t => <span key={t} className="text-[11px] font-black uppercase tracking-[0.2em] text-text2 bg-bg2/50 px-4 py-2 rounded-2xl border border-border">{t}</span>)}
-                      </div>
-                      <div className="flex items-center gap-8 text-text3 text-[11px] font-black uppercase tracking-[0.3em]">
-                        <span className="flex items-center gap-2.5 hover:text-pink transition-colors"><Heart className="w-5 h-5" /> {post.likes}</span>
-                        <span className="flex items-center gap-2.5 hover:text-accent transition-colors"><MessageSquare className="w-5 h-5" /> {post.replies}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <aside className="space-y-12">
-                <div className="bg-card border border-border rounded-[40px] p-10 space-y-10 shadow-2xl">
-                  <h4 className="font-syne font-extrabold text-sm uppercase tracking-[0.3em] text-text2">Online Now</h4>
-                  <div className="space-y-8">
-                    {[{ name: 'Emma Wilson', status: 'Studying ML' }, { name: 'Jake Morrison', status: 'In Python room' }, { name: 'Olivia Martinez', status: 'Coding challenge' }].map((user, i) => (
-                      <div key={i} className="flex items-center gap-5 group cursor-pointer">
-                        <div className="relative">
-                          <div className="w-12 h-12 rounded-full bg-bg2 border border-border shadow-lg group-hover:scale-110 transition-transform" />
-                          <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green rounded-full border-[3px] border-card shadow-glow" />
-                        </div>
-                        <div>
-                          <p className="text-base font-black tracking-tight group-hover:text-accent transition-colors text-text">{user.name}</p>
-                          <p className="text-[11px] text-text3 font-black uppercase tracking-[0.2em] mt-0.5">{user.status}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <button className="w-full text-[11px] font-black uppercase tracking-[0.3em] text-accent2 hover:text-accent transition-colors pt-4 border-t border-border">View All (247)</button>
-                </div>
-                <div className="bg-card border border-border rounded-[40px] p-10 space-y-10 shadow-2xl">
-                  <h4 className="font-syne font-extrabold text-sm uppercase tracking-[0.3em] text-text2">Trending Topics</h4>
-                  <div className="space-y-6">
-                    {[['#DeepLearning', '342 posts'], ['#WebDev', '298 posts'], ['#CareerAdvice', '187 posts'], ['#DataScience', '156 posts']].map(([topic, count], i) => (
-                      <div key={i} className="flex items-center justify-between group cursor-pointer">
-                        <span className="text-base font-black text-accent group-hover:text-accent/80 transition-colors tracking-tight">{topic}</span>
-                        <span className="text-[11px] font-black text-text3 uppercase tracking-[0.3em]">{count}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </aside>
             </div>
           </div>
         </section>
