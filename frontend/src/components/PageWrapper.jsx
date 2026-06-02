@@ -14,10 +14,12 @@ import PostDetailsPage from './PostDetailsPage';
 import ResetPasswordPage from './ResetPasswordPage';
 import SignUpPage from './SignUpPage';
 import UserDashboard from './UserDashboard';
+import NotesPage from './NotesPage';
 import AdminPage from './AdminPage';
 import BookInfoPage from './BookInfoPage';
 import TopicPage from './TopicPage';
 import LearningPathPage from './LearningPathPage';
+import DashboardLayout from './DashboardLayout';
 
 import { 
   Layout, 
@@ -39,7 +41,8 @@ import {
   Moon,
   ShieldAlert,
   LogOut,
-  Loader2
+  Loader2,
+  FileText
   } from 'lucide-react';
 
 // Pages that anyone can see without logging in
@@ -164,8 +167,9 @@ const PageWrapper = () => {
   // Authenticated pages (only available after login)
   if (isAuthenticated) {
     pages.push(
-      { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard /> },
+      { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
       { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onTopicSelect={(topicId) => navigateTo('Topic', null, topicId)} /> },
+      { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
       { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
       { name: 'Community', icon: <Users className="w-4 h-4" />, component: <CommunityPage /> },
       { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => navigateTo('Library')} /> },
@@ -204,7 +208,13 @@ const PageWrapper = () => {
     <div className="flex flex-col min-h-screen transition-colors duration-300">
       {/* Page Content */}
       <div className="flex-1">
-        {CurrentComponent}
+        {['Dashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes'].includes(currentPage) ? (
+          <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
+            {CurrentComponent}
+          </DashboardLayout>
+        ) : (
+          CurrentComponent
+        )}
       </div>
 
       {/* Welcome Banner (only if they somehow land on Home and aren't admin, or aren't logged in) */}

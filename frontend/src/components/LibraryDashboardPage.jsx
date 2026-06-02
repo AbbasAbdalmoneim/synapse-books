@@ -62,6 +62,7 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
   ];
 
   const [books, setBooks] = useState([]);
+  const [userBooks, setUserBooks] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [viewMode, setViewMode] = useState('list');
   const [visibleCount, setVisibleCount] = useState(20);
@@ -89,6 +90,13 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
         console.error('Error fetching books:', err);
         setIsLoading(false);
       });
+
+    apiFetch('/api/progress/dashboard')
+      .then(res => res.json())
+      .then(data => {
+        if (data.books) setUserBooks(data.books);
+      })
+      .catch(err => console.error('Error fetching user books:', err));
   }, [topicFilter, levelFilter]);
 
   const handleSearch = () => {
@@ -112,54 +120,8 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
   };
 
   return (
-    <div className="flex min-h-screen bg-bg font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
-      
-      {/* Left Sidebar */}
-      <aside className="w-64 bg-bg2 border-r border-border flex-shrink-0 hidden lg:flex flex-col fixed h-full z-40 transition-colors duration-300">
-        <div className="p-6 border-b border-border">
-          <div className="flex items-center gap-2 mb-12 cursor-pointer group">
-            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
-            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
-          </div>
-        </div>
-        <nav className="flex-1 p-4 space-y-2">
-          <a href="#" className="flex items-center gap-3 px-4 py-3 text-text2 hover:bg-bg rounded-xl transition-all group">
-            <Home className="w-5 h-5 group-hover:text-cyan-600 transition-colors" />
-            <span className="font-medium group-hover:text-text">Dashboard</span>
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 bg-accent-soft text-purple-700 rounded-xl transition-all shadow-sm border border-accent/10">
-            <Book className="w-5 h-5" />
-            <span className="font-bold">Library</span>
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 text-text2 hover:bg-bg rounded-xl transition-all group">
-            <ChartLine className="w-5 h-5 group-hover:text-cyan-600 transition-colors" />
-            <span className="font-medium group-hover:text-text">Progress</span>
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 text-text2 hover:bg-bg rounded-xl transition-all group">
-            <Users className="w-5 h-5 group-hover:text-cyan-600 transition-colors" />
-            <span className="font-medium group-hover:text-text">Community</span>
-          </a>
-          <div className="pt-4 border-t border-border mt-4">
-            <a href="#" className="flex items-center gap-3 px-4 py-3 text-text2 hover:bg-bg rounded-xl transition-all group">
-              <Settings className="w-5 h-5 group-hover:text-cyan-600 transition-colors" />
-              <span className="font-medium group-hover:text-text">Settings</span>
-            </a>
-          </div>
-        </nav>
-        <div className="p-4 border-t border-border">
-          <div className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-bg transition-all cursor-pointer">
-            <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg" alt="User" className="w-10 h-10 rounded-full shadow-sm" />
-            <div className="flex-1">
-              <p className="text-sm font-bold text-text">Sarah Chen</p>
-              <p className="text-[10px] text-text3 uppercase tracking-wider font-bold">Pro Member</p>
-            </div>
-            <ChevronUp className="w-4 h-4 text-text3" />
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <main className="flex-1 lg:ml-64 flex flex-col min-h-screen">
+    <>
+      <div className="flex-1 flex flex-col min-h-screen">
         
         {/* Top Header Bar */}
         <header className="bg-bg2/80 backdrop-blur-md border-b border-border sticky top-0 z-40 transition-colors duration-300">
@@ -218,6 +180,51 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
                   </button>
                 </div>
               </div>
+            </div>
+
+            {/* User Books Section */}
+            <div className="mb-8">
+              <h2 className="font-display font-bold text-2xl text-text mb-6">Your Books</h2>
+              {userBooks.length > 0 ? (
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                  {userBooks.map((b) => (
+                    <div 
+                      key={b.books.id} 
+                      onClick={() => onBookSelect(b.books.id)}
+                      className="group cursor-pointer flex flex-col h-full"
+                    >
+                      <div className="w-full aspect-[2/3] rounded-2xl shadow-lg border border-border bg-bg2 overflow-hidden mb-4 relative flex-shrink-0">
+                        {b.books.cover_url ? (
+                          <img src={b.books.cover_url} alt={b.books.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-purple-500/10 to-cyan-500/10 p-4 text-center">
+                            <BookOpen className="w-8 h-8 text-purple-600/50 mb-3" />
+                            <span className="text-xs font-bold text-text3 line-clamp-3">{b.books.title}</span>
+                          </div>
+                        )}
+                        <div className="absolute inset-0 ring-1 ring-inset ring-black/10 rounded-2xl pointer-events-none"></div>
+                        <div className="absolute top-2 right-2 bg-bg2/90 backdrop-blur-md px-2 py-1 rounded-lg border border-border shadow-sm flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="text-[10px] font-bold text-purple-600">Resume</span>
+                        </div>
+                      </div>
+                      <h4 className="font-bold text-text mb-1 line-clamp-2 text-sm leading-tight flex-1">{b.books.title}</h4>
+                      <p className="text-xs font-medium text-text3 mb-3">{b.books.author || 'Unknown'}</p>
+                      <div className="w-full bg-bg3 rounded-full h-1.5 mt-auto">
+                        <div className="bg-gradient-to-r from-purple-500 to-cyan-500 h-1.5 rounded-full" style={{ width: `${Math.round((b.completion_pct || 0) * 100)}%` }}></div>
+                      </div>
+                      <p className="text-[10px] text-text3 mt-2 font-bold text-right">{Math.round((b.completion_pct || 0) * 100)}%</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="bg-bg2/50 rounded-2xl border border-border flex flex-col items-center justify-center text-center py-12">
+                  <div className="w-12 h-12 rounded-full bg-bg3 flex items-center justify-center mb-3">
+                    <Book className="w-6 h-6 text-text3" />
+                  </div>
+                  <h3 className="text-lg font-bold text-text mb-1">No books added</h3>
+                  <p className="text-sm text-text2">Start reading by exploring the library below.</p>
+                </div>
+              )}
             </div>
 
             {/* Filters Row */}
@@ -469,8 +476,8 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
             </div>
           </div>
         </section>
-      </main>
-    </div>
+      </div>
+    </>
   );
 };
 

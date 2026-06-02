@@ -1,6 +1,30 @@
 const express = require('express');
-const supabase = require('../lib/supabase');
+const { supabase, supabaseAdmin } = require('../lib/supabase');
 const router = express.Router();
+
+// GET /api/notes
+router.get('/', async (req, res) => {
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader) return res.status(401).json({ error: 'Unauthorized' });
+
+        const token = authHeader.split(' ')[1];
+        const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+        if (authError || !user) return res.status(401).json({ error: 'Unauthorized' });
+
+        const { data, error } = await supabase
+            .from('notes')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('updated_at', { ascending: false });
+
+        if (error) throw error;
+        res.json({ notes: data });
+    } catch (err) {
+        console.error('Error fetching all notes:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
 
 // GET /api/notes/:bookId
 router.get('/:bookId', async (req, res) => {
@@ -63,7 +87,7 @@ router.post('/', async (req, res) => {
         let result;
         if (existing) {
             // Update
-            const { data, error } = await supabase.from('notes')
+            const { data, error } = await supabaseAdmin.from('notes')
                 .update({ content, chapter_id: chapterId, chapter_title: chapterTitle, updated_at: new Date() })
                 .eq('id', existing.id)
                 .select()
@@ -72,7 +96,7 @@ router.post('/', async (req, res) => {
             result = data;
         } else {
             // Insert
-            const { data, error } = await supabase.from('notes')
+            const { data, error } = await supabaseAdmin.from('notes')
                 .insert({
                     user_id: user.id,
                     book_id: bookId,

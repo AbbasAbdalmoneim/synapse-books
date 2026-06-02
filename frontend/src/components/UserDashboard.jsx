@@ -1,63 +1,54 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../lib/api';
 
-const UserDashboard = () => {
+const UserDashboard = ({ onNavigate }) => {
+  const { user } = useAuth();
+  const [dashboardData, setDashboardData] = useState({
+    books: [],
+    paths: [],
+    notes: []
+  });
+  const [loading, setLoading] = useState(true);
+  const [greeting, setGreeting] = useState('');
+
+  const greetings = [
+    "Welcome back",
+    "Ready to learn?",
+    "Great to see you",
+    "Let's get started",
+    "Happy learning"
+  ];
+
+  useEffect(() => {
+    setGreeting(greetings[Math.floor(Math.random() * greetings.length)]);
+    const fetchDashboard = async () => {
+      try {
+        const res = await apiFetch('/api/progress/dashboard');
+        if (res.ok) {
+          const data = await res.json();
+          setDashboardData(data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch dashboard data:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchDashboard();
+  }, []);
+
+  const { books, paths, notes } = dashboardData;
+  const currentPath = paths && paths.length > 0 ? paths[0] : null;
+
   return (
-    <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased">
-      {/* Left Sidebar */}
-      <aside id="sidebar" className="w-72 bg-bg2 border-r border-border flex flex-col flex-shrink-0">
-        {/* Logo */}
-        <div className="h-20 flex items-center px-6 border-b border-border">
-          <div className="flex items-center gap-2 mb-12 cursor-pointer group">
-            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
-            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
-          </div>
-        </div>
-
-        {/* Navigation Links */}
-        <nav className="flex-1 px-4 py-6 space-y-2">
-          <a href="#" id="nav-dashboard" className="flex items-center gap-3 px-4 py-3 rounded-xl bg-accent-soft text-purple-700 dark:text-purple-400 font-semibold transition-all">
-            <i className="fa-solid fa-gauge-high text-lg"></i>
-            <span>Dashboard</span>
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl text-text2 hover:bg-bg hover:text-text font-medium transition-all">
-            <i className="fa-solid fa-road text-lg"></i>
-            <span>Learning Path</span>
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl text-text2 hover:bg-bg hover:text-text font-medium transition-all">
-            <i className="fa-solid fa-book-open text-lg"></i>
-            <span>Library</span>
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl text-text2 hover:bg-bg hover:text-text font-medium transition-all">
-            <i className="fa-solid fa-users text-lg"></i>
-            <span>Community</span>
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl text-text2 hover:bg-bg hover:text-text font-medium transition-all">
-            <i className="fa-solid fa-gear text-lg"></i>
-            <span>Settings</span>
-          </a>
-        </nav>
-
-        {/* User Profile */}
-        <div className="p-4 border-t border-border">
-          <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-bg transition-all cursor-pointer">
-            <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg" alt="Ahmed" className="w-12 h-12 rounded-full border-2 border-accent/20 shadow-sm" />
-            <div className="flex-1">
-              <p className="text-text font-semibold text-sm">Ahmed</p>
-              <p className="text-text3 text-xs">ahmed@synapse.ai</p>
-            </div>
-            <i className="fa-solid fa-chevron-right text-text3 text-sm"></i>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto">
+    <>
         {/* Header */}
         <header id="header" className="h-20 bg-bg2 border-b border-border flex items-center justify-between px-8 sticky top-0 z-40">
           <div className="flex items-center gap-6">
             <h1 className="text-2xl font-poppins font-bold text-text flex items-center gap-3">
               <i className="fa-solid fa-house-user text-purple-600"></i>
-              Welcome back, Ahmed 👋
+              {greeting}, {(user?.display_name || "User").split(' ')[0]} 👋
             </h1>
           </div>
           <div className="flex items-center gap-4">
@@ -86,8 +77,8 @@ const UserDashboard = () => {
                 </div>
                 <span className="text-xs font-semibold text-text3 uppercase tracking-wider">Total XP</span>
               </div>
-              <h3 className="text-3xl font-bold text-text mb-1">2,400</h3>
-              <p className="text-sm text-text3">+150 this week</p>
+              <h3 className="text-3xl font-bold text-text mb-1">{user?.xp_points || 0}</h3>
+              <p className="text-sm text-text3">Keep it up!</p>
             </div>
 
             {/* Current Level Card */}
@@ -104,12 +95,12 @@ const UserDashboard = () => {
                       </linearGradient>
                     </defs>
                   </svg>
-                  <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-purple-600 dark:text-purple-400">5</span>
+                  <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-purple-600 dark:text-purple-400">{user?.level || 1}</span>
                 </div>
                 <span className="text-xs font-semibold text-text3 uppercase tracking-wider">Current Level</span>
               </div>
-              <h3 className="text-3xl font-bold text-text mb-1">Level 5</h3>
-              <p className="text-sm text-text3">400 XP to Level 6</p>
+              <h3 className="text-3xl font-bold text-text mb-1">Level {user?.level || 1}</h3>
+              <p className="text-sm text-text3">Journey continues</p>
             </div>
 
             {/* Day Streak Card */}
@@ -120,7 +111,7 @@ const UserDashboard = () => {
                 </div>
                 <span className="text-xs font-semibold text-text3 uppercase tracking-wider">Day Streak</span>
               </div>
-              <h3 className="text-3xl font-bold text-text mb-1">7 Days</h3>
+              <h3 className="text-3xl font-bold text-text mb-1">{user?.streaks?.current_streak || 0} Days</h3>
               <p className="text-sm text-text3">Keep it going! 🔥</p>
             </div>
           </section>
@@ -130,44 +121,64 @@ const UserDashboard = () => {
             {/* Left: Current Learning Path (2 cols) */}
             <div className="lg:col-span-2 bg-bg2 rounded-2xl p-8 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-poppins font-bold text-text">Current Learning Path: Full-Stack Web Dev</h2>
-                <span className="px-3 py-1 bg-accent-soft text-purple-700 dark:text-purple-400 rounded-full text-xs font-semibold border border-accent/10">In Progress</span>
+                <h2 className="text-xl font-poppins font-bold text-text">Current Learning Path{currentPath ? `: ${currentPath.learning_paths?.title}` : ''}</h2>
+                {currentPath && <span className="px-3 py-1 bg-accent-soft text-purple-700 dark:text-purple-400 rounded-full text-xs font-semibold border border-accent/10">In Progress</span>}
               </div>
-              {/* Book Cover & Progress */}
-              <div className="flex flex-col md:flex-row gap-6 mb-6">
-                <div className="w-full md:w-40 h-56 rounded-xl shadow-lg overflow-hidden flex-shrink-0">
-                  <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png" alt="CSS Mastery book cover" className="w-full h-full object-cover" />
-                </div>
-                <div className="flex-1 flex flex-col justify-between">
-                  <div>
-                    <h3 className="text-2xl font-bold text-text mb-2">CSS Mastery</h3>
-                    <p className="text-text2 mb-4">Advanced styling techniques and modern CSS architecture patterns</p>
-                    <div className="flex items-center gap-4 text-sm text-text3 mb-6">
-                      <span className="flex items-center gap-2">
-                        <i className="fa-solid fa-book-open"></i> Chapter 8 of 20
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <i className="fa-solid fa-clock"></i> 4h 30m remaining
-                      </span>
+
+              {!loading && currentPath ? (
+                <>
+                  <div className="flex flex-col md:flex-row gap-6 mb-6">
+                    <div className="w-full md:w-40 h-56 rounded-xl shadow-lg overflow-hidden flex-shrink-0 bg-bg">
+                      {currentPath.learning_paths?.cover_url ? (
+                        <img src={currentPath.learning_paths.cover_url} alt="Cover" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-500 to-indigo-600 text-white p-4 text-center font-bold">
+                          {currentPath.learning_paths?.title}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1 flex flex-col justify-between">
+                      <div>
+                        <h3 className="text-2xl font-bold text-text mb-2">{currentPath.learning_paths?.title}</h3>
+                        <p className="text-text2 mb-4 line-clamp-3">{currentPath.learning_paths?.description || 'No description available.'}</p>
+                      </div>
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-semibold text-text2">Overall Progress</span>
+                          <span className="text-2xl font-bold gradient-brand bg-clip-text text-transparent">In Progress</span>
+                        </div>
+                        <div className="w-full bg-bg3 rounded-full h-3 overflow-hidden">
+                          <div className="h-full gradient-brand rounded-full shadow-lg transition-all w-[30%]"></div>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                  {/* Progress Bar */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-semibold text-text2">Overall Progress</span>
-                      <span className="text-2xl font-bold gradient-brand bg-clip-text text-transparent">40%</span>
-                    </div>
-                    <div className="w-full bg-bg3 rounded-full h-3 overflow-hidden">
-                      <div className="h-full gradient-brand rounded-full shadow-lg transition-all w-[40%]"></div>
-                    </div>
+                  <button className="w-full py-4 gradient-brand text-white font-bold text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all">
+                    Resume Learning
+                    <i className="fa-solid fa-arrow-right ml-2"></i>
+                  </button>
+                </>
+              ) : !loading ? (
+                <div className="text-center py-8">
+                  <div className="w-20 h-20 bg-bg mx-auto rounded-full flex items-center justify-center mb-4">
+                    <i className="fa-solid fa-road text-3xl text-text3"></i>
                   </div>
+                  <h3 className="text-lg font-bold text-text mb-2">No active learning paths</h3>
+                  <p className="text-text2 mb-6">Start your journey by enrolling in a learning path.</p>
+                  <button onClick={() => onNavigate('Learning Paths')} className="inline-block px-6 py-3 gradient-brand text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all">
+                    Explore Paths
+                  </button>
                 </div>
-              </div>
-              {/* Resume Learning Button */}
-              <button className="w-full py-4 gradient-brand text-white font-bold text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all">
-                Resume Learning
-                <i className="fa-solid fa-arrow-right ml-2"></i>
-              </button>
+              ) : (
+                 <div className="animate-pulse flex gap-6">
+                    <div className="w-40 h-56 bg-bg3 rounded-xl"></div>
+                    <div className="flex-1 space-y-4">
+                       <div className="h-8 bg-bg3 rounded w-1/2"></div>
+                       <div className="h-4 bg-bg3 rounded w-full"></div>
+                       <div className="h-4 bg-bg3 rounded w-3/4"></div>
+                    </div>
+                 </div>
+              )}
             </div>
 
             {/* Right: Daily Goals (1 col) */}
@@ -194,21 +205,12 @@ const UserDashboard = () => {
                   <input type="checkbox" className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
                   <div className="flex-1">
                     <p className="text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Read 1 Chapter</p>
-                    <p className="text-xs text-text3 mt-0.5">CSS Grid & Flexbox</p>
-                  </div>
-                </label>
-                <label className="flex items-start gap-3 p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
-                  <input type="checkbox" defaultChecked className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
-                  <div className="flex-1 opacity-50">
-                    <p className="text-text font-medium line-through">Complete Practice Quiz</p>
-                    <p className="text-xs text-text3 mt-0.5">Selectors & Specificity</p>
                   </div>
                 </label>
                 <label className="flex items-start gap-3 p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
                   <input type="checkbox" className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Write Code Exercise</p>
-                    <p className="text-xs text-text3 mt-0.5">Build responsive layout</p>
+                    <p className="text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Take a Note</p>
                   </div>
                 </label>
               </div>
@@ -232,103 +234,85 @@ const UserDashboard = () => {
                   <i className="fa-solid fa-books text-purple-600"></i>
                   <h2 className="text-lg font-poppins font-bold text-text">Your Books</h2>
                 </div>
-                <a href="#" className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">View All</a>
+                <button onClick={() => onNavigate('Library')} className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">View All</button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* Book 1 */}
-                <div className="group cursor-pointer">
-                  <div className="w-full aspect-[3/4] rounded-lg shadow-md overflow-hidden mb-3 transform group-hover:scale-105 transition-transform">
-                    <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/10b287d2b2-7a5619d1d234279c1777.png" alt="JavaScript Guide" className="w-full h-full object-cover" />
-                  </div>
-                  <h4 className="text-sm font-semibold text-text mb-1 line-clamp-2">JavaScript Guide</h4>
-                  <div className="w-full bg-bg3 rounded-full h-1.5">
-                    <div className="bg-gradient-to-r from-blue-500 to-cyan-500 h-1.5 rounded-full w-[65%]"></div>
-                  </div>
-                  <p className="text-xs text-text3 mt-1">65% complete</p>
+              
+              {!loading && books && books.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {books.map((b) => (
+                    <div key={b.books.id} className="group cursor-pointer">
+                      <div className="w-full aspect-[3/4] rounded-lg shadow-md overflow-hidden mb-3 transform group-hover:scale-105 transition-transform bg-bg">
+                        {b.books.cover_url ? (
+                          <img src={b.books.cover_url} alt={b.books.title} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-gray-200 dark:bg-gray-700 text-text3 p-2 text-center text-xs">
+                            {b.books.title}
+                          </div>
+                        )}
+                      </div>
+                      <h4 className="text-sm font-semibold text-text mb-1 line-clamp-2">{b.books.title}</h4>
+                      <div className="w-full bg-bg3 rounded-full h-1.5">
+                        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 h-1.5 rounded-full" style={{ width: `${Math.round((b.completion_pct || 0) * 100)}%` }}></div>
+                      </div>
+                      <p className="text-xs text-text3 mt-1">{Math.round((b.completion_pct || 0) * 100)}% complete</p>
+                    </div>
+                  ))}
                 </div>
-                {/* Book 2 */}
-                <div className="group cursor-pointer">
-                  <div className="w-full aspect-[3/4] rounded-lg shadow-md overflow-hidden mb-3 transform group-hover:scale-105 transition-transform">
-                    <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-41d674ab65b6a3685a9c.png" alt="CSS Mastery" className="w-full h-full object-cover" />
-                  </div>
-                  <h4 className="text-sm font-semibold text-text mb-1 line-clamp-2">CSS Mastery</h4>
-                  <div className="w-full bg-bg3 rounded-full h-1.5">
-                    <div className="bg-gradient-to-r from-purple-500 to-pink-500 h-1.5 rounded-full w-[40%]"></div>
-                  </div>
-                  <p className="text-xs text-text3 mt-1">40% complete</p>
+              ) : !loading ? (
+                <div className="text-center py-6 text-text3">
+                  <p>You haven't added any books to your library yet.</p>
+                  <button onClick={() => onNavigate('Library')} className="text-purple-600 mt-2 inline-block hover:underline">Browse Library</button>
                 </div>
-                {/* Book 3 */}
-                <div className="group cursor-pointer">
-                  <div className="w-full aspect-[3/4] rounded-lg shadow-md overflow-hidden mb-3 transform group-hover:scale-105 transition-transform">
-                    <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/ce87820b35-04110d3cadab44ad8871.png" alt="React Patterns" className="w-full h-full object-cover" />
-                  </div>
-                  <h4 className="text-sm font-semibold text-text mb-1 line-clamp-2">React Patterns</h4>
-                  <div className="w-full bg-bg3 rounded-full h-1.5">
-                    <div className="bg-gradient-to-r from-green-500 to-teal-500 h-1.5 rounded-full w-[22%]"></div>
-                  </div>
-                  <p className="text-xs text-text3 mt-1">22% complete</p>
+              ) : (
+                <div className="animate-pulse grid grid-cols-3 gap-4">
+                   <div className="w-full aspect-[3/4] bg-bg3 rounded-lg"></div>
+                   <div className="w-full aspect-[3/4] bg-bg3 rounded-lg"></div>
+                   <div className="w-full aspect-[3/4] bg-bg3 rounded-lg"></div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Recent Notes */}
             <div className="bg-bg2 rounded-2xl p-6 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-poppins font-bold text-text">Recent Notes</h2>
-                <a href="#" className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">View All</a>
               </div>
-              <div className="space-y-4">
-                {/* Note 1 */}
-                <div className="p-4 bg-bg rounded-xl border border-border hover:border-accent/30 hover:bg-accent-soft transition-all cursor-pointer group">
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-accent-soft flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors">
-                      <i className="fa-solid fa-highlighter text-purple-600 dark:text-purple-400 text-sm"></i>
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm text-text font-medium mb-1 line-clamp-2">CSS Grid is incredibly powerful for creating complex layouts without nested containers</p>
-                      <div className="flex items-center gap-3 text-xs text-text3">
-                        <span>CSS Mastery - Ch. 7</span><span>•</span><span>2 hours ago</span>
+              
+              {!loading && notes && notes.length > 0 ? (
+                <div className="space-y-4">
+                  {notes.map((note) => (
+                    <div key={note.id} className="p-4 bg-bg rounded-xl border border-border hover:border-accent/30 hover:bg-accent-soft transition-all cursor-pointer group">
+                      <div className="flex items-start gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-accent-soft flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors">
+                          <i className="fa-solid fa-highlighter text-purple-600 dark:text-purple-400 text-sm"></i>
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm text-text font-medium mb-1 line-clamp-2">{note.content}</p>
+                          <div className="flex items-center gap-3 text-xs text-text3">
+                            <span className="truncate max-w-[150px]">{note.book_title || "Unknown Book"} {note.chapter_title ? `- ${note.chapter_title}` : ''}</span>
+                            <span>•</span>
+                            <span>{new Date(note.updated_at || note.created_at).toLocaleDateString()}</span>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  ))}
                 </div>
-                {/* Note 2 */}
-                <div className="p-4 bg-bg rounded-xl border border-border hover:border-accent/30 hover:bg-accent-soft transition-all cursor-pointer group">
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-accent-soft flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors">
-                      <i className="fa-solid fa-bookmark text-blue-600 dark:text-blue-400 text-sm"></i>
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm text-text font-medium mb-1 line-clamp-2">Remember: Use flexbox for 1D layouts, Grid for 2D layouts</p>
-                      <div className="flex items-center gap-3 text-xs text-text3">
-                        <span>CSS Mastery - Ch. 6</span><span>•</span><span>Yesterday</span>
-                      </div>
-                    </div>
-                  </div>
+              ) : !loading ? (
+                <div className="text-center py-6 text-text3">
+                  <p>No notes taken yet. Start reading and jot down your thoughts!</p>
                 </div>
-                {/* Note 3 */}
-                <div className="p-4 bg-bg rounded-xl border border-border hover:border-accent/30 hover:bg-accent-soft transition-all cursor-pointer group">
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-accent-soft flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors">
-                      <i className="fa-solid fa-lightbulb text-orange-600 dark:text-orange-400 text-sm"></i>
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm text-text font-medium mb-1 line-clamp-2">Custom properties (CSS variables) make theming so much easier!</p>
-                      <div className="flex items-center gap-3 text-xs text-text3">
-                        <span>CSS Mastery - Ch. 5</span><span>•</span><span>2 days ago</span>
-                      </div>
-                    </div>
-                  </div>
+              ) : (
+                <div className="space-y-4 animate-pulse">
+                  <div className="h-16 bg-bg3 rounded-xl w-full"></div>
+                  <div className="h-16 bg-bg3 rounded-xl w-full"></div>
                 </div>
-              </div>
+              )}
             </div>
           </section>
         </div>
-      </main>
-    </div>
+    </>
   );
 };
 
 export default UserDashboard;
-
-

@@ -17,7 +17,7 @@ router.post('/update', authenticate, async (req, res, next) => {
     }
 
     // Fetch total pages to compute completion %
-    const { data: book, error: bookError } = await supabase
+    const { data: book, error: bookError } = await supabaseAdmin
       .from('books')
       .select('total_pages')
       .eq('id', book_id)
@@ -32,7 +32,7 @@ router.post('/update', authenticate, async (req, res, next) => {
     const isCompleted = completion_pct >= 1.0;
 
     // Upsert = insert if doesn't exist, update if it does
-    const { data: progress, error } = await supabase
+    const { data: progress, error } = await supabaseAdmin
       .from('user_book_progress')
       .upsert({
         user_id:       req.user.id,
@@ -70,7 +70,7 @@ router.post('/update', authenticate, async (req, res, next) => {
 // Returns all books the user has started, with their progress.
 router.get('/', authenticate, async (req, res, next) => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from('user_book_progress')
       .select(`
         current_page,
@@ -135,5 +135,59 @@ async function updateStreak(userId) {
     })
     .eq('user_id', userId);
 }
+
+// ── GET /api/progress/dashboard ───────────────────────────────
+// Returns data specifically needed for the user dashboard.
+router.get('/dashboard', authenticate, async (req, res, next) => {
+  try {
+    // 1. Get recent books (up to 3)
+    const { data: books, error: booksError } = await supabaseAdmin
+      .from('user_book_progress')
+      .select(`
+        current_page,
+        completion_pct,
+        status,
+        last_read_at,
+        completed_at,
+        books (
+          id, title, author, cover_url, total_pages, difficulty_level
+        )
+      `)
+      .eq('user_id', req.user.id)
+      .order('last_read_at', { ascending: false })
+      .limit(3);
+
+    if (booksError) return res.status(500).json({ error: booksError.message });
+
+    // 2. Get active learning paths
+    const { data: paths, error: pathsError } = await supabaseAdmin
+      .from('user_learning_paths')
+      .select(`
+        status,
+        enrolled_at,
+        learning_paths (
+          id, title, description, cover_url
+        )
+      `)
+      .eq('user_id', req.user.id)
+      .eq('status', 'active');
+
+    if (pathsError) return res.status(500).json({ error: pathsError.message });
+
+    // 3. Get recent notes
+    const { data: notes, error: notesError } = await supabaseAdmin
+      .from('notes')
+      .select('id, content, book_title, chapter_title, updated_at, created_at')
+      .eq('user_id', req.user.id)
+      .order('updated_at', { ascending: false })
+      .limit(3);
+
+    if (notesError) return res.status(500).json({ error: notesError.message });
+
+    res.json({ books, paths, notes });
+  } catch (err) {
+    next(err);
+  }
+});
 
 module.exports = router;
