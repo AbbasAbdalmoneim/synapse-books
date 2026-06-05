@@ -20,6 +20,7 @@ import BookInfoPage from './BookInfoPage';
 import TopicPage from './TopicPage';
 import LearningPathPage from './LearningPathPage';
 import DashboardLayout from './DashboardLayout';
+import NoteDetailPage from './NoteDetailPage';
 
 import { 
   Layout, 
@@ -58,6 +59,7 @@ const PageWrapper = () => {
   const [selectedBookId, setSelectedBookId] = useState(null);
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [selectedLearningPathId, setSelectedLearningPathId] = useState(null);
+  const [selectedNoteId, setSelectedNoteId] = useState(null);
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const savedTheme = localStorage.getItem('theme');
     return savedTheme ? savedTheme === 'dark' : true;
@@ -79,7 +81,7 @@ const PageWrapper = () => {
       if (!isAuthenticated && !PUBLIC_PAGES.includes(currentPage)) {
         window.history.replaceState({ page: 'Login' }, '', '?page=Login');
         setCurrentPage('Login');
-        setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null);
+        setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null);
       } else if (isAuthenticated) {
         if (['Login', 'Sign Up', 'Reset Pass'].includes(currentPage) || (isAdmin && currentPage === 'Home')) {
           const target = isAdmin ? 'Admin' : 'Dashboard';
@@ -98,6 +100,7 @@ const PageWrapper = () => {
         setSelectedBookId(e.state.bookId || null);
         setSelectedTopic(e.state.topic || null);
         setSelectedLearningPathId(e.state.pathId || null);
+        setSelectedNoteId(e.state.noteId || null);
       } else {
         const url = new URL(window.location);
         setCurrentPage(url.searchParams.get('page') || 'Home');
@@ -111,38 +114,40 @@ const PageWrapper = () => {
         page: currentPage,
         bookId: selectedBookId,
         topic: selectedTopic,
-        pathId: selectedLearningPathId
+        pathId: selectedLearningPathId,
+        noteId: selectedNoteId
       }, '', `?page=${encodeURIComponent(currentPage)}`);
     }
     return () => window.removeEventListener('popstate', handlePopState);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Centralized navigation handler
-  const navigateTo = (page, bookId = null, topic = null, pathId = null, replace = false) => {
+  const navigateTo = (page, bookId = null, topic = null, pathId = null, replace = false, noteId = null) => {
     let finalPage = page;
     let isReplace = replace;
 
     // Intercept auth
     if (!loading && !isAuthenticated && !PUBLIC_PAGES.includes(page)) {
       finalPage = 'Login';
-      bookId = null; topic = null; pathId = null;
+      bookId = null; topic = null; pathId = null; noteId = null;
     } else if (!loading && isAuthenticated) {
       if (['Login', 'Sign Up', 'Reset Pass'].includes(page) || (isAdmin && page === 'Home')) {
         finalPage = isAdmin ? 'Admin' : 'Dashboard';
-        bookId = null; topic = null; pathId = null;
+        bookId = null; topic = null; pathId = null; noteId = null;
       }
     }
 
     if (isReplace) {
-      window.history.replaceState({ page: finalPage, bookId, topic, pathId }, '', `?page=${encodeURIComponent(finalPage)}`);
+      window.history.replaceState({ page: finalPage, bookId, topic, pathId, noteId }, '', `?page=${encodeURIComponent(finalPage)}`);
     } else {
-      window.history.pushState({ page: finalPage, bookId, topic, pathId }, '', `?page=${encodeURIComponent(finalPage)}`);
+      window.history.pushState({ page: finalPage, bookId, topic, pathId, noteId }, '', `?page=${encodeURIComponent(finalPage)}`);
     }
 
     setCurrentPage(finalPage);
     setSelectedBookId(bookId);
     setSelectedTopic(topic);
     setSelectedLearningPathId(pathId);
+    setSelectedNoteId(noteId);
     window.scrollTo(0, 0);
   };
 
@@ -180,6 +185,7 @@ const PageWrapper = () => {
       { name: 'Create Post', icon: <PlusSquare className="w-4 h-4" />, hidden: true, component: <CreatePostPage /> },
       { name: 'Topic', icon: <Library className="w-4 h-4" />, hidden: true, component: <TopicPage topicId={selectedTopic} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onBack={() => navigateTo('Library')} /> },
       { name: 'Learning Path', icon: <Map className="w-4 h-4" />, hidden: true, component: <LearningPathPage pathId={selectedLearningPathId} onBack={() => navigateTo('Learning Paths')} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
+      { name: 'Note Detail', icon: <FileText className="w-4 h-4" />, hidden: true, component: <NoteDetailPage noteId={selectedNoteId} onBack={() => navigateTo('Notes')} onNavigate={navigateTo} /> },
     );
   }
 
@@ -208,7 +214,7 @@ const PageWrapper = () => {
     <div className="flex flex-col min-h-screen transition-colors duration-300">
       {/* Page Content */}
       <div className="flex-1">
-        {['Dashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes'].includes(currentPage) ? (
+        {['Dashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail'].includes(currentPage) ? (
           <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
             {CurrentComponent}
           </DashboardLayout>

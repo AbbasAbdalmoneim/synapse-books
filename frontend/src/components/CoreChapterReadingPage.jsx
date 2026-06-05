@@ -49,6 +49,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [notes, setNotes] = useState('[]');
   const [isSavingNote, setIsSavingNote] = useState(false);
   const messagesEndRef = React.useRef(null);
+  const noteSaveTimerRef = React.useRef(null);
 
   const editor = useCreateBlockNote();
 
@@ -167,13 +168,13 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       });
   }, [bookId]);
 
-  // Fetch note for the current page
+  // Fetch note for the current book
   React.useEffect(() => {
-    if (!bookId || !pageNumber) return;
+    if (!bookId) return;
     const token = localStorage.getItem('synapse_token');
     if (!token) return;
     
-    apiFetch(`/api/notes/${bookId}?page=${pageNumber}`, {
+    apiFetch(`/api/notes/${bookId}`, {
       headers: { 'Authorization': `Bearer ${token}` }
     })
     .then(res => res.json())
@@ -185,46 +186,51 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       }
     })
     .catch(err => console.error('Error fetching note', err));
-  }, [bookId, pageNumber, editor]);
+  }, [bookId, editor]);
 
-  const handleNotesChange = async () => {
-    const content = editor.document;
-    setIsSavingNote(true);
-    const token = localStorage.getItem('synapse_token');
-    if (!token) {
+  const handleNotesChange = () => {
+    if (noteSaveTimerRef.current) {
+      clearTimeout(noteSaveTimerRef.current);
+    }
+
+    noteSaveTimerRef.current = setTimeout(async () => {
+      const content = editor.document;
+      setIsSavingNote(true);
+      const token = localStorage.getItem('synapse_token');
+      if (!token) {
+          setIsSavingNote(false);
+          return;
+      }
+
+      let currentChapter = book?.chapters?.find(ch => pageNumber >= ch.page_start && pageNumber <= ch.page_end) || null;
+      if (!currentChapter && book?.chapters?.length > 0) {
+        currentChapter = [...book.chapters].reverse().find(ch => pageNumber >= ch.page_start) || book.chapters[0];
+      }
+      const chapterId = currentChapter ? currentChapter.id : null;
+      const chapterTitle = currentChapter ? currentChapter.title : null;
+      const bookTitle = book ? book.title : null;
+
+      try {
+        await apiFetch(`/api/notes`, {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}` 
+          },
+          body: JSON.stringify({ 
+            bookId, 
+            bookTitle,
+            chapterId,
+            chapterTitle,
+            content 
+          })
+        });
+      } catch (err) {
+        console.error('Error saving note', err);
+      } finally {
         setIsSavingNote(false);
-        return;
-    }
-
-    let currentChapter = book?.chapters?.find(ch => pageNumber >= ch.page_start && pageNumber <= ch.page_end) || null;
-    if (!currentChapter && book?.chapters?.length > 0) {
-      currentChapter = [...book.chapters].reverse().find(ch => pageNumber >= ch.page_start) || book.chapters[0];
-    }
-    const chapterId = currentChapter ? currentChapter.id : null;
-    const chapterTitle = currentChapter ? currentChapter.title : null;
-    const bookTitle = book ? book.title : null;
-
-    try {
-      await apiFetch(`/api/notes`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` 
-        },
-        body: JSON.stringify({ 
-          bookId, 
-          bookTitle,
-          chapterId,
-          chapterTitle,
-          pageNumber,
-          content 
-        })
-      });
-    } catch (err) {
-      console.error('Error saving note', err);
-    } finally {
-      setIsSavingNote(false);
-    }
+      }
+    }, 1000);
   };
 
   if (isLoading) {
