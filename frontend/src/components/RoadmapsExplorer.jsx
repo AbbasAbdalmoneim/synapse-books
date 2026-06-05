@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { apiFetch } from '../lib/api';
 import { 
   ArrowRight, 
   Code, 
@@ -21,41 +22,27 @@ import {
 
 const RoadmapsExplorer = ({ onSelectRoadmap }) => {
   const [learningPaths, setLearningPaths] = useState([]);
+  const [userPaths, setUserPaths] = useState([]);
   
   useEffect(() => {
-    fetch('http://localhost:4000/api/admin/learning-paths')
+    apiFetch('/api/learning-paths')
       .then(res => res.json())
       .then(data => {
         setLearningPaths(data.learningPaths || []);
       })
       .catch(err => console.error('Error fetching learning paths:', err));
+
+    apiFetch('/api/progress/dashboard')
+      .then(res => res.json())
+      .then(data => {
+        if (data.paths) setUserPaths(data.paths);
+      })
+      .catch(err => console.error('Error fetching user paths:', err));
   }, []);
 
 
   return (
     <div className="antialiased selection:bg-accent/30 selection:text-accent bg-bg font-inter transition-colors duration-300">
-      {/* Navigation */}
-      <nav className="fixed w-full z-50 bg-bg2/80 backdrop-blur-md border-b border-border transition-all duration-300">
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-3 cursor-pointer group">
-            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
-            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
-          </div>
-          <div className="hidden md:flex items-center gap-8 bg-bg2/60 px-8 py-3 rounded-[20px] border border-border backdrop-blur-md shadow-sm">
-            <a href="#" className="text-sm font-medium text-text2 hover:text-blue-600 transition-colors">Home</a>
-            <a href="#" className="text-sm font-medium text-purple-600 transition-colors">Learning Paths</a>
-            <a href="#" className="text-sm font-medium text-text2 hover:text-orange-500 transition-colors">Library</a>
-            <a href="#" className="text-sm font-medium text-text2 hover:text-text transition-colors">Community</a>
-          </div>
-          <div className="flex items-center gap-4">
-            <button className="hidden lg:block text-sm font-medium text-text2 hover:text-text px-4 py-2 transition-colors">Login</button>
-            <button className="bg-text text-bg px-6 py-2.5 rounded-full font-semibold text-sm hover:bg-accent hover:text-white transition-all shadow-lg hover:shadow-xl">
-              Get Started
-            </button>
-          </div>
-        </div>
-      </nav>
-
       {/* Hero Section */}
       <section className="relative pt-32 pb-20 overflow-hidden h-[500px] flex items-center bg-bg">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-purple-600/10 blur-[120px] rounded-full pointer-events-none"></div>
@@ -70,12 +57,64 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
               Discover Your Perfect <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-orange-500 bg-clip-text text-transparent">Learning Path</span>
             </h1>
             <p className="text-xl text-text2 leading-relaxed max-w-3xl mx-auto">
-              Explore expert-curated tracks or let our AI build a custom curriculum tailored to your exact goals.
+              Explore expert-curated tracks tailored to your exact goals.
             </p>
           </div>
         </div>
       </section>
 
+      {/* User Paths Section */}
+      <section className="py-12 relative bg-bg2 border-b border-border">
+        <div className="max-w-[1440px] mx-auto px-6 lg:px-12">
+          <h2 className="font-display font-bold text-3xl text-text mb-8">
+            Your Active Paths
+          </h2>
+          {userPaths.length > 0 ? (
+            <div className="grid lg:grid-cols-3 gap-8">
+              {userPaths.map((userPath) => (
+                <div key={userPath.path_id} className="group bg-bg rounded-3xl p-8 border border-border shadow-sm hover:-translate-y-2 hover:shadow-xl transition-all duration-300 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
+                  {userPath.learning_paths?.cover_url ? (
+                    <div className="w-16 h-16 rounded-2xl overflow-hidden mb-6 shadow-lg border border-border">
+                      <img src={userPath.learning_paths.cover_url} alt={userPath.learning_paths.title} className="w-full h-full object-cover" />
+                    </div>
+                  ) : (
+                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center mb-6 shadow-lg">
+                      <Target className="text-white text-2xl" />
+                    </div>
+                  )}
+                  <h3 className="font-display font-bold text-2xl text-text mb-2">
+                    {userPath.learning_paths?.title}
+                  </h3>
+                  <div className="mb-6">
+                    <div className="flex justify-between text-sm mb-2 text-text3 font-medium">
+                      <span>Progress</span>
+                      <span className="text-purple-600">In Progress</span>
+                    </div>
+                    <div className="w-full bg-bg3 rounded-full h-2">
+                      <div className="bg-gradient-to-r from-purple-500 to-cyan-500 h-2 rounded-full" style={{ width: '30%' }}></div>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => onSelectRoadmap(userPath.path_id)}
+                    className="w-full py-3 bg-accent-soft text-purple-700 dark:text-purple-400 rounded-xl font-bold hover:bg-purple-600 hover:text-white transition-all flex items-center justify-center gap-2"
+                  >
+                    Continue Journey <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-bg rounded-3xl p-8 border border-border flex flex-col items-center justify-center text-center py-16">
+              <div className="w-16 h-16 rounded-full bg-bg3 flex items-center justify-center mb-4">
+                <Target className="w-8 h-8 text-text3" />
+              </div>
+              <h3 className="text-xl font-bold text-text mb-2">No active paths</h3>
+              <p className="text-text2 mb-6">Start your journey by enrolling in a learning path below.</p>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Explore Popular Roadmaps Section */}
       <section className="py-20 relative bg-bg">

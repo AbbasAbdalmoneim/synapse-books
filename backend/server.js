@@ -10,6 +10,10 @@ const gamificationRoutes = require('./routes/gamification');
 const notesRoutes = require('./routes/notes');
 const adminRoutes = require('./routes/admin');
 const booksRoutes = require('./routes/books');
+const learningPathsRoutes = require('./routes/learningPaths');
+const authRoutes = require('./routes/auth');
+const { authenticate } = require('./middleware/authenticate');
+const { requireAdmin } = require('./middleware/requireAdmin');
 
 const app = express();
 
@@ -49,12 +53,15 @@ app.get('/', (req, res) => {
 });
 
 // ── Routes ────────────────────────────────────────────────────
+app.use('/api/auth',   authRoutes);
 app.use('/api/chat',   chatRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/gamification', gamificationRoutes);
-app.use('/api/admin', adminRoutes);
+app.use('/api/admin', authenticate, requireAdmin, adminRoutes);
+app.use('/api/learning-paths', learningPathsRoutes);
 app.use('/api/books', booksRoutes);
 app.use('/api/notes', notesRoutes);
+app.use('/api/progress', progressRoutes);
 
 // ── Health Check ──────────────────────────────────────────────
 app.get('/api/health', (req, res) => {

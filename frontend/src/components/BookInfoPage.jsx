@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { apiFetch } from '../lib/api';
 import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle } from 'lucide-react';
 
 const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
@@ -12,7 +13,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
       return;
     }
     
-    fetch(`http://localhost:4000/api/books/${bookId}`)
+    apiFetch(`/api/books/${bookId}`)
       .then(res => res.json())
       .then(data => {
         if (data.book) {

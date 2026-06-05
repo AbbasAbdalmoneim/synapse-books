@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { apiFetch } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import { 
   Users, 
   BookOpen, 
@@ -27,7 +29,8 @@ import {
   Save,
   RefreshCw,
   Key,
-  ArrowLeft
+  ArrowLeft,
+  LogOut
 } from 'lucide-react';
 
 const SidebarItem = ({ id, label, icon: Icon, activeTab, setActiveTab }) => (
@@ -45,6 +48,7 @@ const SidebarItem = ({ id, label, icon: Icon, activeTab, setActiveTab }) => (
 );
 
 const AdminPage = ({ onPathSelect }) => {
+  const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isAddingBook, setIsAddingBook] = useState(false);
   const [formData, setFormData] = useState({
@@ -73,7 +77,7 @@ const AdminPage = ({ onPathSelect }) => {
   const handleDeleteUserConfirm = async () => {
     if (userToDelete) {
       try {
-        const res = await fetch(`http://localhost:4000/api/admin/users/${userToDelete.id}`, { method: 'DELETE' });
+        const res = await apiFetch(`/api/admin/users/${userToDelete.id}`, { method: 'DELETE' });
         if (res.ok) {
           setAllUsersData(prev => prev.filter(u => u.id !== userToDelete.id));
           alert('User deleted successfully');
@@ -99,7 +103,7 @@ const AdminPage = ({ onPathSelect }) => {
   const handleSaveUserEdit = async () => {
     if (!userToEdit) return;
     try {
-      const res = await fetch(`http://localhost:4000/api/admin/users/${userToEdit.id}`, {
+      const res = await apiFetch(`/api/admin/users/${userToEdit.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -128,7 +132,7 @@ const AdminPage = ({ onPathSelect }) => {
   const handleDeleteBookConfirm = async () => {
     if (bookToDelete) {
       try {
-        const res = await fetch(`http://localhost:4000/api/admin/books/${bookToDelete.id}`, { method: 'DELETE' });
+        const res = await apiFetch(`/api/admin/books/${bookToDelete.id}`, { method: 'DELETE' });
         if (res.ok) {
           setAllBooksData(prev => prev.filter(b => b.id !== bookToDelete.id));
           alert('Book deleted successfully');
@@ -149,7 +153,7 @@ const AdminPage = ({ onPathSelect }) => {
       const genresArray = typeof bookToEdit.genres === 'string' ? bookToEdit.genres.split(',').map(s => s.trim()).filter(Boolean) : bookToEdit.genres;
       const tagsArray = typeof bookToEdit.tags === 'string' ? bookToEdit.tags.split(',').map(s => s.trim()).filter(Boolean) : bookToEdit.tags;
 
-      const res = await fetch(`http://localhost:4000/api/admin/books/${bookToEdit.id}`, {
+      const res = await apiFetch(`/api/admin/books/${bookToEdit.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -201,7 +205,7 @@ const AdminPage = ({ onPathSelect }) => {
   const [healthStats, setHealthStats] = useState({ database: 'Optimal', aiEngine: 'Online', storage: 'Optimal' });
 
   useEffect(() => {
-    fetch('http://localhost:4000/api/admin/stats')
+    apiFetch('/api/admin/stats')
       .then(res => res.json())
       .then(data => {
         setDashboardStats({
@@ -213,24 +217,24 @@ const AdminPage = ({ onPathSelect }) => {
       })
       .catch(err => console.error('Error fetching admin stats:', err));
 
-    fetch('http://localhost:4000/api/admin/users')
+    apiFetch('/api/admin/users')
       .then(res => res.json())
       .then(data => {
         setAllUsersData(data.users || []);
       })
       .catch(err => console.error('Error fetching admin users:', err));
 
-    fetch('http://localhost:4000/api/admin/health')
+    apiFetch('/api/admin/health')
       .then(res => res.json())
       .then(data => setHealthStats(data))
       .catch(err => console.error('Error fetching admin health:', err));
 
-    fetch('http://localhost:4000/api/admin/books')
+    apiFetch('/api/admin/books')
       .then(res => res.json())
       .then(data => setAllBooksData(data.books || []))
       .catch(err => console.error('Error fetching admin books:', err));
 
-    fetch('http://localhost:4000/api/admin/learning-paths')
+    apiFetch('/api/admin/learning-paths')
       .then(res => res.json())
       .then(data => setAllLearningPathsData(data.learningPaths || []))
       .catch(err => console.error('Error fetching learning paths:', err));
@@ -266,7 +270,7 @@ const AdminPage = ({ onPathSelect }) => {
     formDataToSend.append('pdf', pdfFile);
 
     try {
-      const response = await fetch('http://localhost:4000/api/admin/ingest-book', {
+      const response = await apiFetch('/api/admin/ingest-book', {
         method: 'POST',
         body: formDataToSend,
       });
@@ -339,7 +343,7 @@ const AdminPage = ({ onPathSelect }) => {
 
   useEffect(() => {
     if (activeTab === 'paths') {
-      fetch('http://localhost:4000/api/admin/books')
+      apiFetch('/api/admin/books')
         .then(res => res.json())
         .then(data => setBooksList(data.books || []))
         .catch(err => console.error(err));
@@ -367,7 +371,7 @@ const AdminPage = ({ onPathSelect }) => {
       .filter(Boolean);
 
     try {
-      const response = await fetch('http://localhost:4000/api/admin/learning-path', {
+      const response = await apiFetch('/api/admin/learning-path', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -494,10 +498,16 @@ const AdminPage = ({ onPathSelect }) => {
 
         <div className="p-4 border-t border-border">
           <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-bg transition-all cursor-pointer">
-            <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg" alt="Admin" className="w-10 h-10 rounded-full border-2 border-purple-500/20" />
+            {user?.avatar_url ? (
+              <img src={user.avatar_url} alt={user?.display_name || user?.email} className="w-10 h-10 rounded-full border-2 border-purple-500/20 object-cover" />
+            ) : (
+              <div className="w-10 h-10 rounded-full border-2 border-purple-500/20 bg-purple-500/10 flex items-center justify-center">
+                <span className="text-purple-600 font-bold text-lg uppercase">{user?.display_name?.[0] || user?.email?.[0] || 'A'}</span>
+              </div>
+            )}
             <div className="flex-1 min-w-0">
-              <p className="text-text font-bold text-sm truncate">Admin User</p>
-              <p className="text-text3 text-[10px] uppercase tracking-wider font-bold">Super Admin</p>
+              <p className="text-text font-bold text-sm truncate">{user?.display_name || user?.email || 'Admin User'}</p>
+              <p className="text-text3 text-[10px] uppercase tracking-wider font-bold">{user?.role || 'Admin'}</p>
             </div>
           </div>
         </div>
@@ -523,6 +533,13 @@ const AdminPage = ({ onPathSelect }) => {
             <button className="w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl relative transition-all">
               <Bell className="w-5 h-5" />
               <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
+            </button>
+            <button 
+              onClick={async () => { await logout(); window.location.href = '/?page=Home'; }} 
+              className="px-4 py-2 flex items-center gap-2 text-sm font-bold text-red-500 hover:text-white hover:bg-red-500 rounded-xl transition-all border border-red-500/20"
+            >
+              <LogOut className="w-4 h-4" />
+              Logout
             </button>
           </div>
         </header>
@@ -1544,7 +1561,7 @@ const AdminPage = ({ onPathSelect }) => {
             <button onClick={async () => {
               if (!newUserFormData.email || !newUserFormData.username) return alert('Email and Username are required');
               try {
-                const res = await fetch('http://localhost:4000/api/admin/users', {
+                const res = await apiFetch('/api/admin/users', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(newUserFormData)
@@ -1567,13 +1584,7 @@ const AdminPage = ({ onPathSelect }) => {
         </div>
       </div>
     )}
-    {isAddUserModalOpen && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4 overflow-y-auto">
-        <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-xl shadow-2xl my-8 relative">
-          {/* Add User Modal form content untouched */}
-        </div>
-      </div>
-    )}
+
 
     {bookToDelete && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">

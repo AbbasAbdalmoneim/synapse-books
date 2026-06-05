@@ -1,18 +1,22 @@
 import React, { useState, useEffect } from 'react';
+import { apiFetch } from '../lib/api';
 import { ArrowLeft, BookOpen, Target } from 'lucide-react';
 
 const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
   const [pathData, setPathData] = useState(null);
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [enrolling, setEnrolling] = useState(false);
+  const [isEnrolled, setIsEnrolled] = useState(false);
 
   useEffect(() => {
     if (pathId) {
-      fetch(`http://localhost:4000/api/admin/learning-path/${pathId}`)
+      apiFetch(`/api/learning-paths/${pathId}`)
         .then(res => res.json())
         .then(data => {
           setPathData(data.path);
           setBooks(data.books || []);
+          if (data.isEnrolled) setIsEnrolled(true);
           setLoading(false);
         })
         .catch(err => {
@@ -31,7 +35,7 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
   }
 
   return (
-    <div className="min-h-screen bg-bg font-inter p-8 pt-24">
+    <div className="min-h-screen bg-bg font-inter p-8">
       <div className="max-w-4xl mx-auto space-y-8">
         <button onClick={onBack} className="flex items-center gap-2 text-text3 hover:text-text transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back
@@ -55,35 +59,80 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
                  </span>
                ))}
              </div>
+             <div className="pt-4">
+               <button 
+                 onClick={() => {
+                   setEnrolling(true);
+                   apiFetch(`/api/learning-paths/${pathId}/enroll`, { method: 'POST' })
+                     .then(res => res.json())
+                     .then(data => {
+                       if (data.success || data.error === 'Already enrolled in this path') {
+                         setIsEnrolled(true);
+                       }
+                       setEnrolling(false);
+                     })
+                     .catch(err => {
+                       console.error(err);
+                       setEnrolling(false);
+                     });
+                 }}
+                 disabled={isEnrolled || enrolling}
+                 className={`px-8 py-3 rounded-xl font-bold transition-all shadow-md ${isEnrolled ? 'bg-green-500/20 text-green-500 border border-green-500/50 cursor-default' : 'gradient-brand text-white hover:shadow-lg hover:-translate-y-0.5'}`}
+               >
+                 {isEnrolled ? 'Enrolled' : enrolling ? 'Enrolling...' : 'Start Learning Path'}
+               </button>
+             </div>
            </div>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-8">
           <h2 className="text-2xl font-syne font-bold text-text flex items-center gap-2">
             <BookOpen className="w-6 h-6 text-purple-600" /> Curriculum
           </h2>
-          <div className="space-y-4">
-            {books.map((b, idx) => (
-              <div 
-                key={idx} 
-                className="bg-bg2 border border-border p-6 rounded-2xl flex gap-6 hover:border-purple-600/50 transition-colors cursor-pointer group"
-                onClick={() => onBookSelect && onBookSelect(b.books.id)}
-              >
-                {b.books.cover_url ? (
-                  <img src={b.books.cover_url} alt={b.books.title} className="w-12 h-16 object-cover rounded shadow-sm border border-border flex-shrink-0" />
-                ) : (
-                  <div className="w-12 h-16 bg-bg rounded flex items-center justify-center text-xl font-black text-text3 group-hover:text-purple-600 group-hover:bg-purple-600/10 transition-all flex-shrink-0 border border-border">
-                    {idx + 1}
-                  </div>
-                )}
-                <div className="flex-1">
-                  <h3 className="text-xl font-bold text-text group-hover:text-purple-500 transition-colors">{b.books.title}</h3>
-                  <p className="text-text3 text-sm mt-1">{b.books.author}</p>
-                </div>
-              </div>
-            ))}
-            {books.length === 0 && (
+          <div className="space-y-8">
+            {books.length === 0 ? (
               <div className="text-text3 italic p-4 bg-bg2 rounded-xl border border-border">No books assigned to this path yet.</div>
+            ) : (
+              (() => {
+                const sectionsMap = {};
+                books.forEach(b => {
+                  if (!b.books) return;
+                  const sec = b.section || 1;
+                  if (!sectionsMap[sec]) sectionsMap[sec] = [];
+                  sectionsMap[sec].push(b);
+                });
+                const sectionKeys = Object.keys(sectionsMap).map(Number).sort((a, b) => a - b);
+                
+                return sectionKeys.map(secNum => (
+                  <div key={secNum} className="space-y-4">
+                    <h3 className="text-lg font-bold text-text border-b border-border pb-2 flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-full bg-purple-600/20 text-purple-500 flex items-center justify-center text-xs">{secNum}</span>
+                      Section {secNum}
+                    </h3>
+                    <div className="space-y-4">
+                      {sectionsMap[secNum].map((b, idx) => (
+                        <div 
+                          key={idx} 
+                          className="bg-bg2 border border-border p-6 rounded-2xl flex gap-6 hover:border-purple-600/50 transition-colors cursor-pointer group"
+                          onClick={() => onBookSelect && onBookSelect(b.books.id)}
+                        >
+                          {b.books.cover_url ? (
+                            <img src={b.books.cover_url} alt={b.books.title} className="w-12 h-16 object-cover rounded shadow-sm border border-border flex-shrink-0" />
+                          ) : (
+                            <div className="w-12 h-16 bg-bg rounded flex items-center justify-center text-xl font-black text-text3 group-hover:text-purple-600 group-hover:bg-purple-600/10 transition-all flex-shrink-0 border border-border">
+                              {idx + 1}
+                            </div>
+                          )}
+                          <div className="flex-1">
+                            <h3 className="text-xl font-bold text-text group-hover:text-purple-500 transition-colors">{b.books.title}</h3>
+                            <p className="text-text3 text-sm mt-1">{b.books.author}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ));
+              })()
             )}
           </div>
         </div>

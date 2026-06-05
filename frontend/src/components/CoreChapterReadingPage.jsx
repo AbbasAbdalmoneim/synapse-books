@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { apiFetch } from '../lib/api';
 import { 
   ArrowLeft, 
   Bookmark, 
@@ -48,6 +49,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [notes, setNotes] = useState('[]');
   const [isSavingNote, setIsSavingNote] = useState(false);
   const messagesEndRef = React.useRef(null);
+  const noteSaveTimerRef = React.useRef(null);
 
   const editor = useCreateBlockNote();
 
@@ -77,7 +79,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       const bookTitle = book ? book.title : null;
       const chapterTitle = currentChapter ? currentChapter.title : null;
 
-      const res = await fetch('http://localhost:4000/api/chat', {
+      const res = await apiFetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: userMsg, bookId, chapterId, bookTitle, chapterTitle })
@@ -104,7 +106,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     try {
       const token = localStorage.getItem('synapse_token');
       if (!token) return;
-      const res = await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks`, {
+      const res = await apiFetch(`/api/books/${bookId}/bookmarks`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -122,13 +124,13 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     if (!token) return;
     try {
       if (isBookmarked) {
-        await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks/${pageNumber}`, { 
+        await apiFetch(`/api/books/${bookId}/bookmarks/${pageNumber}`, { 
           method: 'DELETE',
           headers: { 'Authorization': `Bearer ${token}` }
         });
         setBookmarks(prev => prev.filter(p => p !== pageNumber));
       } else {
-        await fetch(`http://localhost:4000/api/books/${bookId}/bookmarks`, {
+        await apiFetch(`/api/books/${bookId}/bookmarks`, {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
@@ -149,7 +151,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       return;
     }
     const token = localStorage.getItem('synapse_token');
-    fetch(`http://localhost:4000/api/books/${bookId}`, {
+    apiFetch(`/api/books/${bookId}`, {
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
     })
       .then(res => res.json())
@@ -166,13 +168,13 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       });
   }, [bookId]);
 
-  // Fetch note for the current page
+  // Fetch note for the current book
   React.useEffect(() => {
-    if (!bookId || !pageNumber) return;
+    if (!bookId) return;
     const token = localStorage.getItem('synapse_token');
     if (!token) return;
     
-    fetch(`http://localhost:4000/api/notes/${bookId}?page=${pageNumber}`, {
+    apiFetch(`/api/notes/${bookId}`, {
       headers: { 'Authorization': `Bearer ${token}` }
     })
     .then(res => res.json())
@@ -184,46 +186,51 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       }
     })
     .catch(err => console.error('Error fetching note', err));
-  }, [bookId, pageNumber, editor]);
+  }, [bookId, editor]);
 
-  const handleNotesChange = async () => {
-    const content = editor.document;
-    setIsSavingNote(true);
-    const token = localStorage.getItem('synapse_token');
-    if (!token) {
+  const handleNotesChange = () => {
+    if (noteSaveTimerRef.current) {
+      clearTimeout(noteSaveTimerRef.current);
+    }
+
+    noteSaveTimerRef.current = setTimeout(async () => {
+      const content = editor.document;
+      setIsSavingNote(true);
+      const token = localStorage.getItem('synapse_token');
+      if (!token) {
+          setIsSavingNote(false);
+          return;
+      }
+
+      let currentChapter = book?.chapters?.find(ch => pageNumber >= ch.page_start && pageNumber <= ch.page_end) || null;
+      if (!currentChapter && book?.chapters?.length > 0) {
+        currentChapter = [...book.chapters].reverse().find(ch => pageNumber >= ch.page_start) || book.chapters[0];
+      }
+      const chapterId = currentChapter ? currentChapter.id : null;
+      const chapterTitle = currentChapter ? currentChapter.title : null;
+      const bookTitle = book ? book.title : null;
+
+      try {
+        await apiFetch(`/api/notes`, {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}` 
+          },
+          body: JSON.stringify({ 
+            bookId, 
+            bookTitle,
+            chapterId,
+            chapterTitle,
+            content 
+          })
+        });
+      } catch (err) {
+        console.error('Error saving note', err);
+      } finally {
         setIsSavingNote(false);
-        return;
-    }
-
-    let currentChapter = book?.chapters?.find(ch => pageNumber >= ch.page_start && pageNumber <= ch.page_end) || null;
-    if (!currentChapter && book?.chapters?.length > 0) {
-      currentChapter = [...book.chapters].reverse().find(ch => pageNumber >= ch.page_start) || book.chapters[0];
-    }
-    const chapterId = currentChapter ? currentChapter.id : null;
-    const chapterTitle = currentChapter ? currentChapter.title : null;
-    const bookTitle = book ? book.title : null;
-
-    try {
-      await fetch(`http://localhost:4000/api/notes`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` 
-        },
-        body: JSON.stringify({ 
-          bookId, 
-          bookTitle,
-          chapterId,
-          chapterTitle,
-          pageNumber,
-          content 
-        })
-      });
-    } catch (err) {
-      console.error('Error saving note', err);
-    } finally {
-      setIsSavingNote(false);
-    }
+      }
+    }, 1000);
   };
 
   if (isLoading) {

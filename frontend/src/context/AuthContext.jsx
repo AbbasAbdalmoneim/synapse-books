@@ -1,0 +1,136 @@
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+
+const AuthContext = createContext(null);
+
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(() => localStorage.getItem('synapse_token'));
+  const [loading, setLoading] = useState(true);
+
+  // Fetch the current user profile using the stored token
+  const fetchUser = useCallback(async (accessToken) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+
+      if (!res.ok) {
+        // Token is invalid or expired — clear it
+        localStorage.removeItem('synapse_token');
+        setToken(null);
+        setUser(null);
+        return null;
+      }
+
+      const data = await res.json();
+      setUser(data);
+      return data;
+    } catch (err) {
+      console.error('Failed to fetch user:', err);
+      localStorage.removeItem('synapse_token');
+      setToken(null);
+      setUser(null);
+      return null;
+    }
+  }, []);
+
+  // On mount: if a token exists, validate it by fetching the user
+  useEffect(() => {
+    if (token) {
+      fetchUser(token).finally(() => setLoading(false));
+    } else {
+      setLoading(false);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Login ────────────────────────────────────────────────────
+  const login = async (email, password) => {
+    const res = await fetch(`${API_BASE}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || 'Login failed');
+    }
+
+    const accessToken = data.session.access_token;
+    localStorage.setItem('synapse_token', accessToken);
+    setToken(accessToken);
+
+    // Fetch full user profile (includes role, streaks, etc.)
+    await fetchUser(accessToken);
+
+    return data;
+  };
+
+  // ── Sign Up ──────────────────────────────────────────────────
+  const signup = async (displayName, email, password) => {
+    const res = await fetch(`${API_BASE}/api/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, display_name: displayName }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || 'Sign up failed');
+    }
+
+    return data;
+  };
+
+  // ── Logout ───────────────────────────────────────────────────
+  const logout = async () => {
+    // Best-effort server-side sign out
+    if (token) {
+      try {
+        await fetch(`${API_BASE}/api/auth/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {
+        // Ignore errors — we clear locally regardless
+      }
+    }
+
+    localStorage.removeItem('synapse_token');
+    setToken(null);
+    setUser(null);
+  };
+
+  // ── Derived state ────────────────────────────────────────────
+  const isAuthenticated = !!user;
+  const isAdmin = user?.role === 'admin';
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        loading,
+        isAuthenticated,
+        isAdmin,
+        login,
+        signup,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}

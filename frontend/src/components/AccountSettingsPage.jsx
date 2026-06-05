@@ -43,56 +43,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
   };
 
   return (
-    <div className="flex min-h-screen bg-bg font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
-      
-      {/* Left Sidebar */}
-      <aside className="w-64 bg-bg2 border-r border-border flex-shrink-0 fixed h-full z-40 hidden lg:flex flex-col transition-colors duration-300">
-        <div className="p-6 flex-1">
-          <div className="flex items-center gap-2 mb-12 cursor-pointer group">
-            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
-            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
-          </div>
-          
-          <nav className="space-y-2">
-            {[
-              { name: 'Dashboard', icon: Home },
-              { name: 'My Courses', icon: BookOpen },
-              { name: 'Progress', icon: BarChart3 },
-              { name: 'Community', icon: Users },
-              { name: 'Achievements', icon: Trophy },
-            ].map((item) => (
-              <a 
-                key={item.name}
-                href="#" 
-                className="flex items-center gap-3 px-4 py-3 rounded-xl text-text2 hover:bg-bg hover:text-text transition-all group"
-              >
-                <item.icon className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                <span className="font-medium text-sm">{item.name}</span>
-              </a>
-            ))}
-            
-            <div className="pt-4 border-t border-border mt-4">
-              <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl bg-accent-soft text-accent border border-accent/10 shadow-sm transition-all font-semibold text-sm">
-                <Settings className="w-5 h-5" />
-                <span>Settings</span>
-              </a>
-            </div>
-          </nav>
-        </div>
-
-        <div className="p-6 border-t border-border bg-bg2">
-          <div className="flex items-center gap-3">
-            <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg" alt="User" className="w-10 h-10 rounded-full shadow-sm" />
-            <div className="flex-1">
-              <p className="text-sm font-semibold text-text">Sarah Chen</p>
-              <p className="text-xs text-text3">Pro Member</p>
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <main className="flex-1 lg:ml-64 flex flex-col min-h-screen">
+    <>
+      <div className="flex-1 flex flex-col min-h-screen">
         
         {/* Header */}
         <header className="bg-bg2/80 backdrop-blur-xl border-b border-border sticky top-0 z-30">
@@ -377,8 +329,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
           </div>
 
         </div>
-      </main>
-    </div>
+      </div>
+    </>
   );
 };
 

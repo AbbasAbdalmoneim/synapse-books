@@ -498,6 +498,7 @@ router.get('/learning-path/:id', async (req, res) => {
             .from('learning_path_books')
             .select(`
                 position,
+                section,
                 books (
                     id, title, author, cover_url, description
                 )

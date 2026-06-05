@@ -5,7 +5,7 @@ import {
   ArrowLeft 
 } from 'lucide-react';
 
-const ResetPasswordPage = () => {
+const ResetPasswordPage = ({ onNavigate }) => {
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-bg overflow-hidden font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
       
@@ -31,7 +31,7 @@ const ResetPasswordPage = () => {
               <p className="text-text2 text-base leading-relaxed">Enter your email address and we will send you a link to reset your password</p>
             </div>
 
-            <form className="space-y-6">
+            <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
               
               <div>
                 <label htmlFor="email" className="block text-sm font-semibold text-text2 mb-2">Email</label>
@@ -52,26 +52,35 @@ const ResetPasswordPage = () => {
 
               <button 
                 type="submit" 
-                className="w-full bg-gradient-to-r from-cyan-500 to-purple-600 text-white px-6 py-4 rounded-2xl font-bold text-base hover:shadow-lg hover:shadow-purple-500/30 transition-all transform hover:-translate-y-0.5"
+                disabled
+                className="w-full bg-gradient-to-r from-cyan-500 to-purple-600 text-white px-6 py-4 rounded-2xl font-bold text-base hover:shadow-lg hover:shadow-purple-500/30 transition-all transform hover:-translate-y-0.5 opacity-60 cursor-not-allowed"
               >
-                Send Reset Link
+                Send Reset Link (Coming Soon)
               </button>
 
             </form>
 
             <div className="mt-8 pt-6 border-t border-border">
-              <a href="#" className="flex items-center justify-center gap-2 text-text2 hover:text-cyan-600 transition-colors font-medium text-sm group">
+              <button
+                onClick={() => onNavigate?.('Login')}
+                className="flex items-center justify-center gap-2 text-text2 hover:text-cyan-600 transition-colors font-medium text-sm group w-full"
+              >
                 <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
                 <span>Back to Login</span>
-              </a>
+              </button>
             </div>
 
           </div>
 
           <div className="mt-8 text-center">
             <p className="text-text3 text-sm">
-              Don't have an account? 
-              <a href="#" className="text-purple-600 hover:text-cyan-600 font-semibold transition-colors">Sign Up</a>
+              Don't have an account?{' '}
+              <button
+                onClick={() => onNavigate?.('Sign Up')}
+                className="text-purple-600 hover:text-cyan-600 font-semibold transition-colors"
+              >
+                Sign Up
+              </button>
             </p>
           </div>
 
@@ -82,5 +91,3 @@ const ResetPasswordPage = () => {
 };
 
 export default ResetPasswordPage;
-
-

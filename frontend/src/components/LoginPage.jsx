@@ -1,10 +1,31 @@
 import React, { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 
-const LoginPage = () => {
+const LoginPage = ({ onNavigate }) => {
+  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setIsLoading(true);
+
+    try {
+      await login(email, password);
+      // AuthContext will set user state, PageWrapper will redirect to Dashboard
+    } catch (err) {
+      setError(err.message || 'Failed to log in. Please check your credentials.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -85,8 +106,16 @@ const LoginPage = () => {
                 <p className="text-text2 text-base">Welcome back! Please enter your credentials.</p>
               </div>
 
+              {/* Error Message */}
+              {error && (
+                <div className="mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-medium flex items-center gap-3">
+                  <i className="fa-solid fa-circle-exclamation text-lg"></i>
+                  {error}
+                </div>
+              )}
+
               {/* Form */}
-              <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
+              <form className="space-y-6" onSubmit={handleSubmit}>
                 {/* Email Input */}
                 <div>
                   <label htmlFor="email" className="block text-sm font-semibold text-text mb-2">Email</label>
@@ -97,8 +126,12 @@ const LoginPage = () => {
                     <input
                       type="email"
                       id="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                       placeholder="user@email.com"
-                      className="w-full bg-bg2 border border-border rounded-2xl pl-12 pr-4 py-4 text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all"
+                      required
+                      disabled={isLoading}
+                      className="w-full bg-bg2 border border-border rounded-2xl pl-12 pr-4 py-4 text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50"
                     />
                   </div>
                 </div>
@@ -113,8 +146,12 @@ const LoginPage = () => {
                     <input
                       type={showPassword ? "text" : "password"}
                       id="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
                       placeholder="************"
-                      className="w-full bg-bg2 border border-border rounded-2xl pl-12 pr-12 py-4 text-text placeholder:text-text3 focus:outline-none focus:border-neon-purple focus:ring-2 focus:ring-neon-purple/20 transition-all"
+                      required
+                      disabled={isLoading}
+                      className="w-full bg-bg2 border border-border rounded-2xl pl-12 pr-12 py-4 text-text placeholder:text-text3 focus:outline-none focus:border-neon-purple focus:ring-2 focus:ring-neon-purple/20 transition-all disabled:opacity-50"
                     />
                     <button
                       type="button"
@@ -135,15 +172,32 @@ const LoginPage = () => {
                     />
                     <span className="text-sm text-text2 font-medium group-hover:text-text transition-colors">Remember me</span>
                   </label>
-                  <a href="#" className="text-sm font-semibold text-neon-cyan hover:text-neon-purple transition-colors">Forgot Password?</a>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate?.('Reset Pass')}
+                    className="text-sm font-semibold text-neon-cyan hover:text-neon-purple transition-colors"
+                  >
+                    Forgot Password?
+                  </button>
                 </div>
 
                 {/* Login Button */}
                 <button
                   type="submit"
-                  className="w-full bg-gradient-to-r from-neon-cyan via-neon-purple to-neon-orange text-white font-bold text-base py-4 rounded-2xl hover:shadow-neon-purple transition-all transform hover:-translate-y-0.5"
+                  disabled={isLoading}
+                  className="w-full bg-gradient-to-r from-neon-cyan via-neon-purple to-neon-orange text-white font-bold text-base py-4 rounded-2xl hover:shadow-neon-purple transition-all transform hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-3"
                 >
-                  LOGIN
+                  {isLoading ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Logging in...
+                    </>
+                  ) : (
+                    'LOGIN'
+                  )}
                 </button>
 
                 {/* Divider */}
@@ -158,11 +212,11 @@ const LoginPage = () => {
 
                 {/* Social Login Buttons */}
                 <div className="space-y-3">
-                  <button type="button" className="w-full bg-bg2 border border-border hover:border-accent text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg">
+                  <button type="button" className="w-full bg-bg2 border border-border hover:border-accent text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg opacity-60 cursor-not-allowed" disabled>
                     <i className="fa-brands fa-google text-xl text-red-500"></i>
                     Continue with Google
                   </button>
-                  <button type="button" className="w-full bg-bg2 border border-border hover:border-accent text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg">
+                  <button type="button" className="w-full bg-bg2 border border-border hover:border-accent text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg opacity-60 cursor-not-allowed" disabled>
                     <i className="fa-brands fa-github text-xl text-text"></i>
                     Continue with GitHub
                   </button>
@@ -172,7 +226,13 @@ const LoginPage = () => {
                 <div className="text-center pt-6 border-t border-border mt-8">
                   <p className="text-text2 text-base">
                     Don't have an account?
-                    <a href="#" className="font-bold text-neon-purple hover:text-neon-cyan transition-colors ml-1">Sign Up</a>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate?.('Sign Up')}
+                      className="font-bold text-neon-purple hover:text-neon-cyan transition-colors ml-1"
+                    >
+                      Sign Up
+                    </button>
                   </p>
                 </div>
               </form>
@@ -197,5 +257,3 @@ const LoginPage = () => {
 };
 
 export default LoginPage;
-
-
