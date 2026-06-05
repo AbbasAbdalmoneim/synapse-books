@@ -96,6 +96,7 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
               (() => {
                 const sectionsMap = {};
                 books.forEach(b => {
+                  if (!b.books) return;
                   const sec = b.section || 1;
                   if (!sectionsMap[sec]) sectionsMap[sec] = [];
                   sectionsMap[sec].push(b);

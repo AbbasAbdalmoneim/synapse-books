@@ -94,7 +94,9 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
     apiFetch('/api/progress/dashboard')
       .then(res => res.json())
       .then(data => {
-        if (data.books) setUserBooks(data.books);
+        if (data.books) {
+          setUserBooks(data.books.filter(b => b && b.books));
+        }
       })
       .catch(err => console.error('Error fetching user books:', err));
   }, [topicFilter, levelFilter]);

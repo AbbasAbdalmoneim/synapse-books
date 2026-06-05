@@ -1,12 +1,15 @@
 import React from 'react'
 import { AuthProvider } from './context/AuthContext'
 import PageWrapper from './components/PageWrapper'
+import ErrorBoundary from './components/ErrorBoundary'
 
 function App() {
   return (
-    <AuthProvider>
-      <PageWrapper />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <PageWrapper />
+      </AuthProvider>
+    </ErrorBoundary>
   )
 }
 

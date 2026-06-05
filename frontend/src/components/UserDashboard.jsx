@@ -38,8 +38,41 @@ const UserDashboard = ({ onNavigate }) => {
     fetchDashboard();
   }, []);
 
-  const { books, paths, notes } = dashboardData;
-  const currentPath = paths && paths.length > 0 ? paths[0] : null;
+  const { books: rawBooks, paths: rawPaths, notes } = dashboardData;
+  const books = rawBooks ? rawBooks.filter(b => b && b.books) : [];
+  const paths = rawPaths ? rawPaths.filter(p => p && p.learning_paths) : [];
+  const currentPath = paths.length > 0 ? paths[0] : null;
+
+  const getNotePreview = (content) => {
+    if (!content) return "Empty note";
+    try {
+      let parsed = content;
+      if (typeof content === 'string') {
+        if (content.trim().startsWith('[')) {
+          parsed = JSON.parse(content);
+        } else {
+          return content;
+        }
+      }
+      if (Array.isArray(parsed)) {
+        let text = "";
+        parsed.forEach(block => {
+          if (block.content && Array.isArray(block.content)) {
+            block.content.forEach(c => {
+              if (c.type === 'text' && c.text) text += c.text + " ";
+            });
+          }
+          text += " ";
+        });
+        return text.trim() || "Empty note";
+      }
+      if (typeof content === 'object') return JSON.stringify(content);
+      return String(content);
+    } catch (e) {
+      if (typeof content === 'object') return JSON.stringify(content);
+      return String(content);
+    }
+  };
 
   return (
     <>
@@ -287,7 +320,7 @@ const UserDashboard = ({ onNavigate }) => {
                           <i className="fa-solid fa-highlighter text-purple-600 dark:text-purple-400 text-sm"></i>
                         </div>
                         <div className="flex-1">
-                          <p className="text-sm text-text font-medium mb-1 line-clamp-2">{note.content}</p>
+                          <p className="text-sm text-text font-medium mb-1 line-clamp-2">{getNotePreview(note.content)}</p>
                           <div className="flex items-center gap-3 text-xs text-text3">
                             <span className="truncate max-w-[150px]">{note.book_title || "Unknown Book"} {note.chapter_title ? `- ${note.chapter_title}` : ''}</span>
                             <span>•</span>
