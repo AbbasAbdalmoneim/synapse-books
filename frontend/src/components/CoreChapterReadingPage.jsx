@@ -20,7 +20,11 @@ import {
   ZoomIn,
   ZoomOut,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -51,7 +55,26 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const messagesEndRef = React.useRef(null);
   const noteSaveTimerRef = React.useRef(null);
 
+  // Immersive Mode States
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFocusMode, setIsFocusMode] = useState(false);
+  const [readerTheme, setReaderTheme] = useState(localStorage.getItem('reader-theme') || 'light');
+  const [isHoveringContent, setIsHoveringContent] = useState(false);
+  const readerContainerRef = React.useRef(null);
+
   const editor = useCreateBlockNote();
+
+  const toggleFocusMode = () => {
+    setIsFocusMode(!isFocusMode);
+    if (!isFocusMode) {
+      setShowTutor(false);
+    }
+  };
+
+  const handleThemeChange = (theme) => {
+    setReaderTheme(theme);
+    localStorage.setItem('reader-theme', theme);
+  };
 
   const progressPercentage = numPages ? Math.round((pageNumber / numPages) * 100) : 0;
 
@@ -62,6 +85,28 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   React.useEffect(() => {
     scrollToBottom();
   }, [chatMessages]);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      readerContainerRef.current?.requestFullscreen().catch(err => {
+        console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+      });
+    } else {
+      document.exitFullscreen();
+    }
+  };
+
+  React.useEffect(() => {
+    const handleFullscreenChange = () => {
+      const active = !!document.fullscreenElement;
+      setIsFullscreen(active);
+      if (active) {
+        setShowTutor(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
 
   const handleSendMessage = async () => {
     if (!chatInput.trim() || isChatLoading) return;
@@ -250,13 +295,20 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
+    <div 
+      ref={readerContainerRef}
+      className={`flex h-screen overflow-hidden font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300 ${readerTheme} ${isFullscreen ? 'fixed inset-0 z-[100]' : ''}`}
+    >
       
       {/* Left Section: Reading Canvas */}
-      <div className={`w-full ${showTutor ? 'lg:w-[65%]' : 'lg:w-full'} flex flex-col bg-bg2 overflow-y-auto border-r border-border transition-all duration-500`}>
+      <div 
+        className={`w-full ${showTutor ? 'lg:w-[65%]' : 'lg:w-full'} flex flex-col bg-bg overflow-y-auto border-r border-border transition-all duration-500`}
+        onMouseEnter={() => setIsHoveringContent(true)}
+        onMouseLeave={() => setIsHoveringContent(false)}
+      >
         
-        {/* Top Navigation Bar */}
-        <div className="sticky top-0 z-40 bg-bg2/80 backdrop-blur-md border-b border-border px-6 lg:px-12 py-4 shadow-sm">
+        {/* Top Navigation Bar - Hidden in Focus Mode */}
+        <div className={`sticky top-0 z-40 bg-bg2/80 backdrop-blur-md border-b border-border px-6 lg:px-12 py-4 shadow-sm transition-all duration-500 ${isFocusMode ? '-translate-y-full opacity-0 pointer-events-none absolute w-full' : 'translate-y-0 opacity-100'}`}>
           <div className="flex items-center justify-between mb-4">
             <button onClick={onBack} className="flex items-center gap-2 text-text2 hover:text-cyan-500 transition-colors group">
               <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
@@ -264,13 +316,23 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
             </button>
             <div className="flex items-center gap-4">
               <button 
+                onClick={toggleFocusMode}
+                className={`w-10 h-10 rounded-xl bg-bg flex items-center justify-center transition-all border border-border text-text2 hover:text-accent hover:border-accent/30 ${isFocusMode ? 'text-accent border-accent/50 bg-accent-soft/30' : ''}`}
+                title="Immersive Mode"
+              >
+                <Eye className="w-5 h-5" />
+              </button>
+              <button 
+                onClick={toggleFullscreen}
+                className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-cyan-500 transition-all border border-border hover:border-cyan-500/30"
+              >
+                {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
+              </button>
+              <button 
                 onClick={toggleBookmark}
                 className={`w-10 h-10 rounded-xl bg-bg flex items-center justify-center transition-all border ${bookmarks.includes(pageNumber) ? 'text-accent border-accent/50' : 'text-text2 hover:text-accent border-border hover:border-accent/30'}`}
               >
                 <Bookmark className="w-5 h-5" fill={bookmarks.includes(pageNumber) ? 'currentColor' : 'none'} />
-              </button>
-              <button className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-orange-500 transition-all border border-border hover:border-orange-500/30">
-                <MoreVertical className="w-5 h-5" />
               </button>
             </div>
           </div>
@@ -332,9 +394,92 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           </div>
         </div>
 
+        {/* Floating Controls for Immersive Mode */}
+        {isFocusMode && (
+          <div className={`fixed top-6 right-6 z-50 flex items-center gap-3 transition-all duration-500 ${isHoveringContent ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
+            <div className="flex items-center gap-1 bg-bg2/80 backdrop-blur-xl border border-border p-1.5 rounded-2xl shadow-2xl">
+              <button 
+                onClick={() => handleThemeChange('light')}
+                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'light' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
+              >
+                <div className="w-4 h-4 rounded-full bg-white border border-border"></div>
+              </button>
+              <button 
+                onClick={() => handleThemeChange('sepia')}
+                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'sepia' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
+              >
+                <div className="w-4 h-4 rounded-full bg-[#f4ecd8] border border-[#d3c6aa]"></div>
+              </button>
+              <button 
+                onClick={() => handleThemeChange('dark')}
+                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'dark' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
+              >
+                <div className="w-4 h-4 rounded-full bg-[#0a0a0f] border border-white/20"></div>
+              </button>
+              <div className="w-px h-6 bg-border mx-1"></div>
+              <button 
+                onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
+                className="p-2 text-text3 hover:text-text hover:bg-bg rounded-lg transition-colors"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              <button 
+                onClick={() => setScale(s => Math.min(3, s + 0.2))}
+                className="p-2 text-text3 hover:text-text hover:bg-bg rounded-lg transition-colors"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              <div className="w-px h-6 bg-border mx-1"></div>
+              <button 
+                onClick={toggleFocusMode}
+                className="p-2 text-accent hover:bg-accent-soft rounded-lg transition-colors"
+                title="Exit Immersive Mode"
+              >
+                <EyeOff className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Floating Navigation for Immersive Mode */}
+        {isFocusMode && (
+          <div className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-50 flex items-center gap-6 transition-all duration-500 ${isHoveringContent ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+            <div className="flex items-center gap-4 bg-bg2/80 backdrop-blur-xl border border-border p-2 rounded-2xl shadow-2xl">
+              <button 
+                onClick={() => setPageNumber(p => Math.max(1, p - 1))}
+                disabled={pageNumber <= 1}
+                className="w-12 h-12 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent disabled:opacity-30 transition-all border border-border"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+              
+              <div className="flex flex-col items-center min-w-[100px]">
+                <span className="text-[10px] font-bold text-text3 uppercase tracking-widest mb-0.5">Page</span>
+                <span className="text-sm font-black text-text font-mono tracking-tighter">
+                  {pageNumber} <span className="text-text3 mx-1">/</span> {numPages || '-'}
+                </span>
+              </div>
+
+              <button 
+                onClick={() => setPageNumber(p => Math.min(numPages || p, p + 1))}
+                disabled={pageNumber >= numPages}
+                className="w-12 h-12 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent disabled:opacity-30 transition-all border border-border"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Reading Content Area */}
-        <div className="flex-1 overflow-y-auto bg-bg2 flex justify-center py-8">
-          <div className="shadow-2xl border border-border bg-white" style={{ minWidth: 'min-content' }}>
+        <div className={`flex-1 overflow-y-auto bg-bg flex justify-center transition-all duration-500 ${isFocusMode ? 'py-0' : 'py-8'}`}>
+          <div 
+            className={`transition-all duration-500 ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white`} 
+            style={{ 
+              minWidth: 'min-content',
+              filter: readerTheme === 'dark' ? 'invert(0.9) hue-rotate(180deg)' : readerTheme === 'sepia' ? 'sepia(0.3) contrast(1.1) brightness(0.95)' : 'none'
+            }}
+          >
             {book && (
               <Document
                 file={`http://localhost:4000/api/books/${book.id}/pdf`}
@@ -365,7 +510,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       </div>
 
       {/* Right Section: Interactive Panel */}
-      <div className={`hidden lg:flex flex-col bg-bg2 border-l border-border shadow-2xl overflow-hidden transition-all duration-500 ${showTutor ? 'lg:w-[35%] translate-x-0 opacity-100' : 'lg:w-0 translate-x-full opacity-0 border-none'}`}>
+      <div className={`hidden lg:flex flex-col bg-bg2 border-l border-border shadow-2xl overflow-hidden transition-all duration-500 ${showTutor && !isFocusMode ? 'lg:w-[35%] translate-x-0 opacity-100' : 'lg:w-0 translate-x-full opacity-0 border-none'}`}>
         
         {/* Audio Player */}
         <div className="p-6 border-b border-border bg-accent-soft/30 transition-colors duration-300">

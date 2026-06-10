@@ -33,6 +33,22 @@
   --accent-soft: rgba(124, 109, 250, 0.05);
 }
 
+.sepia {
+  --bg: #f4ecd8;
+  --bg2: #fdf6e3;
+  --bg3: #eee8d5;
+  --text: #5b4636;
+  --text2: #857b6d;
+  --text3: #a69a8c;
+  --card: #fdf6e3;
+  --card2: #eee8d5;
+  --border: #d3c6aa;
+  --glass-bg: rgba(253, 246, 227, 0.85);
+  --glass-border: rgba(91, 70, 54, 0.1);
+  --accent-light: rgba(181, 137, 0, 0.1);
+  --accent-soft: #fcf4dc;
+}
+
 @layer base {
   html {
     @apply transition-colors duration-300;
