@@ -1,6 +1,52 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
-import { ArrowLeft, BookOpen, Target } from 'lucide-react';
+import { ArrowLeft, BookOpen, Target, ChevronDown, ChevronRight } from 'lucide-react';
+
+const CurriculumSection = ({ secNum, books, onBookSelect, defaultExpanded = true }) => {
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+
+  return (
+    <div className="space-y-4">
+      <h3 
+        className="text-lg font-bold text-text border-b border-border pb-2 flex items-center justify-between cursor-pointer group hover:border-purple-600/50 transition-colors"
+        onClick={() => setIsExpanded(!isExpanded)}
+      >
+        <div className="flex items-center gap-2">
+          <span className="w-6 h-6 rounded-full bg-purple-600/20 text-purple-500 flex items-center justify-center text-xs">{secNum}</span>
+          <span>Section {secNum}</span>
+        </div>
+        <div className="flex items-center gap-2 text-text3 group-hover:text-purple-600 transition-colors">
+          <span className="text-[10px] font-bold uppercase tracking-widest">{books.length} Books</span>
+          {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+        </div>
+      </h3>
+      
+      {isExpanded && (
+        <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+          {books.map((b, idx) => (
+            <div 
+              key={idx} 
+              className="bg-bg2 border border-border p-6 rounded-2xl flex gap-6 hover:border-purple-600/50 transition-colors cursor-pointer group"
+              onClick={() => onBookSelect && onBookSelect(b.books.id)}
+            >
+              {b.books.cover_url ? (
+                <img src={b.books.cover_url} alt={b.books.title} className="w-12 h-16 object-cover rounded shadow-sm border border-border flex-shrink-0" />
+              ) : (
+                <div className="w-12 h-16 bg-bg rounded flex items-center justify-center text-xl font-black text-text3 group-hover:text-purple-600 group-hover:bg-purple-600/10 transition-all flex-shrink-0 border border-border">
+                  {idx + 1}
+                </div>
+              )}
+              <div className="flex-1">
+                <h3 className="text-xl font-bold text-text group-hover:text-purple-500 transition-colors">{b.books.title}</h3>
+                <p className="text-text3 text-sm mt-1">{b.books.author}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
   const [pathData, setPathData] = useState(null);
@@ -104,33 +150,13 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
                 const sectionKeys = Object.keys(sectionsMap).map(Number).sort((a, b) => a - b);
                 
                 return sectionKeys.map(secNum => (
-                  <div key={secNum} className="space-y-4">
-                    <h3 className="text-lg font-bold text-text border-b border-border pb-2 flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-full bg-purple-600/20 text-purple-500 flex items-center justify-center text-xs">{secNum}</span>
-                      Section {secNum}
-                    </h3>
-                    <div className="space-y-4">
-                      {sectionsMap[secNum].map((b, idx) => (
-                        <div 
-                          key={idx} 
-                          className="bg-bg2 border border-border p-6 rounded-2xl flex gap-6 hover:border-purple-600/50 transition-colors cursor-pointer group"
-                          onClick={() => onBookSelect && onBookSelect(b.books.id)}
-                        >
-                          {b.books.cover_url ? (
-                            <img src={b.books.cover_url} alt={b.books.title} className="w-12 h-16 object-cover rounded shadow-sm border border-border flex-shrink-0" />
-                          ) : (
-                            <div className="w-12 h-16 bg-bg rounded flex items-center justify-center text-xl font-black text-text3 group-hover:text-purple-600 group-hover:bg-purple-600/10 transition-all flex-shrink-0 border border-border">
-                              {idx + 1}
-                            </div>
-                          )}
-                          <div className="flex-1">
-                            <h3 className="text-xl font-bold text-text group-hover:text-purple-500 transition-colors">{b.books.title}</h3>
-                            <p className="text-text3 text-sm mt-1">{b.books.author}</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  <CurriculumSection 
+                    key={secNum} 
+                    secNum={secNum} 
+                    books={sectionsMap[secNum]} 
+                    onBookSelect={onBookSelect}
+                    defaultExpanded={secNum === 1}
+                  />
                 ));
               })()
             )}
