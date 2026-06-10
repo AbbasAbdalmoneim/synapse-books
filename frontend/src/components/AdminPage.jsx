@@ -147,6 +147,26 @@ const AdminPage = ({ onPathSelect }) => {
     }
   };
 
+  const [pathToDelete, setPathToDelete] = useState(null);
+
+  const handleDeletePathConfirm = async () => {
+    if (pathToDelete) {
+      try {
+        const res = await apiFetch(`/api/admin/learning-paths/${pathToDelete.id}`, { method: 'DELETE' });
+        if (res.ok) {
+          setAllLearningPathsData(prev => prev.filter(p => p.id !== pathToDelete.id));
+          alert('Learning Path deleted successfully');
+          setPathToDelete(null);
+        } else {
+          alert('Failed to delete learning path');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Error deleting learning path');
+      }
+    }
+  };
+
   const handleSaveBookEdit = async () => {
     if (!bookToEdit) return;
     try {
@@ -315,7 +335,7 @@ const AdminPage = ({ onPathSelect }) => {
   const [pathSubmitMessage, setPathSubmitMessage] = useState(null);
 
   const addSectionSlot = () => {
-    setSections([...sections, { title: '', books: [] }]);
+    setSections([...sections, { title: '', description: '', books: [] }]);
   };
   const removeSectionSlot = (index) => {
     setSections(sections.filter((_, i) => i !== index));
@@ -323,6 +343,11 @@ const AdminPage = ({ onPathSelect }) => {
   const handleSectionTitleChange = (index, title) => {
     const updated = [...sections];
     updated[index].title = title;
+    setSections(updated);
+  };
+  const handleSectionDescriptionChange = (index, description) => {
+    const updated = [...sections];
+    updated[index].description = description;
     setSections(updated);
   };
   const addBookToSection = (sectionIndex) => {
@@ -358,6 +383,7 @@ const AdminPage = ({ onPathSelect }) => {
 
     const cleanedSections = sections.map(s => ({
       title: s.title,
+      description: s.description,
       books: s.books.filter(b => b.book_id)
     })).filter(s => s.title || s.books.length > 0);
 
@@ -991,7 +1017,10 @@ const AdminPage = ({ onPathSelect }) => {
                           </div>
                           <div className="flex items-center justify-between pt-4 border-t border-border/50">
                             <span className="text-xs font-bold text-text2">{path.lessons} Books Included</span>
-                            <button onClick={() => onPathSelect && onPathSelect(path.id)} className="text-sm font-bold text-purple-600 hover:underline">Edit Details</button>
+                            <div className="flex items-center gap-4">
+                              <button onClick={(e) => { e.stopPropagation(); onPathSelect && onPathSelect(path.id); }} className="text-sm font-bold text-purple-600 hover:underline">Edit</button>
+                              <button onClick={(e) => { e.stopPropagation(); setPathToDelete(path); }} className="text-sm font-bold text-red-500 hover:underline">Delete</button>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -1094,6 +1123,10 @@ const AdminPage = ({ onPathSelect }) => {
                                 <div className="space-y-2 max-w-md">
                                   <label className="text-xs font-bold text-text3">Section {sIdx + 1} Title *</label>
                                   <input required type="text" value={section.title} onChange={e => handleSectionTitleChange(sIdx, e.target.value)} className="w-full bg-bg2 border border-border rounded-lg px-3 py-2 text-sm text-text focus:ring-2 focus:ring-purple-500/20 outline-none" placeholder="e.g. Basic Concepts" />
+                                </div>
+                                <div className="space-y-2 max-w-md">
+                                  <label className="text-xs font-bold text-text3">Section {sIdx + 1} Description</label>
+                                  <textarea value={section.description || ''} onChange={e => handleSectionDescriptionChange(sIdx, e.target.value)} className="w-full bg-bg2 border border-border rounded-lg px-3 py-2 text-sm text-text focus:ring-2 focus:ring-purple-500/20 outline-none resize-y min-h-[60px]" placeholder="Brief description of this section's goals"></textarea>
                                 </div>
 
                                 <div className="space-y-3">
@@ -1594,6 +1627,19 @@ const AdminPage = ({ onPathSelect }) => {
           <div className="flex items-center gap-4 justify-center">
             <button onClick={() => setBookToDelete(null)} className="px-6 py-2 rounded-xl border border-border text-text font-bold hover:bg-bg transition-all">Cancel</button>
             <button onClick={handleDeleteBookConfirm} className="px-6 py-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-all shadow-lg shadow-red-500/20">Yes, Delete</button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {pathToDelete && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
+        <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl">
+          <h3 className="text-xl font-syne font-bold text-text mb-2 text-center">Confirm Deletion</h3>
+          <p className="text-text2 text-sm text-center mb-6">Are you sure you want to delete learning path <span className="font-bold text-purple-500">{pathToDelete.title}</span>? This action cannot be undone.</p>
+          <div className="flex items-center gap-4 justify-center">
+            <button onClick={() => setPathToDelete(null)} className="px-6 py-2 rounded-xl border border-border text-text font-bold hover:bg-bg transition-all">Cancel</button>
+            <button onClick={handleDeletePathConfirm} className="px-6 py-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-all shadow-lg shadow-red-500/20">Yes, Delete</button>
           </div>
         </div>
       </div>

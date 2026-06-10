@@ -43,6 +43,14 @@ router.get('/:id', async (req, res, next) => {
 
     if (booksError) throw booksError;
 
+    const { data: pathSections, error: sectionsError } = await supabase
+      .from('learning_path_sections')
+      .select('*')
+      .eq('path_id', id)
+      .order('position', { ascending: true });
+      
+    if (sectionsError) throw sectionsError;
+
     let isEnrolled = false;
     const authHeader = req.headers.authorization;
     if (authHeader) {
@@ -61,6 +69,7 @@ router.get('/:id', async (req, res, next) => {
 
     res.json({
       path: path,
+      sections: pathSections,
       books: pathBooks,
       isEnrolled
     });
@@ -97,6 +106,43 @@ router.post('/:id/enroll', async (req, res, next) => {
     }
 
     res.json({ success: true, enrollment: data });
+  } catch (err) {
+    next(err);
+  }
+});
+router.delete('/:id/unenroll', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const authHeader = req.headers.authorization;
+    if (!authHeader) return res.status(401).json({ error: 'Unauthorized' });
+
+    const token = authHeader.split(' ')[1];
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) return res.status(401).json({ error: 'Unauthorized' });
+
+    const { error } = await supabaseAdmin
+      .from('user_learning_paths')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('path_id', id);
+
+    if (error) throw error;
+
+    // Decrement the enrolled count
+    const { data: pathData } = await supabaseAdmin
+      .from('learning_paths')
+      .select('enrolled_count')
+      .eq('id', id)
+      .single();
+      
+    if (pathData && pathData.enrolled_count > 0) {
+      await supabaseAdmin
+        .from('learning_paths')
+        .update({ enrolled_count: pathData.enrolled_count - 1 })
+        .eq('id', id);
+    }
+
+    res.json({ success: true });
   } catch (err) {
     next(err);
   }

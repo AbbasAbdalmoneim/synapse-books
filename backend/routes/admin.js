@@ -11,7 +11,10 @@ const { extractChapters } = require('../lib/ingest');
 
 const router = express.Router();
 const storage = multer.memoryStorage();
-const upload = multer({ storage: storage });
+const upload = multer({ 
+    storage: storage,
+    limits: { fileSize: 50 * 1024 * 1024 } // 50MB
+});
 
 // Initialize R2 Client
 const r2 = new S3Client({
@@ -434,8 +437,21 @@ router.post('/learning-path', async (req, res) => {
         const booksData = [];
         let position = 1;
 
+        const sectionsData = [];
+        let sectionPosition = 1;
+        const sectionMapping = {};
+
         if (sections && Array.isArray(sections)) {
             sections.forEach(section => {
+                const currentSecPos = sectionPosition++;
+                sectionsData.push({
+                    path_id: path.id,
+                    title: section.title || `Section ${currentSecPos}`,
+                    description: section.description || null,
+                    position: currentSecPos
+                });
+                sectionMapping[section.title] = currentSecPos;
+
                 if (section.books && Array.isArray(section.books)) {
                     section.books.forEach(b => {
                         if (b.book_id && !seenBooks.has(b.book_id)) {
@@ -443,12 +459,18 @@ router.post('/learning-path', async (req, res) => {
                             booksData.push({
                                 path_id: path.id,
                                 book_id: b.book_id,
-                                position: position++
+                                position: position++,
+                                section: currentSecPos
                             });
                         }
                     });
                 }
             });
+        }
+
+        if (sectionsData.length > 0) {
+            const { error: sectionsError } = await supabaseAdmin.from('learning_path_sections').insert(sectionsData);
+            if (sectionsError) throw sectionsError;
         }
 
         if (booksData.length > 0) {
@@ -476,6 +498,22 @@ router.get('/learning-paths', async (req, res) => {
             .order('created_at', { ascending: false });
         if (error) throw error;
         res.json({ learningPaths: data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// DELETE /api/admin/learning-paths/:id
+router.delete('/learning-paths/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { error } = await supabaseAdmin
+            .from('learning_paths')
+            .delete()
+            .eq('id', id);
+
+        if (error) throw error;
+        res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
