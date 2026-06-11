@@ -61,13 +61,9 @@ const SignUpPage = ({ onNavigate }) => {
 
     try {
       await signup(fullName, email, password);
-      setSuccess('Account created! Check your email to confirm, then log in.');
-      // Clear form
-      setFullName('');
-      setEmail('');
-      setPassword('');
-      setConfirmPassword('');
-      setAgreedToTerms(false);
+      // Success! Auto-login is handled by AuthContext.
+      // Redirect to dashboard immediately.
+      onNavigate?.('Dashboard');
     } catch (err) {
       setError(err.message || 'Failed to create account. Please try again.');
     } finally {

@@ -30,7 +30,8 @@ router.post('/signup', async (req, res, next) => {
     // creates rows in public.users, user_profiles, and streaks.
 
     res.status(201).json({
-      message: 'Account created! Check your email to confirm.',
+      message: 'Account created!',
+      session: data.session,
       user: data.user,
     });
   } catch (err) {

@@ -83,6 +83,14 @@ export function AuthProvider({ children }) {
       throw new Error(data.error || 'Sign up failed');
     }
 
+    // If auto-login is supported (session is returned)
+    if (data.session && data.session.access_token) {
+      const accessToken = data.session.access_token;
+      localStorage.setItem('synapse_token', accessToken);
+      setToken(accessToken);
+      await fetchUser(accessToken);
+    }
+
     return data;
   };
 
