@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
 import { ArrowLeft, BookOpen, Target } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
   const [pathData, setPathData] = useState(null);
   const [books, setBooks] = useState([]);
   const [sections, setSections] = useState([]);
@@ -62,43 +66,45 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
                ))}
              </div>
              <div className="pt-4">
-                <button 
-                 onClick={() => {
-                   if (isEnrolled) {
-                     setEnrolling(true);
-                     apiFetch(`/api/learning-paths/${pathId}/unenroll`, { method: 'DELETE' })
-                       .then(res => res.json())
-                       .then(data => {
-                         if (data.success) {
-                           setIsEnrolled(false);
-                         }
-                         setEnrolling(false);
-                       })
-                       .catch(err => {
-                         console.error(err);
-                         setEnrolling(false);
-                       });
-                   } else {
-                     setEnrolling(true);
-                     apiFetch(`/api/learning-paths/${pathId}/enroll`, { method: 'POST' })
-                       .then(res => res.json())
-                       .then(data => {
-                         if (data.success || data.error === 'Already enrolled in this path') {
-                           setIsEnrolled(true);
-                         }
-                         setEnrolling(false);
-                       })
-                       .catch(err => {
-                         console.error(err);
-                         setEnrolling(false);
-                       });
-                   }
-                 }}
-                 disabled={enrolling}
-                 className={`px-8 py-3 rounded-xl font-bold transition-all shadow-md ${isEnrolled ? 'bg-red-500/10 text-red-500 border border-red-500/30 hover:bg-red-500/20' : 'gradient-brand text-white hover:shadow-lg hover:-translate-y-0.5'}`}
-               >
-                 {enrolling ? 'Processing...' : isEnrolled ? 'Unenroll' : 'Start Learning Path'}
-               </button>
+                {!isAdmin && (
+                  <button 
+                   onClick={() => {
+                     if (isEnrolled) {
+                       setEnrolling(true);
+                       apiFetch(`/api/learning-paths/${pathId}/unenroll`, { method: 'DELETE' })
+                         .then(res => res.json())
+                         .then(data => {
+                           if (data.success) {
+                             setIsEnrolled(false);
+                           }
+                           setEnrolling(false);
+                         })
+                         .catch(err => {
+                           console.error(err);
+                           setEnrolling(false);
+                         });
+                     } else {
+                       setEnrolling(true);
+                       apiFetch(`/api/learning-paths/${pathId}/enroll`, { method: 'POST' })
+                         .then(res => res.json())
+                         .then(data => {
+                           if (data.success || data.error === 'Already enrolled in this path') {
+                             setIsEnrolled(true);
+                           }
+                           setEnrolling(false);
+                         })
+                         .catch(err => {
+                           console.error(err);
+                           setEnrolling(false);
+                         });
+                     }
+                   }}
+                   disabled={enrolling}
+                   className={`px-8 py-3 rounded-xl font-bold transition-all shadow-md ${isEnrolled ? 'bg-red-500/10 text-red-500 border border-red-500/30 hover:bg-red-500/20' : 'gradient-brand text-white hover:shadow-lg hover:-translate-y-0.5'}`}
+                 >
+                   {enrolling ? 'Processing...' : isEnrolled ? 'Unenroll' : 'Start Learning Path'}
+                 </button>
+                )}
              </div>
            </div>
         </div>

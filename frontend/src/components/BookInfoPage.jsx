@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
 import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
   const [book, setBook] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAdded, setIsAdded] = useState(false);
@@ -76,22 +80,24 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
                   <Play className="w-5 h-5 fill-current" />
                   Start Reading
                 </button>
-                <button 
-                  onClick={() => setIsAdded(!isAdded)}
-                  className={`w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg ${isAdded ? 'bg-green-500/10 border-green-500/20 text-green-600 hover:bg-green-500/20' : 'bg-bg2 border-border text-text hover:border-purple-300 hover:text-purple-600'}`}
-                >
-                  {isAdded ? (
-                    <>
-                      <CheckCircle className="w-5 h-5" />
-                      Added to Library
-                    </>
-                  ) : (
-                    <>
-                      <BookmarkPlus className="w-5 h-5" />
-                      Add to Library
-                    </>
-                  )}
-                </button>
+                {!isAdmin && (
+                  <button 
+                    onClick={() => setIsAdded(!isAdded)}
+                    className={`w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg ${isAdded ? 'bg-green-500/10 border-green-500/20 text-green-600 hover:bg-green-500/20' : 'bg-bg2 border-border text-text hover:border-purple-300 hover:text-purple-600'}`}
+                  >
+                    {isAdded ? (
+                      <>
+                        <CheckCircle className="w-5 h-5" />
+                        Added to Library
+                      </>
+                    ) : (
+                      <>
+                        <BookmarkPlus className="w-5 h-5" />
+                        Add to Library
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
 
