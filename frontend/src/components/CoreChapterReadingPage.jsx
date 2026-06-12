@@ -55,6 +55,11 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [isExecuting, setIsExecuting] = useState(false);
   const messagesEndRef = React.useRef(null);
   const noteSaveTimerRef = React.useRef(null);
+  const latestPageRef = React.useRef(pageNumber);
+
+  React.useEffect(() => {
+    latestPageRef.current = pageNumber;
+  }, [pageNumber]);
 
   const editor = useCreateBlockNote();
 
@@ -157,6 +162,25 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     }
   };
 
+  const fetchProgress = async () => {
+    try {
+      const token = localStorage.getItem('synapse_token');
+      if (!token) return;
+      const res = await apiFetch(`/api/progress`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (data.progress) {
+        const bookProgress = data.progress.find(p => p.books.id === bookId);
+        if (bookProgress && bookProgress.current_page > 1) {
+          setPageNumber(bookProgress.current_page);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch progress', err);
+    }
+  };
+
   const toggleBookmark = async () => {
     const isBookmarked = bookmarks.includes(pageNumber);
     const token = localStorage.getItem('synapse_token');
@@ -200,11 +224,23 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
         }
         setIsLoading(false);
         fetchBookmarks();
+        fetchProgress();
       })
       .catch(err => {
         console.error('Error fetching book:', err);
         setIsLoading(false);
       });
+
+    return () => {
+      if (token && bookId) {
+        apiFetch(`/api/progress/update`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ book_id: bookId, current_page: latestPageRef.current }),
+          keepalive: true
+        }).catch(err => console.error('Failed to save progress', err));
+      }
+    };
   }, [bookId]);
 
   // Fetch note for the current book

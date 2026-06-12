@@ -25,6 +25,21 @@ router.post('/update', authenticate, async (req, res, next) => {
 
     if (bookError) return res.status(404).json({ error: 'Book not found.' });
 
+    // Check existing progress to ensure user moved forward
+    const { data: existingProgress } = await supabaseAdmin
+      .from('user_book_progress')
+      .select('current_page')
+      .eq('user_id', req.user.id)
+      .eq('book_id', book_id)
+      .single();
+
+    if (existingProgress && current_page <= existingProgress.current_page) {
+      // User went back or stayed on the same page. Do not update progress.
+      return res.json({ progress: existingProgress, xp_awarded: 0, message: 'No forward progress' });
+    }
+
+    const pagesRead = existingProgress ? current_page - existingProgress.current_page : current_page;
+
     const completion_pct = book.total_pages > 0
       ? Math.min(current_page / book.total_pages, 1.0)
       : 0;
@@ -48,18 +63,18 @@ router.post('/update', authenticate, async (req, res, next) => {
 
     if (error) return res.status(500).json({ error: error.message });
 
-    // Award XP: 5 XP per page read (adjust as you like)
-    await awardXP(req.user.id, 5);
+    // Award XP: 5 XP per page read
+    await awardXP(req.user.id, pagesRead * 5);
 
     // Award bonus XP for completing a book
-    if (isCompleted) {
+    if (isCompleted && (!existingProgress || existingProgress.status !== 'completed')) {
       await awardXP(req.user.id, 200);
     }
 
     // Update streak
     await updateStreak(req.user.id);
 
-    res.json({ progress, xp_awarded: isCompleted ? 205 : 5 });
+    res.json({ progress, xp_awarded: isCompleted ? (pagesRead * 5) + 200 : pagesRead * 5 });
   } catch (err) {
     next(err);
   }
