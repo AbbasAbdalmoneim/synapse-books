@@ -8,7 +8,8 @@ const OnboardingPage = ({ onComplete }) => {
   const [formData, setFormData] = useState({
     interests: [],
     level: '',
-    preferences: []
+    theme: '',
+    notifications: ''
   });
 
   const interestsOptions = [
@@ -25,10 +26,14 @@ const OnboardingPage = ({ onComplete }) => {
     { id: 'advanced', label: 'Advanced', desc: 'Looking for deep dives' },
   ];
 
-  const preferenceOptions = [
-    { id: 'text', label: 'Text & Articles', icon: BookOpen },
-    { id: 'video', label: 'Video Tutorials', icon: Video },
-    { id: 'interactive', label: 'Interactive Coding', icon: Terminal },
+  const themeOptions = [
+    { id: 'dark', label: 'Dark Mode', icon: Terminal },
+    { id: 'light', label: 'Light Mode', icon: BookOpen },
+  ];
+
+  const notificationOptions = [
+    { id: 'regular', label: 'Regular (Daily updates)', icon: Sparkles },
+    { id: 'sporadic', label: 'Sporadic (Only important)', icon: Shield },
   ];
 
   const toggleSelection = (field, id) => {
@@ -56,7 +61,7 @@ const OnboardingPage = ({ onComplete }) => {
         body: JSON.stringify({
           interests: formData.interests,
           reading_level: formData.level,
-          preferences: { learning_style: formData.preferences }
+          preferences: { theme: formData.theme, notifications: formData.notifications }
         })
       });
       onComplete();
@@ -144,25 +149,48 @@ const OnboardingPage = ({ onComplete }) => {
 
   const renderStep3 = () => (
     <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-      <h2 className="text-3xl font-syne font-bold text-text mb-2">How do you prefer to learn?</h2>
-      <p className="text-text3 mb-8">Select your preferred learning styles.</p>
+      <h2 className="text-3xl font-syne font-bold text-text mb-2">Final Preferences</h2>
+      <p className="text-text3 mb-8">Customize your app experience.</p>
       
-      <div className="grid grid-cols-1 gap-4 mb-8">
-        {preferenceOptions.map((opt) => (
-          <button
-            key={opt.id}
-            onClick={() => toggleSelection('preferences', opt.id)}
-            className={`p-5 rounded-2xl border-2 flex items-center gap-4 transition-all text-left ${
-              formData.preferences.includes(opt.id)
-                ? 'border-orange-500 bg-orange-500/10 text-orange-600'
-                : 'border-border bg-bg2 text-text hover:border-orange-300 hover:bg-orange-500/5'
-            }`}
-          >
-            <opt.icon className="w-6 h-6 shrink-0" />
-            <span className="font-bold">{opt.label}</span>
-            {formData.preferences.includes(opt.id) && <Check className="w-5 h-5 ml-auto" />}
-          </button>
-        ))}
+      <div className="mb-6">
+        <h3 className="text-sm font-bold text-text2 uppercase tracking-wider mb-4">Theme</h3>
+        <div className="grid grid-cols-2 gap-4">
+          {themeOptions.map((opt) => (
+            <button
+              key={opt.id}
+              onClick={() => setFormData(prev => ({ ...prev, theme: opt.id }))}
+              className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-3 transition-all ${
+                formData.theme === opt.id
+                  ? 'border-orange-500 bg-orange-500/10 text-orange-600'
+                  : 'border-border bg-bg2 text-text hover:border-orange-300 hover:bg-orange-500/5'
+              }`}
+            >
+              <opt.icon className="w-6 h-6 shrink-0" />
+              <span className="font-bold">{opt.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mb-8">
+        <h3 className="text-sm font-bold text-text2 uppercase tracking-wider mb-4">Notifications</h3>
+        <div className="grid grid-cols-1 gap-4">
+          {notificationOptions.map((opt) => (
+            <button
+              key={opt.id}
+              onClick={() => setFormData(prev => ({ ...prev, notifications: opt.id }))}
+              className={`p-4 rounded-2xl border-2 flex items-center gap-4 transition-all text-left ${
+                formData.notifications === opt.id
+                  ? 'border-orange-500 bg-orange-500/10 text-orange-600'
+                  : 'border-border bg-bg2 text-text hover:border-orange-300 hover:bg-orange-500/5'
+              }`}
+            >
+              <opt.icon className="w-5 h-5 shrink-0" />
+              <span className="font-bold">{opt.label}</span>
+              {formData.notifications === opt.id && <Check className="w-5 h-5 ml-auto" />}
+            </button>
+          ))}
+        </div>
       </div>
       
       <div className="flex gap-4">
@@ -174,7 +202,7 @@ const OnboardingPage = ({ onComplete }) => {
         </button>
         <button 
           onClick={handleSubmit}
-          disabled={formData.preferences.length === 0 || isLoading}
+          disabled={!formData.theme || !formData.notifications || isLoading}
           className="flex-1 py-4 bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl font-bold text-white shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:shadow-orange-500/20 transition-all transform hover:-translate-y-0.5"
         >
           {isLoading ? 'Saving...' : 'Finish Setup'} <Sparkles className="w-5 h-5" />
