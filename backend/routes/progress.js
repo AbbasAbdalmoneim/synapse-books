@@ -163,6 +163,7 @@ router.get('/dashboard', authenticate, async (req, res, next) => {
     const { data: paths, error: pathsError } = await supabaseAdmin
       .from('user_learning_paths')
       .select(`
+        path_id,
         status,
         enrolled_at,
         learning_paths (

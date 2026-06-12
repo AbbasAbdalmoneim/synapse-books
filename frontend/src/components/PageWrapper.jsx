@@ -151,6 +151,14 @@ const PageWrapper = () => {
     window.scrollTo(0, 0);
   };
 
+  const handleBack = (fallbackPage) => {
+    if (window.history.length > 2 || (window.history.state && window.history.state.page !== currentPage)) {
+      window.history.back();
+    } else {
+      navigateTo(fallbackPage);
+    }
+  };
+
   const navigate = (pageName) => navigateTo(pageName);
 
   // ── Build the pages array ──────────────────────────────────
@@ -177,15 +185,15 @@ const PageWrapper = () => {
       { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
       { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
       { name: 'Community', icon: <Users className="w-4 h-4" />, component: <CommunityPage /> },
-      { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => navigateTo('Library')} /> },
+      { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => handleBack('Library')} /> },
       { name: 'Editor', icon: <Code className="w-4 h-4" />, component: <CodeEditorPage /> },
       { name: 'Settings', icon: <Settings className="w-4 h-4" />, component: <AccountSettingsPage isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} /> },
-      { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <BookInfoPage bookId={selectedBookId} onBack={() => navigateTo('Library')} onStartReading={() => navigateTo('Reading', selectedBookId)} /> },
+      { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <BookInfoPage bookId={selectedBookId} onBack={() => handleBack('Library')} onStartReading={() => navigateTo('Reading', selectedBookId)} /> },
       { name: 'Post Detail', icon: <MessageSquare className="w-4 h-4" />, hidden: true, component: <PostDetailsPage /> },
       { name: 'Create Post', icon: <PlusSquare className="w-4 h-4" />, hidden: true, component: <CreatePostPage /> },
-      { name: 'Topic', icon: <Library className="w-4 h-4" />, hidden: true, component: <TopicPage topicId={selectedTopic} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onBack={() => navigateTo('Library')} /> },
-      { name: 'Learning Path', icon: <Map className="w-4 h-4" />, hidden: true, component: <LearningPathPage pathId={selectedLearningPathId} onBack={() => navigateTo('Learning Paths')} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
-      { name: 'Note Detail', icon: <FileText className="w-4 h-4" />, hidden: true, component: <NoteDetailPage noteId={selectedNoteId} onBack={() => navigateTo('Notes')} onNavigate={navigateTo} /> },
+      { name: 'Topic', icon: <Library className="w-4 h-4" />, hidden: true, component: <TopicPage topicId={selectedTopic} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onBack={() => handleBack('Library')} /> },
+      { name: 'Learning Path', icon: <Map className="w-4 h-4" />, hidden: true, component: <LearningPathPage pathId={selectedLearningPathId} onBack={() => handleBack('Learning Paths')} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
+      { name: 'Note Detail', icon: <FileText className="w-4 h-4" />, hidden: true, component: <NoteDetailPage noteId={selectedNoteId} onBack={() => handleBack('Notes')} onNavigate={navigateTo} /> },
     );
   }
 
