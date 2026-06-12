@@ -41,13 +41,38 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
         if (data.progress) {
           const bookProgress = data.progress.find(p => p.books.id === bookId);
           if (bookProgress) {
-            setHasStarted(true);
+            setIsAdded(true);
+            if (bookProgress.current_page > 0) {
+              setHasStarted(true);
+            }
           }
         }
       })
       .catch(err => console.error('Error fetching progress:', err));
     }
   }, [bookId, isAdmin]);
+
+  const [isAdding, setIsAdding] = useState(false);
+
+  const handleAddToLibrary = async () => {
+    if (isAdded || isAdding) return;
+    setIsAdding(true);
+    try {
+      const token = localStorage.getItem('synapse_token');
+      const res = await apiFetch('/api/progress/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ book_id: bookId, current_page: 0 })
+      });
+      if (res.ok) {
+        setIsAdded(true);
+      }
+    } catch (err) {
+      console.error('Failed to add to library', err);
+    } finally {
+      setIsAdding(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -100,8 +125,9 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
                 </button>
                 {!isAdmin && (
                   <button 
-                    onClick={() => setIsAdded(!isAdded)}
-                    className={`w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg ${isAdded ? 'bg-green-500/10 border-green-500/20 text-green-600 hover:bg-green-500/20' : 'bg-bg2 border-border text-text hover:border-purple-300 hover:text-purple-600'}`}
+                    onClick={handleAddToLibrary}
+                    disabled={isAdded || isAdding}
+                    className={`w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg ${isAdded ? 'bg-green-500/10 border-green-500/20 text-green-600' : 'bg-bg2 border-border text-text hover:border-purple-300 hover:text-purple-600'}`}
                   >
                     {isAdded ? (
                       <>
