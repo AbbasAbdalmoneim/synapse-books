@@ -1,5 +1,5 @@
 const express = require('express');
-const { supabase } = require('../lib/supabase');
+const { supabase, supabaseAdmin } = require('../lib/supabase');
 const { authenticate } = require('../middleware/authenticate');
 
 const router = express.Router();
@@ -83,7 +83,7 @@ router.post('/logout', authenticate, async (req, res, next) => {
 // Returns the currently logged-in user's profile.
 router.get('/me', authenticate, async (req, res, next) => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from('users')
       .select(`
         id,
@@ -131,7 +131,7 @@ router.put('/profile', authenticate, async (req, res, next) => {
     if (bio !== undefined) profileUpdates.bio = bio;
 
     if (Object.keys(profileUpdates).length > 0) {
-      const { error: profileError } = await supabase
+      const { error: profileError } = await supabaseAdmin
         .from('user_profiles')
         .update(profileUpdates)
         .eq('user_id', req.user.id);
@@ -144,7 +144,7 @@ router.put('/profile', authenticate, async (req, res, next) => {
     if (full_name !== undefined) userUpdates.full_name = full_name;
 
     if (Object.keys(userUpdates).length > 0) {
-      const { error: userError } = await supabase
+      const { error: userError } = await supabaseAdmin
         .from('users')
         .update(userUpdates)
         .eq('id', req.user.id);
