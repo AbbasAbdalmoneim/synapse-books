@@ -211,7 +211,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
                 ))}
               </div>
 
-              <h1 className="text-4xl lg:text-6xl font-syne font-bold text-text mb-4 leading-tight break-words">
+              <h1 className="text-4xl lg:text-6xl font-display font-bold text-text mb-4 leading-tight break-words">
                 {book.title}
               </h1>
 
@@ -242,7 +242,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
               </div>
 
               <div className="space-y-6">
-                <h3 className="text-2xl font-syne font-bold text-text">About this Book</h3>
+                <h3 className="text-2xl font-display font-bold text-text">About this Book</h3>
                 <p className="text-text2 text-lg leading-relaxed">
                   {book.description || 'No detailed description available for this book. Dive in to explore its contents!'}
                 </p>

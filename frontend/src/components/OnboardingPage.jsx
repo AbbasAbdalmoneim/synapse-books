@@ -76,7 +76,7 @@ const OnboardingPage = ({ onComplete }) => {
 
   const renderStep1 = () => (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <h2 className="text-3xl font-syne font-bold text-text mb-2">What are you interested in?</h2>
+      <h2 className="text-3xl font-display font-bold text-text mb-2">What are you interested in?</h2>
       <p className="text-text3 mb-8">Select one or more topics to personalize your experience.</p>
       
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
@@ -109,7 +109,7 @@ const OnboardingPage = ({ onComplete }) => {
 
   const renderStep2 = () => (
     <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-      <h2 className="text-3xl font-syne font-bold text-text mb-2">What's your experience level?</h2>
+      <h2 className="text-3xl font-display font-bold text-text mb-2">What's your experience level?</h2>
       <p className="text-text3 mb-8">This helps us recommend the right material for you.</p>
       
       <div className="flex flex-col gap-4 mb-8">
@@ -149,7 +149,7 @@ const OnboardingPage = ({ onComplete }) => {
 
   const renderStep3 = () => (
     <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-      <h2 className="text-3xl font-syne font-bold text-text mb-2">Final Preferences</h2>
+      <h2 className="text-3xl font-display font-bold text-text mb-2">Final Preferences</h2>
       <p className="text-text3 mb-8">Customize your app experience.</p>
       
       <div className="mb-6">

@@ -56,7 +56,7 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
              <div className="flex items-center gap-3 text-purple-600 text-sm font-bold uppercase tracking-wider">
                <Target className="w-5 h-5" /> {pathData.difficulty_level || 'Beginner'}
              </div>
-             <h1 className="text-4xl md:text-5xl font-syne font-bold text-text">{pathData.title}</h1>
+             <h1 className="text-4xl md:text-5xl font-display font-bold text-text">{pathData.title}</h1>
              <p className="text-text2 text-lg max-w-2xl">{pathData.description}</p>
              <div className="flex gap-4 pt-4 border-t border-border/50 flex-wrap">
                {pathData.tags && pathData.tags.map((tag, i) => (
@@ -110,7 +110,7 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
         </div>
 
         <div className="space-y-8">
-          <h2 className="text-2xl font-syne font-bold text-text flex items-center gap-2">
+          <h2 className="text-2xl font-display font-bold text-text flex items-center gap-2">
             <BookOpen className="w-6 h-6 text-purple-600" /> Curriculum
           </h2>
           <div className="space-y-8">

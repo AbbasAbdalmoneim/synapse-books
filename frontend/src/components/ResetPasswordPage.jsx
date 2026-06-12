@@ -23,11 +23,11 @@ const ResetPasswordPage = ({ onNavigate }) => {
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-purple-500/30 mb-5">
                 <Zap className="w-8 h-8 text-white fill-white" />
               </div>
-              <span className="font-syne font-bold text-3xl tracking-tight text-text mb-2">Synapse</span>
+              <span className="font-display font-bold text-3xl tracking-tight text-text mb-2">Synapse</span>
             </div>
 
             <div className="text-center mb-8">
-              <h1 className="font-syne text-3xl lg:text-4xl font-bold text-text mb-3">Reset Password</h1>
+              <h1 className="font-display text-3xl lg:text-4xl font-bold text-text mb-3">Reset Password</h1>
               <p className="text-text2 text-base leading-relaxed">Enter your email address and we will send you a link to reset your password</p>
             </div>
 

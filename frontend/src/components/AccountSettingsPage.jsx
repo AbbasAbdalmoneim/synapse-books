@@ -139,7 +139,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
         <header className="bg-bg2/80 backdrop-blur-xl border-b border-border sticky top-0 z-30">
           <div className="px-8 py-6 flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-syne font-bold text-text leading-tight">Account Settings</h1>
+              <h1 className="text-3xl font-display font-bold text-text leading-tight">Account Settings</h1>
               <p className="text-text3 text-sm mt-1">Manage your profile and preferences</p>
             </div>
             <div className="flex items-center gap-3">
@@ -174,7 +174,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
           
           {/* Profile Section */}
           <section ref={profileRef} className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm scroll-mt-24">
-            <h2 className="text-xl font-syne font-bold text-text mb-6">Profile Information</h2>
+            <h2 className="text-xl font-display font-bold text-text mb-6">Profile Information</h2>
             
             {/* Avatar Section */}
             <div className="flex flex-col sm:flex-row items-start gap-6 mb-8 pb-8 border-b border-border">
@@ -256,7 +256,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
           {/* Security Section */}
           <section ref={securityRef} className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm scroll-mt-24">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-syne font-bold text-text">Security & Password</h2>
+              <h2 className="text-xl font-display font-bold text-text">Security & Password</h2>
               <span className="px-3 py-1.5 bg-green-500/10 text-green-500 rounded-full text-xs font-bold border border-green-500/20 flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Secure
@@ -325,7 +325,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
             </div>
 
             <div className="mt-8 pt-8 border-t border-border">
-              <h3 className="text-lg font-syne font-bold text-text mb-4">Two-Factor Authentication</h3>
+              <h3 className="text-lg font-display font-bold text-text mb-4">Two-Factor Authentication</h3>
               <div className="flex flex-col sm:flex-row items-center justify-between p-4 bg-bg rounded-2xl border border-border gap-4">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-accent-soft flex items-center justify-center text-accent">
@@ -345,7 +345,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
 
           {/* Preferences Section */}
           <section ref={preferencesRef} className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm scroll-mt-24">
-            <h2 className="text-xl font-syne font-bold text-text mb-6">App Preferences & Notifications</h2>
+            <h2 className="text-xl font-display font-bold text-text mb-6">App Preferences & Notifications</h2>
             
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -376,7 +376,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
               </div>
 
               <div className="pt-6 border-t border-border">
-                <h3 className="text-lg font-syne font-bold text-text mb-4">Appearance</h3>
+                <h3 className="text-lg font-display font-bold text-text mb-4">Appearance</h3>
                 <div className="flex items-center justify-between p-4 bg-bg rounded-2xl border border-border hover:border-border transition-all">
                   <div className="flex items-center gap-4">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isDarkMode ? 'bg-accent-soft text-accent' : 'bg-orange-500/10 text-orange-500'}`}>
@@ -397,7 +397,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
               </div>
 
               <div className="pt-6 border-t border-border">
-                <h3 className="text-lg font-syne font-bold text-text mb-4">Notification Settings</h3>
+                <h3 className="text-lg font-display font-bold text-text mb-4">Notification Settings</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {[
                     { key: 'email', label: 'Email Notifications', desc: 'Updates and announcements via email', icon: Mail, color: 'cyan' },

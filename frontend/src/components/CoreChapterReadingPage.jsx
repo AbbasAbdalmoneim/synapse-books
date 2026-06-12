@@ -352,7 +352,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <h1 className="font-syne text-2xl font-bold text-text">{book ? book.title : 'Book Title'}</h1>
+              <h1 className="font-display text-2xl font-bold text-text">{book ? book.title : 'Book Title'}</h1>
               <p className="text-text2 text-sm mt-1">{book ? book.author : 'Author'}</p>
             </div>
             
@@ -504,7 +504,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                     <div className="w-16 h-16 rounded-3xl mx-auto mb-4 bg-accent-soft flex items-center justify-center shadow-lg border border-accent/10">
                       <Bot className="w-8 h-8 text-accent" />
                     </div>
-                    <h3 className="font-syne text-lg font-bold text-text mb-1">AI Tutor Ready</h3>
+                    <h3 className="font-display text-lg font-bold text-text mb-1">AI Tutor Ready</h3>
                     <p className="text-text3 text-sm max-w-[240px] mx-auto leading-relaxed">Ask me anything about this chapter or highlight text for explanations.</p>
                   </div>
                 ) : (
@@ -587,7 +587,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           {activeTab === 'Notes' && (
             <div className="flex-1 p-6 flex flex-col h-full bg-bg relative">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-syne text-lg font-bold text-text">Your Notes</h3>
+                <h3 className="font-display text-lg font-bold text-text">Your Notes</h3>
                 {isSavingNote && <span className="text-xs text-text3 flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></div> Saving...</span>}
               </div>
               <div className="flex-1 overflow-y-auto bg-bg border border-border rounded-2xl p-2 shadow-inner">

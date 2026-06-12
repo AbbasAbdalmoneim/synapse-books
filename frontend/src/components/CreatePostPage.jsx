@@ -29,8 +29,7 @@ const CreatePostPage = () => {
         {/* Logo */}
         <div className="p-6 border-b border-border">
           <div className="flex items-center gap-3 cursor-pointer group">
-            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-10 object-contain group-hover:scale-105 transition-transform dark:hidden" />
-            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-10 object-contain group-hover:scale-105 transition-transform hidden dark:block" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-base"></i></div><span className="font-display font-bold text-2xl tracking-tight text-text">Synapse</span>
           </div>
         </div>
 
@@ -89,7 +88,7 @@ const CreatePostPage = () => {
 
           {/* Header */}
           <div className="mb-10">
-            <h1 className="font-syne text-4xl lg:text-5xl font-bold text-text mb-3">Create a New Post</h1>
+            <h1 className="font-display text-4xl lg:text-5xl font-bold text-text mb-3">Create a New Post</h1>
             <p className="text-text2 text-lg">Share your knowledge, ask questions, or start a discussion with the community.</p>
           </div>
 
@@ -180,7 +179,7 @@ const CreatePostPage = () => {
                 </div>
               </div>
               <div>
-                <h3 className="font-syne text-lg font-bold text-text mb-3">Tips for a Great Post</h3>
+                <h3 className="font-display text-lg font-bold text-text mb-3">Tips for a Great Post</h3>
                 <ul className="space-y-2 text-sm text-text2">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-purple-600 mt-1 shrink-0" />

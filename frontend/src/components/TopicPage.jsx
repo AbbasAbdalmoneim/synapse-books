@@ -68,7 +68,7 @@ const TopicPage = ({ topicId, onBookSelect, onBack }) => {
             <div className="bg-bg2 border border-border rounded-3xl p-10 md:p-16 relative overflow-hidden shadow-sm">
               <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-purple-500/10 blur-[120px] rounded-full pointer-events-none -translate-y-1/2 translate-x-1/2" />
               <div className="relative z-10 max-w-2xl">
-                <h1 className="text-4xl md:text-5xl font-syne font-extrabold text-text mb-6">
+                <h1 className="text-4xl md:text-5xl font-display font-extrabold text-text mb-6">
                   {details.title}
                 </h1>
                 <p className="text-lg text-text2 leading-relaxed font-medium">
@@ -110,7 +110,7 @@ const TopicPage = ({ topicId, onBookSelect, onBack }) => {
                     <div className="flex-1 flex flex-col justify-between">
                       <div className="mb-6">
                         <div className="flex flex-wrap items-start gap-2 mb-2">
-                          <h4 className="font-syne font-bold text-text text-xl line-clamp-2" title={book.title}>{book.title}</h4>
+                          <h4 className="font-display font-bold text-text text-xl line-clamp-2" title={book.title}>{book.title}</h4>
                         </div>
                         {book.difficulty_level && (
                           <span className="inline-block mb-3 px-2.5 py-1 bg-accent-soft text-purple-700 border-accent/20 rounded-lg text-[10px] font-bold border uppercase tracking-wider">

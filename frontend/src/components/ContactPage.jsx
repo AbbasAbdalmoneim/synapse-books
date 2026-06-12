@@ -34,8 +34,7 @@ const ContactPage = ({ onNavigate }) => {
       {!isAuthenticated && (
         <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
           <div className="flex items-center gap-2 group cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
-            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
-            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
           </div>
           <div className="hidden lg:flex items-center gap-10">
             {[
@@ -79,7 +78,7 @@ const ContactPage = ({ onNavigate }) => {
                 We're here to help
               </div>
               
-              <h1 className="text-6xl md:text-7xl font-bold font-syne leading-tight text-text">
+              <h1 className="text-6xl md:text-7xl font-bold font-display leading-tight text-text">
                 Got a <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-pink-500">glitch?</span><br />
                 Or just wanna<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-purple-600">say hi?</span>
@@ -150,7 +149,7 @@ const ContactPage = ({ onNavigate }) => {
                     <div className="w-24 h-24 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-6">
                       <Zap className="w-12 h-12 text-accent" />
                     </div>
-                    <p className="text-xl font-syne font-bold text-text">Innovation at your fingertips</p>
+                    <p className="text-xl font-display font-bold text-text">Innovation at your fingertips</p>
                     <p className="text-text3 mt-2">Join 12.4k users today</p>
                   </div>
                 </div>
@@ -183,7 +182,7 @@ const ContactPage = ({ onNavigate }) => {
 
               {/* Follow Us */}
               <div className="space-y-6">
-                <h3 className="text-2xl font-bold font-syne text-center lg:text-left text-text">Follow Us</h3>
+                <h3 className="text-2xl font-bold font-display text-center lg:text-left text-text">Follow Us</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {[
                     { icon: Camera, label: 'Instagram', handle: '@Synapse_HQ', color: 'pink-500' },
@@ -210,7 +209,7 @@ const ContactPage = ({ onNavigate }) => {
           <div className="max-w-7xl mx-auto">
             <div className="text-center space-y-4 mb-16">
               <p className="text-orange-500 text-xs font-bold uppercase tracking-[0.2em]">Other ways to connect</p>
-              <h2 className="text-4xl md:text-5xl font-bold font-syne text-text">We're Always Listening</h2>
+              <h2 className="text-4xl md:text-5xl font-bold font-display text-text">We're Always Listening</h2>
               <p className="text-text3 max-w-2xl mx-auto">Choose the channel that works best for you. We're available across multiple platforms.</p>
             </div>
 
@@ -258,7 +257,7 @@ const ContactPage = ({ onNavigate }) => {
           <div className="max-w-3xl mx-auto">
             <div className="text-center space-y-4 mb-16">
               <p className="text-cyan-600 text-xs font-bold uppercase tracking-[0.2em]">Quick Answers</p>
-              <h2 className="text-4xl md:text-5xl font-bold font-syne text-text">Frequently Asked Questions</h2>
+              <h2 className="text-4xl md:text-5xl font-bold font-display text-text">Frequently Asked Questions</h2>
               <p className="text-text3">Can't find what you're looking for? Drop us a message above!</p>
             </div>
 
@@ -316,9 +315,8 @@ const ContactPage = ({ onNavigate }) => {
               
               <div className="relative z-10 space-y-8">
                 <div className="flex items-center justify-center mx-auto">
-                  <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-12 object-contain dark:hidden" />
-                  <img src="/brand/logo-side-white.png" alt="Synapse" className="h-12 object-contain hidden dark:block" />
-                </div>              <h2 className="text-4xl md:text-5xl font-bold font-syne text-text">Ready to Start Learning?</h2>
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-xl"></i></div><span className="font-display font-bold text-3xl tracking-tight text-text">Synapse</span>
+                </div>              <h2 className="text-4xl md:text-5xl font-bold font-display text-text">Ready to Start Learning?</h2>
                 <p className="text-text2 text-lg max-w-xl mx-auto">
                   Join 50,000+ students already transforming their future with AI-powered education. Your journey begins now.
                 </p>
@@ -346,7 +344,7 @@ const ContactPage = ({ onNavigate }) => {
                 <div className="w-8 h-8 bg-gradient-to-br from-cyan-500 to-purple-600 rounded-lg flex items-center justify-center">
                   <Zap className="w-5 h-5 text-white fill-white" />
                 </div>
-                <span className="text-xl font-bold font-syne text-text">Synapse</span>
+                <span className="text-xl font-bold font-display text-text">Synapse</span>
               </div>
               <p className="text-text3 text-sm max-w-xs leading-relaxed">
                 The definitive AI learning platform for the next generation. Learn smarter, faster, and together.
