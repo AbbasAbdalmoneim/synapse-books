@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
-import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle, XCircle } from 'lucide-react';
+import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
@@ -94,6 +94,25 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
     }
   };
 
+  const handleResetProgress = async () => {
+    if (!hasStarted || isAdding) return;
+    setIsAdding(true);
+    try {
+      const token = localStorage.getItem('synapse_token');
+      const res = await apiFetch(`/api/progress/${bookId}/reset`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setHasStarted(false);
+      }
+    } catch (err) {
+      console.error('Failed to reset progress', err);
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex min-h-screen bg-bg items-center justify-center">
@@ -144,23 +163,35 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
                   {hasStarted ? 'Continue Reading' : 'Start Reading'}
                 </button>
                 {!isAdmin && (
-                  <button 
-                    onClick={isAdded ? handleRemoveFromLibrary : handleAddToLibrary}
-                    disabled={isAdding}
-                    className={`w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg ${isAdded ? 'bg-red-500/10 border-red-500/20 text-red-600 hover:bg-red-500/20' : 'bg-bg2 border-border text-text hover:border-purple-300 hover:text-purple-600'}`}
-                  >
-                    {isAdded ? (
-                      <>
-                        <XCircle className="w-5 h-5" />
-                        Remove from Library
-                      </>
-                    ) : (
-                      <>
-                        <BookmarkPlus className="w-5 h-5" />
-                        Add to Library
-                      </>
+                  <>
+                    <button 
+                      onClick={isAdded ? handleRemoveFromLibrary : handleAddToLibrary}
+                      disabled={isAdding}
+                      className={`w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg ${isAdded ? 'bg-red-500/10 border-red-500/20 text-red-600 hover:bg-red-500/20' : 'bg-bg2 border-border text-text hover:border-purple-300 hover:text-purple-600'}`}
+                    >
+                      {isAdded ? (
+                        <>
+                          <XCircle className="w-5 h-5" />
+                          Remove from Library
+                        </>
+                      ) : (
+                        <>
+                          <BookmarkPlus className="w-5 h-5" />
+                          Add to Library
+                        </>
+                      )}
+                    </button>
+                    {hasStarted && (
+                      <button 
+                        onClick={handleResetProgress}
+                        disabled={isAdding}
+                        className="w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg bg-orange-500/10 border-orange-500/20 text-orange-600 hover:bg-orange-500/20"
+                      >
+                        <RefreshCw className="w-5 h-5" />
+                        Reset Progress
+                      </button>
                     )}
-                  </button>
+                  </>
                 )}
               </div>
             </div>
