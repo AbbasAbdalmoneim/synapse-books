@@ -90,12 +90,13 @@ async function extractChapters(buffer) {
         }
     });
 
-    if (chapters.length === 0) {
+    if (chapters.length <= 3) {
+        chapters = []; // Reset and use AI instead
         try {
             const tocContext = pdfData.text.slice(0, 10000); 
             const aiResponse = await ai.chat(
-                'Return ONLY JSON: {"chapters": ["Title 1", "Title 2"]}', 
-                'Identify chapter titles from TOC:\n' + tocContext
+                'You are a strict data extractor. You must reply ONLY with a valid, raw JSON object representing the chapters found in the TOC. Do not output any text before or after the JSON. Use this exact schema: {"chapters": ["Title 1", "Title 2"]}', 
+                'Extract chapter titles from this TOC text:\n' + tocContext
             );
             const chapterTitles = Array.isArray(aiResponse.chapters) ? aiResponse.chapters : [];
             
@@ -125,6 +126,11 @@ async function extractChapters(buffer) {
         } catch (err) {
             console.error("AI Fallback failed:", err.message);
         }
+    }
+    
+    if (chapters.length === 0) {
+        console.log("   ⚠️ No chapters found or AI failed. Treating full book as 1 chapter.");
+        chapters.push({ title: "Full Book", pageStart: 1 });
     }
 
     return { chapters, pageTexts, numPages: pdfData.numpages };

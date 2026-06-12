@@ -55,6 +55,7 @@ async function processBook(config) {
         console.log(`   ✅ Book saved with ID: ${book.id}`);
 
         console.log('[STEP 4/5] 🗂️ Saving Chapters to Supabase...');
+        await supabaseAdmin.from('chapters').delete().eq('book_id', book.id);
         let dbChapters = [];
         for (let idx = 0; idx < chapters.length; idx++) {
             const ch = chapters[idx];
@@ -67,7 +68,7 @@ async function processBook(config) {
                 page_start: ch.pageStart,
                 page_end: pageEnd,
                 chapter_number: idx + 1
-            }, { onConflict: 'book_id, chapter_number' }).select('id').single();
+            }, { onConflict: 'book_id, title' }).select('id').single();
 
             if (chapError) throw chapError;
             dbChapters.push({ ...ch, dbId: dbChap.id });

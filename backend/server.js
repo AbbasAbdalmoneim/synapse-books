@@ -35,8 +35,8 @@ app.use(cors({
         return callback(new Error('Not allowed by CORS'));
     }
 }));
-app.use(express.json()); // مهم جداً لاستقبال الـ Body من الـ Chatbot
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '50mb' })); // مهم جداً لاستقبال الـ Body من الـ Chatbot
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // ── Welcome Route (للتأكد من عمل السيرفر) ──────────────────────
 app.get('/', (req, res) => {
