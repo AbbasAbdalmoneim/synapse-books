@@ -77,9 +77,9 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
             onClick={() => setShowUserMenu(!showUserMenu)}
             className="flex items-center gap-3 p-3 rounded-xl hover:bg-bg transition-all cursor-pointer relative"
           >
-            <img src={user?.avatar_url || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"} alt={user?.display_name || "User"} className="w-12 h-12 rounded-full border-2 border-accent/20 shadow-sm object-cover" />
+            <img src={user?.avatar_url || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"} alt={user?.full_name || "User"} className="w-12 h-12 rounded-full border-2 border-accent/20 shadow-sm object-cover" />
             <div className="flex-1 overflow-hidden">
-              <p className="text-text font-semibold text-sm truncate">{user?.display_name || "User"}</p>
+              <p className="text-text font-semibold text-sm truncate">{user?.full_name || "User"}</p>
               <p className="text-text3 text-xs truncate">{user?.email}</p>
             </div>
             <ChevronRight className={`w-4 h-4 text-text3 transition-transform ${showUserMenu ? 'rotate-90' : ''}`} />

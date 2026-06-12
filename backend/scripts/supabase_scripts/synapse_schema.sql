@@ -31,7 +31,7 @@ CREATE TABLE public.users (
     username       TEXT NOT NULL UNIQUE,
     bio            TEXT,
     phone          TEXT UNIQUE,
-    display_name   TEXT,
+    full_name   TEXT,
     avatar_url     TEXT,
     xp_points      INTEGER NOT NULL DEFAULT 0,
     level          INTEGER NOT NULL DEFAULT 1,

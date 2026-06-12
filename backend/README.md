@@ -198,7 +198,7 @@ Authorization: Bearer <access_token>
 
 | Method | Endpoint | Body | Description |
 |---|---|---|---|
-| `POST` | `/signup` | `{ email, password, display_name }` | Create a new account |
+| `POST` | `/signup` | `{ email, password, full_name }` | Create a new account |
 | `POST` | `/login` | `{ email, password }` | Login — returns `session.access_token` |
 | `POST` | `/logout` | — | Invalidate current session |
 | `GET` | `/me` | — | Current user with profile and streak data |

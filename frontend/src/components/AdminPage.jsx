@@ -109,7 +109,7 @@ const AdminPage = ({ onPathSelect }) => {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          display_name: userToEdit.display_name,
+          full_name: userToEdit.full_name,
           level: userToEdit.level,
           xp_points: userToEdit.xp_points
         })
@@ -205,7 +205,7 @@ const AdminPage = ({ onPathSelect }) => {
   const [newUserFormData, setNewUserFormData] = useState({
     email: '',
     username: '',
-    display_name: '',
+    full_name: '',
     avatar_url: '',
     bio: '',
     phone: ''
@@ -504,7 +504,7 @@ const AdminPage = ({ onPathSelect }) => {
   const allUsers = allUsersData.map((u, i) => ({
     id: u.id,
     username: u.email.split('@')[0],
-    display_name: u.display_name || 'N/A',
+    full_name: u.full_name || 'N/A',
     email: u.email,
     level: u.level || 1,
     xp_points: u.xp_points || 0,
@@ -586,14 +586,14 @@ const AdminPage = ({ onPathSelect }) => {
         <div className="p-4 border-t border-border">
           <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-bg transition-all cursor-pointer">
             {user?.avatar_url ? (
-              <img src={user.avatar_url} alt={user?.display_name || user?.email} className="w-10 h-10 rounded-full border-2 border-purple-500/20 object-cover" />
+              <img src={user.avatar_url} alt={user?.full_name || user?.email} className="w-10 h-10 rounded-full border-2 border-purple-500/20 object-cover" />
             ) : (
               <div className="w-10 h-10 rounded-full border-2 border-purple-500/20 bg-purple-500/10 flex items-center justify-center">
-                <span className="text-purple-600 font-bold text-lg uppercase">{user?.display_name?.[0] || user?.email?.[0] || 'A'}</span>
+                <span className="text-purple-600 font-bold text-lg uppercase">{user?.full_name?.[0] || user?.email?.[0] || 'A'}</span>
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-text font-bold text-sm truncate">{user?.display_name || user?.email || 'Admin User'}</p>
+              <p className="text-text font-bold text-sm truncate">{user?.full_name || user?.email || 'Admin User'}</p>
               <p className="text-text3 text-[10px] uppercase tracking-wider font-bold">{user?.role || 'Admin'}</p>
             </div>
           </div>
@@ -827,7 +827,7 @@ const AdminPage = ({ onPathSelect }) => {
                             <img src={user.avatar} className="w-10 h-10 rounded-full border border-border" alt="" />
                             <div>
                               <p className="text-sm font-bold text-text">{user.username}</p>
-                              <p className="text-xs text-text3">{user.display_name}</p>
+                              <p className="text-xs text-text3">{user.full_name}</p>
                             </div>
                           </div>
                         </td>
@@ -1620,7 +1620,7 @@ const AdminPage = ({ onPathSelect }) => {
           <div className="space-y-4 mb-6">
             <div>
               <label className="block text-xs font-bold text-text3 uppercase mb-1">Display Name</label>
-              <input type="text" value={userToEdit.display_name !== 'N/A' ? userToEdit.display_name : ''} onChange={(e) => setUserToEdit({...userToEdit, display_name: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+              <input type="text" value={userToEdit.full_name !== 'N/A' ? userToEdit.full_name : ''} onChange={(e) => setUserToEdit({...userToEdit, full_name: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
             </div>
             <div>
               <label className="block text-xs font-bold text-text3 uppercase mb-1">Level</label>
@@ -1655,7 +1655,7 @@ const AdminPage = ({ onPathSelect }) => {
             </div>
             <div>
               <label className="block text-xs font-bold text-text3 uppercase mb-1">Display Name</label>
-              <input type="text" value={newUserFormData.display_name} onChange={(e) => setNewUserFormData({...newUserFormData, display_name: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+              <input type="text" value={newUserFormData.full_name} onChange={(e) => setNewUserFormData({...newUserFormData, full_name: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
             </div>
             <div>
               <label className="block text-xs font-bold text-text3 uppercase mb-1">Avatar URL</label>
@@ -1684,7 +1684,7 @@ const AdminPage = ({ onPathSelect }) => {
                 if (res.ok) {
                   setAllUsersData([...allUsersData, data.user]);
                   setIsAddUserModalOpen(false);
-                  setNewUserFormData({ email: '', username: '', display_name: '', avatar_url: '', bio: '', phone: '' });
+                  setNewUserFormData({ email: '', username: '', full_name: '', avatar_url: '', bio: '', phone: '' });
                   alert('User created successfully');
                 } else {
                   alert('Error: ' + data.error);

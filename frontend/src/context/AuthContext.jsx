@@ -74,7 +74,7 @@ export function AuthProvider({ children }) {
     const res = await fetch(`${API_BASE}/api/auth/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, display_name: displayName }),
+      body: JSON.stringify({ email, password, full_name: displayName }),
     });
 
     const data = await res.json();
