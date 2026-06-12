@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { 
   Zap, 
   Home, 
@@ -24,12 +25,59 @@ import {
 } from 'lucide-react';
 
 const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
+  const { user } = useAuth();
+  
   const [activeTab, setActiveTab] = useState('Profile');
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const tabs = ['Profile', 'Security', 'Notifications', 'Preferences'];
+  const profileRef = useRef(null);
+  const securityRef = useRef(null);
+  const preferencesRef = useRef(null);
+
+  const tabs = ['Profile', 'Security', 'Preferences'];
+
+  const scrollToSection = (tab) => {
+    setActiveTab(tab);
+    if (tab === 'Profile' && profileRef.current) profileRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (tab === 'Security' && securityRef.current) securityRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (tab === 'Preferences' && preferencesRef.current) preferencesRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const [profileData, setProfileData] = useState({
+    full_name: '',
+    email: '',
+    username: '',
+    phone: '',
+    bio: ''
+  });
+
+  const [originalData, setOriginalData] = useState({});
+
+  useEffect(() => {
+    if (user) {
+      const initial = {
+        full_name: user.full_name || '',
+        email: user.email || '',
+        username: user.username || '',
+        phone: user.phone || '',
+        bio: user.bio || ''
+      };
+      setProfileData(initial);
+      setOriginalData(initial);
+    }
+  }, [user]);
+
+  const hasChanges = JSON.stringify(profileData) !== JSON.stringify(originalData);
+
+  const handleProfileChange = (field, value) => {
+    setProfileData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleCancel = () => {
+    setProfileData(originalData);
+  };
 
   const [notifications, setNotifications] = useState({
     email: true,
@@ -70,7 +118,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
               {tabs.map((tab) => (
                 <button 
                   key={tab}
-                  onClick={() => setActiveTab(tab)}
+                  onClick={() => scrollToSection(tab)}
                   className={`px-2 py-4 text-sm font-semibold transition-all whitespace-nowrap border-b-2 ${activeTab === tab ? 'text-accent border-accent' : 'text-text3 border-transparent hover:text-text hover:border-border'}`}
                 >
                   {tab}
@@ -84,7 +132,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
         <div className="p-8 space-y-6 max-w-5xl">
           
           {/* Profile Section */}
-          <section className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm">
+          <section ref={profileRef} className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm scroll-mt-24">
             <h2 className="text-xl font-syne font-bold text-text mb-6">Profile Information</h2>
             
             {/* Avatar Section */}
@@ -112,16 +160,17 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
             {/* Form Fields */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {[
-                { label: 'Full Name', value: 'Sarah Chen', type: 'text' },
-                { label: 'Email Address', value: 'sarah.chen@synapse.ai', type: 'email' },
-                { label: 'Username', value: '@sarahchen', type: 'text' },
-                { label: 'Phone Number', value: '+1 (555) 123-4567', type: 'tel' },
+                { key: 'full_name', label: 'Full Name', type: 'text' },
+                { key: 'email', label: 'Email Address', type: 'email' },
+                { key: 'username', label: 'Username', type: 'text' },
+                { key: 'phone', label: 'Phone Number', type: 'tel' },
               ].map((field) => (
-                <div key={field.label}>
+                <div key={field.key}>
                   <label className="block text-sm font-semibold text-text2 mb-2">{field.label}</label>
                   <input 
                     type={field.type} 
-                    defaultValue={field.value}
+                    value={profileData[field.key]}
+                    onChange={(e) => handleProfileChange(field.key, e.target.value)}
                     className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all"
                   />
                 </div>
@@ -130,7 +179,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
                 <label className="block text-sm font-semibold text-text mb-2">Bio</label>
                 <textarea 
                   rows="4" 
-                  defaultValue="Passionate about AI and machine learning. Currently exploring deep learning and neural networks. Always excited to learn and share knowledge!"
+                  value={profileData.bio}
+                  onChange={(e) => handleProfileChange('bio', e.target.value)}
                   className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all resize-none leading-relaxed"
                 />
               </div>
@@ -138,7 +188,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
           </section>
 
           {/* Security Section */}
-          <section className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm">
+          <section ref={securityRef} className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm scroll-mt-24">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-syne font-bold text-text">Security & Password</h2>
               <span className="px-3 py-1.5 bg-green-500/10 text-green-500 rounded-full text-xs font-bold border border-green-500/20 flex items-center gap-1.5">
@@ -228,7 +278,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
           </section>
 
           {/* Preferences Section */}
-          <section className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm">
+          <section ref={preferencesRef} className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm scroll-mt-24">
             <h2 className="text-xl font-syne font-bold text-text mb-6">App Preferences & Notifications</h2>
             
             <div className="space-y-6">
@@ -319,12 +369,16 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
               Need Help? Contact Support
             </a>
             <div className="flex gap-3 w-full sm:w-auto">
-              <button className="flex-1 sm:flex-none px-8 py-3 bg-bg3 hover:bg-border text-text2 rounded-xl font-bold text-sm transition-all border border-border">
-                Cancel
-              </button>
-              <button className="flex-1 sm:flex-none px-10 py-3 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:shadow-lg shadow-purple-500/20 transition-all transform hover:-translate-y-0.5">
-                Save Changes
-              </button>
+              {hasChanges && (
+                <>
+                  <button onClick={handleCancel} className="flex-1 sm:flex-none px-8 py-3 bg-bg3 hover:bg-border text-text2 rounded-xl font-bold text-sm transition-all border border-border">
+                    Cancel
+                  </button>
+                  <button className="flex-1 sm:flex-none px-10 py-3 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:shadow-lg shadow-purple-500/20 transition-all transform hover:-translate-y-0.5">
+                    Save Changes
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
