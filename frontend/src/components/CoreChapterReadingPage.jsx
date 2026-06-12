@@ -48,12 +48,29 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [notes, setNotes] = useState('[]');
   const [isSavingNote, setIsSavingNote] = useState(false);
+  
+  const [codeLanguage, setCodeLanguage] = useState('python');
+  const [codeContent, setCodeContent] = useState('print("Hello Synapse")');
+  const [codeOutput, setCodeOutput] = useState('');
+  const [isExecuting, setIsExecuting] = useState(false);
   const messagesEndRef = React.useRef(null);
   const noteSaveTimerRef = React.useRef(null);
 
   const editor = useCreateBlockNote();
 
   const progressPercentage = numPages ? Math.round((pageNumber / numPages) * 100) : 0;
+
+  const templates = {
+    python: 'print("Hello Synapse")',
+    java: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello Synapse");\n    }\n}',
+    cpp: '#include <iostream>\n\nint main() {\n    std::cout << "Hello Synapse" << std::endl;\n    return 0;\n}'
+  };
+
+  React.useEffect(() => {
+    if (!codeContent.trim() || Object.values(templates).includes(codeContent)) {
+      setCodeContent(templates[codeLanguage]);
+    }
+  }, [codeLanguage]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -95,6 +112,28 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       setChatMessages(prev => [...prev, { role: 'ai', content: 'Failed to connect to the server.' }]);
     } finally {
       setIsChatLoading(false);
+    }
+  };
+
+  const handleRunCode = async () => {
+    if (!codeContent.trim() || isExecuting) return;
+    setIsExecuting(true);
+    setCodeOutput('Running...');
+    try {
+      const res = await apiFetch('/api/code/run', {
+        method: 'POST',
+        body: JSON.stringify({ language: codeLanguage, code: codeContent })
+      });
+      const data = await res.json();
+      if (data.error && !data.output) {
+        setCodeOutput(`Error:\n${data.error}`);
+      } else {
+        setCodeOutput(data.output + (data.error ? `\nError:\n${data.error}` : ''));
+      }
+    } catch (err) {
+      setCodeOutput(`Failed to execute code: ${err.message}`);
+    } finally {
+      setIsExecuting(false);
     }
   };
 
@@ -527,17 +566,36 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           )}
 
           {activeTab === 'Code' && (
-            <div className="flex-1 p-6 flex flex-col h-full bg-[#1e1e1e] mt-4 rounded-t-3xl border border-gray-800">
-              <div className="flex items-center justify-between mb-4 border-b border-gray-700 pb-2">
-                <span className="text-gray-300 font-mono text-sm">index.js</span>
-                <button className="text-cyan-400 text-xs font-bold hover:text-cyan-300">RUN</button>
+            <div className="flex-1 p-4 flex flex-col h-full bg-[#1e1e1e] mt-4 rounded-t-3xl border border-gray-800">
+              <div className="flex items-center justify-between mb-2 border-b border-gray-700 pb-2">
+                <select 
+                  value={codeLanguage} 
+                  onChange={(e) => setCodeLanguage(e.target.value)}
+                  className="bg-gray-800 text-gray-300 font-mono text-sm border-none outline-none rounded px-2 py-1"
+                >
+                  <option value="python">Python</option>
+                  <option value="java">Java</option>
+                  <option value="cpp">C++</option>
+                </select>
+                <button 
+                  onClick={handleRunCode}
+                  disabled={isExecuting}
+                  className="text-cyan-400 text-xs font-bold hover:text-cyan-300 disabled:opacity-50"
+                >
+                  {isExecuting ? 'RUNNING...' : 'RUN'}
+                </button>
               </div>
               <textarea 
-                className="flex-1 w-full bg-transparent text-gray-300 font-mono text-sm focus:outline-none resize-none"
+                className="flex-1 w-full bg-transparent text-gray-300 font-mono text-sm focus:outline-none resize-none mb-2"
                 placeholder="Write your code here..."
-                defaultValue={"function hello() {\n  console.log('Hello Synapse');\n}\n\nhello();"}
+                value={codeContent}
+                onChange={(e) => setCodeContent(e.target.value)}
                 spellCheck="false"
               ></textarea>
+              <div className="h-1/3 bg-black rounded border border-gray-700 p-2 overflow-y-auto">
+                <div className="text-gray-500 text-xs mb-1 font-mono uppercase tracking-wider">Output</div>
+                <pre className="text-green-400 font-mono text-xs whitespace-pre-wrap">{codeOutput}</pre>
+              </div>
             </div>
           )}
         </div>

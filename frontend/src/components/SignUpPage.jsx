@@ -84,7 +84,7 @@ const SignUpPage = ({ onNavigate }) => {
         
         {/* Left Panel */}
         <div id="left-panel" className="hidden lg:flex flex-col justify-center gap-8 px-6">
-          <div className="flex items-center gap-3 cursor-pointer group">
+          <div className="flex items-center gap-3 cursor-pointer group" onClick={() => onNavigate && onNavigate('Home')}>
             <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-12 object-contain dark:hidden" />
             <img src="/brand/logo-side-white.png" alt="Synapse" className="h-12 object-contain hidden dark:block" />
           </div>
@@ -145,11 +145,11 @@ const SignUpPage = ({ onNavigate }) => {
         <div id="signup-card" className="w-full max-w-md mx-auto lg:mx-0">
           <div className="glass-panel rounded-[32px] p-8 lg:p-10 border border-border shadow-glass">
             <div className="text-center mb-8 lg:hidden">
-              <div className="flex items-center justify-center gap-3 mb-6">
+              <div className="flex items-center justify-center gap-3 mb-6 cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-neon-purple">
                   <i className="fa-solid fa-brain text-2xl text-white"></i>
                 </div>
-                <span className="font-display font-bold text-2xl tracking-tight text-text">Synapse</span>
+                <span className="font-display font-bold text-2xl tracking-tight text-text hover:text-neon-cyan transition-colors">Synapse</span>
               </div>
             </div>
             <div className="mb-8">

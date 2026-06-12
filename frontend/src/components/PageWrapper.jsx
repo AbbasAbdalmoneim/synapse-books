@@ -157,7 +157,7 @@ const PageWrapper = () => {
   // Public pages (visible to everyone)
   const pages = [
     { name: 'Home', icon: <Layout className="w-4 h-4" />, public: true, component: <HomePage onNavigate={navigate} /> },
-    { name: 'Contact', icon: <Mail className="w-4 h-4" />, public: true, component: <ContactPage /> },
+    { name: 'Contact', icon: <Mail className="w-4 h-4" />, public: true, component: <ContactPage onNavigate={navigate} /> },
   ];
 
   // Auth pages (only show when NOT logged in)
@@ -214,7 +214,7 @@ const PageWrapper = () => {
     <div className="flex flex-col min-h-screen transition-colors duration-300">
       {/* Page Content */}
       <div className="flex-1">
-        {['Dashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail'].includes(currentPage) ? (
+        {(['Dashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail'].includes(currentPage) || (isAuthenticated && currentPage === 'Contact')) ? (
           <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
             {CurrentComponent}
           </DashboardLayout>

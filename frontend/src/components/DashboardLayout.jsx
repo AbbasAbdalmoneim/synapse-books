@@ -47,6 +47,10 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
             <i className="fa-solid fa-file-lines text-lg"></i>
             <span>Notes</span>
           </a>
+          <a href="#" onClick={(e) => handleNav(e, 'Contact')} className={`flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all ${currentPage === 'Contact' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
+            <i className="fa-solid fa-envelope text-lg"></i>
+            <span>Contact</span>
+          </a>
           <a href="#" onClick={(e) => e.preventDefault()} className={`flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all ${currentPage === 'Community' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text cursor-not-allowed opacity-50'}`}>
             <i className="fa-solid fa-users text-lg"></i>
             <span>Community</span>
