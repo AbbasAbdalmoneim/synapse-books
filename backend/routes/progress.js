@@ -108,6 +108,25 @@ router.get('/', authenticate, async (req, res, next) => {
   }
 });
 
+// ── DELETE /api/progress/:bookId ────────────────────────────────
+// Removes the user's progress for a specific book.
+router.delete('/:bookId', authenticate, async (req, res, next) => {
+  try {
+    const { bookId } = req.params;
+    
+    const { error } = await supabaseAdmin
+      .from('user_book_progress')
+      .delete()
+      .eq('user_id', req.user.id)
+      .eq('book_id', bookId);
+
+    if (error) return res.status(500).json({ error: error.message });
+
+    res.json({ success: true, message: 'Progress removed' });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // ── Helper: Award XP to a user ────────────────────────────────
 // Uses supabaseAdmin to bypass RLS (XP is updated server-side only).

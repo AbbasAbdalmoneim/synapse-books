@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
-import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle } from 'lucide-react';
+import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle, XCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
@@ -74,6 +74,26 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
     }
   };
 
+  const handleRemoveFromLibrary = async () => {
+    if (!isAdded || isAdding) return;
+    setIsAdding(true);
+    try {
+      const token = localStorage.getItem('synapse_token');
+      const res = await apiFetch(`/api/progress/${bookId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setIsAdded(false);
+        setHasStarted(false);
+      }
+    } catch (err) {
+      console.error('Failed to remove from library', err);
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex min-h-screen bg-bg items-center justify-center">
@@ -125,14 +145,14 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
                 </button>
                 {!isAdmin && (
                   <button 
-                    onClick={handleAddToLibrary}
-                    disabled={isAdded || isAdding}
-                    className={`w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg ${isAdded ? 'bg-green-500/10 border-green-500/20 text-green-600' : 'bg-bg2 border-border text-text hover:border-purple-300 hover:text-purple-600'}`}
+                    onClick={isAdded ? handleRemoveFromLibrary : handleAddToLibrary}
+                    disabled={isAdding}
+                    className={`w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg ${isAdded ? 'bg-red-500/10 border-red-500/20 text-red-600 hover:bg-red-500/20' : 'bg-bg2 border-border text-text hover:border-purple-300 hover:text-purple-600'}`}
                   >
                     {isAdded ? (
                       <>
-                        <CheckCircle className="w-5 h-5" />
-                        Added to Library
+                        <XCircle className="w-5 h-5" />
+                        Remove from Library
                       </>
                     ) : (
                       <>
