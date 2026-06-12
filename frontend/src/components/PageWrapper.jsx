@@ -21,6 +21,7 @@ import TopicPage from './TopicPage';
 import LearningPathPage from './LearningPathPage';
 import DashboardLayout from './DashboardLayout';
 import NoteDetailPage from './NoteDetailPage';
+import OnboardingPage from './OnboardingPage';
 
 import { 
   Layout, 
@@ -83,7 +84,12 @@ const PageWrapper = () => {
         setCurrentPage('Login');
         setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null);
       } else if (isAuthenticated) {
-        if (['Login', 'Sign Up', 'Reset Pass'].includes(currentPage) || (isAdmin && currentPage === 'Home')) {
+        if (sessionStorage.getItem('synapse_just_signed_up') === 'true') {
+          sessionStorage.removeItem('synapse_just_signed_up');
+          window.history.replaceState({ page: 'Onboarding' }, '', '?page=Onboarding');
+          setCurrentPage('Onboarding');
+          setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null);
+        } else if (['Login', 'Sign Up', 'Reset Pass', 'Home'].includes(currentPage)) {
           const target = isAdmin ? 'Admin' : 'Dashboard';
           window.history.replaceState({ page: target }, '', `?page=${target}`);
           setCurrentPage(target);
@@ -151,13 +157,21 @@ const PageWrapper = () => {
     window.scrollTo(0, 0);
   };
 
+  const handleBack = (fallbackPage) => {
+    if (window.history.length > 2 || (window.history.state && window.history.state.page !== currentPage)) {
+      window.history.back();
+    } else {
+      navigateTo(fallbackPage);
+    }
+  };
+
   const navigate = (pageName) => navigateTo(pageName);
 
   // ── Build the pages array ──────────────────────────────────
   // Public pages (visible to everyone)
   const pages = [
     { name: 'Home', icon: <Layout className="w-4 h-4" />, public: true, component: <HomePage onNavigate={navigate} /> },
-    { name: 'Contact', icon: <Mail className="w-4 h-4" />, public: true, component: <ContactPage /> },
+    { name: 'Contact', icon: <Mail className="w-4 h-4" />, public: true, component: <ContactPage onNavigate={navigate} /> },
   ];
 
   // Auth pages (only show when NOT logged in)
@@ -171,21 +185,33 @@ const PageWrapper = () => {
 
   // Authenticated pages (only available after login)
   if (isAuthenticated) {
+    pages.push({
+      name: 'Onboarding',
+      component: <OnboardingPage onComplete={() => navigateTo('Dashboard')} />
+    });
+
+    if (isAdmin) {
+      pages.push({ name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onNavigate={navigate} /> });
+    } else {
+      pages.push(
+        { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
+        { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onTopicSelect={(topicId) => navigateTo('Topic', null, topicId)} /> },
+        { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
+        { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
+        { name: 'Community', icon: <Users className="w-4 h-4" />, component: <CommunityPage /> },
+      );
+    }
+
     pages.push(
-      { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
-      { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onTopicSelect={(topicId) => navigateTo('Topic', null, topicId)} /> },
-      { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
-      { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
-      { name: 'Community', icon: <Users className="w-4 h-4" />, component: <CommunityPage /> },
-      { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => navigateTo('Library')} /> },
+      { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => handleBack('Library')} /> },
       { name: 'Editor', icon: <Code className="w-4 h-4" />, component: <CodeEditorPage /> },
       { name: 'Settings', icon: <Settings className="w-4 h-4" />, component: <AccountSettingsPage isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} /> },
-      { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <BookInfoPage bookId={selectedBookId} onBack={() => navigateTo('Library')} onStartReading={() => navigateTo('Reading', selectedBookId)} /> },
+      { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <BookInfoPage bookId={selectedBookId} onBack={() => handleBack('Library')} onStartReading={() => navigateTo('Reading', selectedBookId)} /> },
       { name: 'Post Detail', icon: <MessageSquare className="w-4 h-4" />, hidden: true, component: <PostDetailsPage /> },
       { name: 'Create Post', icon: <PlusSquare className="w-4 h-4" />, hidden: true, component: <CreatePostPage /> },
-      { name: 'Topic', icon: <Library className="w-4 h-4" />, hidden: true, component: <TopicPage topicId={selectedTopic} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onBack={() => navigateTo('Library')} /> },
-      { name: 'Learning Path', icon: <Map className="w-4 h-4" />, hidden: true, component: <LearningPathPage pathId={selectedLearningPathId} onBack={() => navigateTo('Learning Paths')} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
-      { name: 'Note Detail', icon: <FileText className="w-4 h-4" />, hidden: true, component: <NoteDetailPage noteId={selectedNoteId} onBack={() => navigateTo('Notes')} onNavigate={navigateTo} /> },
+      { name: 'Topic', icon: <Library className="w-4 h-4" />, hidden: true, component: <TopicPage topicId={selectedTopic} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onBack={() => handleBack('Library')} /> },
+      { name: 'Learning Path', icon: <Map className="w-4 h-4" />, hidden: true, component: <LearningPathPage pathId={selectedLearningPathId} onBack={() => handleBack('Learning Paths')} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
+      { name: 'Note Detail', icon: <FileText className="w-4 h-4" />, hidden: true, component: <NoteDetailPage noteId={selectedNoteId} onBack={() => handleBack('Notes')} onNavigate={navigateTo} /> },
     );
   }
 
@@ -214,7 +240,7 @@ const PageWrapper = () => {
     <div className="flex flex-col min-h-screen transition-colors duration-300">
       {/* Page Content */}
       <div className="flex-1">
-        {['Dashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail'].includes(currentPage) ? (
+        {(['Dashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail'].includes(currentPage) || (isAuthenticated && currentPage === 'Contact')) ? (
           <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
             {CurrentComponent}
           </DashboardLayout>
@@ -223,14 +249,6 @@ const PageWrapper = () => {
         )}
       </div>
 
-      {/* Welcome Banner (only if they somehow land on Home and aren't admin, or aren't logged in) */}
-      {isAuthenticated && currentPage === 'Home' && !isAdmin && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[9999] bg-bg2/95 backdrop-blur shadow-2xl px-6 py-3 rounded-full border border-brand-turquoise/20 animate-in fade-in slide-in-from-top-4 duration-1000">
-           <p className="text-sm font-bold text-text">
-             ✨ Welcome back! Navigate using the top menu.
-           </p>
-        </div>
-      )}
     </div>
   );
 };

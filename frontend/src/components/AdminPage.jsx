@@ -32,6 +32,8 @@ import {
   ArrowLeft,
   LogOut
 } from 'lucide-react';
+import LearningPathPage from './LearningPathPage';
+import BookInfoPage from './BookInfoPage';
 
 const SidebarItem = ({ id, label, icon: Icon, activeTab, setActiveTab }) => (
   <button
@@ -107,7 +109,7 @@ const AdminPage = ({ onPathSelect }) => {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          display_name: userToEdit.display_name,
+          full_name: userToEdit.full_name,
           level: userToEdit.level,
           xp_points: userToEdit.xp_points
         })
@@ -203,7 +205,7 @@ const AdminPage = ({ onPathSelect }) => {
   const [newUserFormData, setNewUserFormData] = useState({
     email: '',
     username: '',
-    display_name: '',
+    full_name: '',
     avatar_url: '',
     bio: '',
     phone: ''
@@ -262,10 +264,15 @@ const AdminPage = ({ onPathSelect }) => {
 
   const [submitMessage, setSubmitMessage] = useState(null);
 
+  const [previewPathId, setPreviewPathId] = useState(null);
+  const [previewBookId, setPreviewBookId] = useState(null);
+
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     setIsAddingBook(false);
     setIsAddingPath(false);
+    setPreviewPathId(null);
+    setPreviewBookId(null);
   };
 
   const handleIngestBook = async (e) => {
@@ -497,7 +504,7 @@ const AdminPage = ({ onPathSelect }) => {
   const allUsers = allUsersData.map((u, i) => ({
     id: u.id,
     username: u.email.split('@')[0],
-    display_name: u.display_name || 'N/A',
+    full_name: u.full_name || 'N/A',
     email: u.email,
     level: u.level || 1,
     xp_points: u.xp_points || 0,
@@ -560,7 +567,7 @@ const AdminPage = ({ onPathSelect }) => {
         <div className="h-20 flex items-center px-6 border-b border-border">
           <div className="flex items-center gap-2 cursor-pointer group">
             <ShieldCheck className="w-8 h-8 text-purple-600" />
-            <span className="text-xl font-syne font-bold text-text">Admin Panel</span>
+            <span className="text-xl font-display font-bold text-text">Admin Panel</span>
           </div>
         </div>
 
@@ -579,14 +586,14 @@ const AdminPage = ({ onPathSelect }) => {
         <div className="p-4 border-t border-border">
           <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-bg transition-all cursor-pointer">
             {user?.avatar_url ? (
-              <img src={user.avatar_url} alt={user?.display_name || user?.email} className="w-10 h-10 rounded-full border-2 border-purple-500/20 object-cover" />
+              <img src={user.avatar_url} alt={user?.full_name || user?.email} className="w-10 h-10 rounded-full border-2 border-purple-500/20 object-cover" />
             ) : (
               <div className="w-10 h-10 rounded-full border-2 border-purple-500/20 bg-purple-500/10 flex items-center justify-center">
-                <span className="text-purple-600 font-bold text-lg uppercase">{user?.display_name?.[0] || user?.email?.[0] || 'A'}</span>
+                <span className="text-purple-600 font-bold text-lg uppercase">{user?.full_name?.[0] || user?.email?.[0] || 'A'}</span>
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-text font-bold text-sm truncate">{user?.display_name || user?.email || 'Admin User'}</p>
+              <p className="text-text font-bold text-sm truncate">{user?.full_name || user?.email || 'Admin User'}</p>
               <p className="text-text3 text-[10px] uppercase tracking-wider font-bold">{user?.role || 'Admin'}</p>
             </div>
           </div>
@@ -595,9 +602,19 @@ const AdminPage = ({ onPathSelect }) => {
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col overflow-hidden">
+        {previewPathId ? (
+          <div className="flex-1 overflow-y-auto">
+            <LearningPathPage pathId={previewPathId} onBack={() => setPreviewPathId(null)} onBookSelect={(bookId) => setPreviewBookId(bookId)} />
+          </div>
+        ) : previewBookId ? (
+          <div className="flex-1 overflow-y-auto">
+            <BookInfoPage bookId={previewBookId} onBack={() => setPreviewBookId(null)} />
+          </div>
+        ) : (
+          <>
         {/* Header */}
         <header className="h-20 bg-bg2/80 backdrop-blur-md border-b border-border flex items-center justify-between px-8 sticky top-0 z-40">
-          <h1 className="text-2xl font-syne font-bold text-text capitalize">
+          <h1 className="text-2xl font-display font-bold text-text capitalize">
             {activeTab === 'dashboard' ? 'Overview' : activeTab.replace('-', ' ')}
           </h1>
           
@@ -652,7 +669,7 @@ const AdminPage = ({ onPathSelect }) => {
                 {/* Recent Users Table */}
                 <div className="lg:col-span-2 bg-bg2 rounded-2xl border border-border overflow-hidden">
                   <div className="p-6 border-b border-border flex items-center justify-between">
-                    <h3 className="text-lg font-syne font-bold text-text">Recent Users</h3>
+                    <h3 className="text-lg font-display font-bold text-text">Recent Users</h3>
                     <button onClick={() => setActiveTab('users')} className="text-sm font-bold text-purple-600 hover:text-purple-700">View All</button>
                   </div>
                   <div className="overflow-x-auto">
@@ -700,7 +717,7 @@ const AdminPage = ({ onPathSelect }) => {
                 {/* Quick Actions */}
                 <div className="space-y-6">
                   <div className="bg-bg2 p-6 rounded-2xl border border-border">
-                    <h3 className="text-lg font-syne font-bold text-text mb-6">Quick Actions</h3>
+                    <h3 className="text-lg font-display font-bold text-text mb-6">Quick Actions</h3>
                     <div className="grid grid-cols-1 gap-3">
                       <button onClick={() => { setActiveTab('books'); setIsAddingBook(true); }} className="flex items-center gap-3 p-4 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">
                         <Plus className="w-5 h-5" />
@@ -719,7 +736,7 @@ const AdminPage = ({ onPathSelect }) => {
 
                   {/* System Health */}
                   <div className="bg-bg2 p-6 rounded-2xl border border-border">
-                    <h3 className="text-lg font-syne font-bold text-text mb-4">System Health</h3>
+                    <h3 className="text-lg font-display font-bold text-text mb-4">System Health</h3>
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-text2">Database</span>
@@ -754,7 +771,7 @@ const AdminPage = ({ onPathSelect }) => {
             <div className="bg-bg2 rounded-2xl border border-border overflow-hidden">
               <div className="p-6 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-lg font-syne font-bold text-text">User Management</h3>
+                  <h3 className="text-lg font-display font-bold text-text">User Management</h3>
                   <p className="text-xs text-text3 mt-1">Manage platform students and administrators</p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -810,7 +827,7 @@ const AdminPage = ({ onPathSelect }) => {
                             <img src={user.avatar} className="w-10 h-10 rounded-full border border-border" alt="" />
                             <div>
                               <p className="text-sm font-bold text-text">{user.username}</p>
-                              <p className="text-xs text-text3">{user.display_name}</p>
+                              <p className="text-xs text-text3">{user.full_name}</p>
                             </div>
                           </div>
                         </td>
@@ -842,7 +859,7 @@ const AdminPage = ({ onPathSelect }) => {
                 <div className="space-y-8">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div>
-                      <h3 className="text-2xl font-syne font-bold text-text">Library Catalog</h3>
+                      <h3 className="text-2xl font-display font-bold text-text">Library Catalog</h3>
                       <p className="text-text3 text-sm mt-1">Manage and organize available learning resources</p>
                     </div>
                     <button onClick={() => setIsAddingBook(true)} className="px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all flex items-center gap-2 shadow-lg shadow-purple-500/20">
@@ -852,7 +869,7 @@ const AdminPage = ({ onPathSelect }) => {
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     {allBooks.map((book) => (
-                      <div key={book.id} className="bg-bg2 rounded-3xl border border-border overflow-hidden group hover:border-purple-500/30 transition-all shadow-sm">
+                      <div key={book.id} className="bg-bg2 rounded-3xl border border-border overflow-hidden group hover:border-purple-500/30 transition-all shadow-sm cursor-pointer" onClick={() => setPreviewBookId(book.id)}>
                         <div className="aspect-[3/4] relative overflow-hidden">
                           <img src={book.cover} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" alt="" />
                           <div className="absolute top-4 left-4">
@@ -867,8 +884,8 @@ const AdminPage = ({ onPathSelect }) => {
                           <div className="flex items-center justify-between pt-2 border-t border-border">
                             <span className="text-[10px] text-text3 font-bold uppercase">Added {book.date}</span>
                             <div className="flex items-center gap-2">
-                              <button onClick={() => setBookToEdit(book)} className="p-2 hover:bg-bg rounded-lg transition-all"><Settings className="w-3.5 h-3.5 text-text3" /></button>
-                              <button onClick={() => setBookToDelete({ id: book.id, title: book.title })} className="p-2 hover:bg-red-500/10 rounded-lg transition-all"><XCircle className="w-3.5 h-3.5 text-red-500" /></button>
+                              <button onClick={(e) => { e.stopPropagation(); setBookToEdit(book); }} className="p-2 hover:bg-bg rounded-lg transition-all"><Settings className="w-3.5 h-3.5 text-text3" /></button>
+                              <button onClick={(e) => { e.stopPropagation(); setBookToDelete({ id: book.id, title: book.title }); }} className="p-2 hover:bg-red-500/10 rounded-lg transition-all"><XCircle className="w-3.5 h-3.5 text-red-500" /></button>
                             </div>
                           </div>
                         </div>
@@ -882,7 +899,7 @@ const AdminPage = ({ onPathSelect }) => {
                     {isSubmitting && (
                       <div className="absolute inset-0 bg-bg2/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center rounded-2xl min-h-[400px]">
                         <div className="w-16 h-16 border-4 border-purple-600/30 border-t-purple-600 rounded-full animate-spin mb-4"></div>
-                        <h4 className="text-xl font-syne font-bold text-text mb-2">Ingesting Book...</h4>
+                        <h4 className="text-xl font-display font-bold text-text mb-2">Ingesting Book...</h4>
                         <p className="text-text3 text-sm text-center max-w-sm">
                           Uploading PDF, analyzing table of contents, extracting chapters, and indexing vectors. This may take up to a minute.
                         </p>
@@ -898,7 +915,7 @@ const AdminPage = ({ onPathSelect }) => {
                             <XCircle className="w-20 h-20 text-red-500 animate-pulse" />
                           )}
                         </div>
-                        <h4 className="text-2xl font-syne font-bold text-text mb-2">
+                        <h4 className="text-2xl font-display font-bold text-text mb-2">
                           {submitMessage.type === 'success' ? 'Ingestion Successful!' : 'Ingestion Failed'}
                         </h4>
                         <p className="text-text3 text-center max-w-md mb-8 font-medium">
@@ -915,7 +932,7 @@ const AdminPage = ({ onPathSelect }) => {
                         <button type="button" onClick={() => setIsAddingBook(false)} className="p-2 hover:bg-bg rounded-xl transition-all text-text2 hover:text-text">
                           <ArrowLeft className="w-6 h-6" />
                         </button>
-                        <h3 className="text-2xl font-syne font-bold text-text">Ingest New Book</h3>
+                        <h3 className="text-2xl font-display font-bold text-text">Ingest New Book</h3>
                       </div>
                       <button type="button" onClick={() => setIsAddingBook(false)} className="text-text3 hover:text-text font-bold text-sm">
                         Cancel
@@ -1035,7 +1052,7 @@ const AdminPage = ({ onPathSelect }) => {
                 <div className="space-y-8">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div>
-                      <h3 className="text-2xl font-syne font-bold text-text">Learning Paths</h3>
+                      <h3 className="text-2xl font-display font-bold text-text">Learning Paths</h3>
                       <p className="text-text3 text-sm mt-1">Structured curriculum for guided learning</p>
                     </div>
                     <button onClick={() => setIsAddingPath(true)} className="px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all flex items-center gap-2 shadow-lg shadow-purple-500/20">
@@ -1048,7 +1065,7 @@ const AdminPage = ({ onPathSelect }) => {
                       <div 
                         key={path.id} 
                         className="bg-bg2 p-8 rounded-[32px] border border-border shadow-sm hover:shadow-xl transition-all group relative overflow-hidden cursor-pointer"
-                        onClick={() => onPathSelect && onPathSelect(path.id)}
+                        onClick={() => setPreviewPathId(path.id)}
                       >
                         <div className="absolute top-0 right-0 w-32 h-32 bg-purple-600/5 rounded-full -mr-16 -mt-16 blur-2xl group-hover:bg-purple-600/10 transition-colors" />
                         <div className="relative z-10 space-y-6">
@@ -1087,7 +1104,7 @@ const AdminPage = ({ onPathSelect }) => {
                     {isSubmitting && (
                       <div className="absolute inset-0 bg-bg2/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center rounded-2xl min-h-[400px]">
                         <div className="w-16 h-16 border-4 border-purple-600/30 border-t-purple-600 rounded-full animate-spin mb-4"></div>
-                        <h4 className="text-xl font-syne font-bold text-text mb-2">Creating Learning Path...</h4>
+                        <h4 className="text-xl font-display font-bold text-text mb-2">Creating Learning Path...</h4>
                         <p className="text-text3 text-sm text-center max-w-sm">
                           Saving path details, difficulty level, and structuring section milestones.
                         </p>
@@ -1103,7 +1120,7 @@ const AdminPage = ({ onPathSelect }) => {
                             <XCircle className="w-20 h-20 text-red-500 animate-pulse" />
                           )}
                         </div>
-                        <h4 className="text-2xl font-syne font-bold text-text mb-2">
+                        <h4 className="text-2xl font-display font-bold text-text mb-2">
                           {pathSubmitMessage.type === 'success' ? 'Creation Successful!' : 'Creation Failed'}
                         </h4>
                         <p className="text-text3 text-center max-w-md mb-8 font-medium">
@@ -1116,7 +1133,7 @@ const AdminPage = ({ onPathSelect }) => {
                     )}
 
                     <div className="flex items-center justify-between mb-8">
-                      <h3 className="text-2xl font-syne font-bold text-text">{editingPathId ? 'Edit' : 'Create'} Learning Path</h3>
+                      <h3 className="text-2xl font-display font-bold text-text">{editingPathId ? 'Edit' : 'Create'} Learning Path</h3>
                       <button onClick={() => {
                         setIsAddingPath(false);
                         setEditingPathId(null);
@@ -1289,7 +1306,7 @@ const AdminPage = ({ onPathSelect }) => {
               <div className="bg-bg2 rounded-[40px] border border-border p-10">
                 <div className="flex items-center justify-between mb-10">
                   <div>
-                    <h3 className="text-2xl font-syne font-bold text-text">Daily Growth Rate</h3>
+                    <h3 className="text-2xl font-display font-bold text-text">Daily Growth Rate</h3>
                     <p className="text-text3 text-sm mt-1">Visualization of platform expansion over the last 30 days</p>
                   </div>
                   <select className="bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text font-bold outline-none">
@@ -1390,7 +1407,7 @@ const AdminPage = ({ onPathSelect }) => {
                   <div className="p-8 border-b border-border flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <Clock className="w-6 h-6 text-purple-600" />
-                      <h3 className="text-xl font-syne font-bold text-text">Recent System Events</h3>
+                      <h3 className="text-xl font-display font-bold text-text">Recent System Events</h3>
                     </div>
                     <button className="text-xs font-bold text-purple-600 border border-purple-500/20 px-4 py-2 rounded-xl hover:bg-purple-500/10 transition-all">
                       Export Logs
@@ -1418,7 +1435,7 @@ const AdminPage = ({ onPathSelect }) => {
                 {/* Performance Metrics */}
                 <div className="space-y-6">
                   <div className="bg-bg2 p-8 rounded-[40px] border border-border shadow-sm">
-                    <h4 className="text-lg font-syne font-bold text-text mb-6">Real-time Traffic</h4>
+                    <h4 className="text-lg font-display font-bold text-text mb-6">Real-time Traffic</h4>
                     <div className="space-y-6">
                       <div className="flex items-center justify-between">
                         <div className="space-y-1">
@@ -1451,7 +1468,7 @@ const AdminPage = ({ onPathSelect }) => {
             <div className="max-w-5xl mx-auto space-y-12 pb-20">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-3xl font-syne font-bold text-text">System Settings</h3>
+                  <h3 className="text-3xl font-display font-bold text-text">System Settings</h3>
                   <p className="text-text3 mt-1">Configure platform behavior, AI parameters and security</p>
                 </div>
                 <button className="flex items-center gap-2 px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">
@@ -1485,7 +1502,7 @@ const AdminPage = ({ onPathSelect }) => {
                   <section className="space-y-6">
                     <div className="flex items-center gap-3 border-b border-border pb-4">
                       <Globe className="w-5 h-5 text-purple-600" />
-                      <h4 className="text-xl font-syne font-bold text-text">General Configuration</h4>
+                      <h4 className="text-xl font-display font-bold text-text">General Configuration</h4>
                     </div>
                     <div className="grid grid-cols-1 gap-6">
                       <div className="space-y-2">
@@ -1512,7 +1529,7 @@ const AdminPage = ({ onPathSelect }) => {
                   <section className="space-y-6">
                     <div className="flex items-center gap-3 border-b border-border pb-4">
                       <Bot className="w-5 h-5 text-blue-600" />
-                      <h4 className="text-xl font-syne font-bold text-text">AI Neural Engine</h4>
+                      <h4 className="text-xl font-display font-bold text-text">AI Neural Engine</h4>
                     </div>
                     <div className="space-y-6">
                       <div className="space-y-2">
@@ -1543,7 +1560,7 @@ const AdminPage = ({ onPathSelect }) => {
                   <section className="space-y-6">
                     <div className="flex items-center gap-3 border-b border-border pb-4">
                       <Key className="w-5 h-5 text-cyan-600" />
-                      <h4 className="text-xl font-syne font-bold text-text">Service Integrations</h4>
+                      <h4 className="text-xl font-display font-bold text-text">Service Integrations</h4>
                     </div>
                     <div className="space-y-4">
                       <div className="p-4 bg-bg rounded-2xl border border-border space-y-4">
@@ -1578,13 +1595,15 @@ const AdminPage = ({ onPathSelect }) => {
             </div>
           )}
         </div>
+        </>
+        )}
       </main>
     </div>
 
     {userToDelete && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
         <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl">
-          <h3 className="text-xl font-syne font-bold text-text mb-2 text-center">Confirm Deletion</h3>
+          <h3 className="text-xl font-display font-bold text-text mb-2 text-center">Confirm Deletion</h3>
           <p className="text-text2 text-sm text-center mb-6">Are you sure you want to delete <span className="font-bold text-purple-500">{userToDelete.name}</span>? This action cannot be undone.</p>
           <div className="flex items-center gap-4 justify-center">
             <button onClick={() => setUserToDelete(null)} className="px-6 py-2 rounded-xl border border-border text-text font-bold hover:bg-bg transition-all">Cancel</button>
@@ -1597,11 +1616,11 @@ const AdminPage = ({ onPathSelect }) => {
     {userToEdit && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4 overflow-y-auto">
         <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl my-8">
-          <h3 className="text-xl font-syne font-bold text-text mb-4 text-center">Edit User</h3>
+          <h3 className="text-xl font-display font-bold text-text mb-4 text-center">Edit User</h3>
           <div className="space-y-4 mb-6">
             <div>
               <label className="block text-xs font-bold text-text3 uppercase mb-1">Display Name</label>
-              <input type="text" value={userToEdit.display_name !== 'N/A' ? userToEdit.display_name : ''} onChange={(e) => setUserToEdit({...userToEdit, display_name: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+              <input type="text" value={userToEdit.full_name !== 'N/A' ? userToEdit.full_name : ''} onChange={(e) => setUserToEdit({...userToEdit, full_name: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
             </div>
             <div>
               <label className="block text-xs font-bold text-text3 uppercase mb-1">Level</label>
@@ -1623,7 +1642,7 @@ const AdminPage = ({ onPathSelect }) => {
     {isAddUserModalOpen && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4 overflow-y-auto">
         <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-xl shadow-2xl my-8 relative">
-          <h3 className="text-xl font-syne font-bold text-text mb-4 text-center">Add New User</h3>
+          <h3 className="text-xl font-display font-bold text-text mb-4 text-center">Add New User</h3>
           <p className="text-xs text-text3 text-center mb-6">ID, created_at, updated_at will be auto-generated. Level starts at 1, XP at 0.</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
             <div>
@@ -1636,7 +1655,7 @@ const AdminPage = ({ onPathSelect }) => {
             </div>
             <div>
               <label className="block text-xs font-bold text-text3 uppercase mb-1">Display Name</label>
-              <input type="text" value={newUserFormData.display_name} onChange={(e) => setNewUserFormData({...newUserFormData, display_name: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+              <input type="text" value={newUserFormData.full_name} onChange={(e) => setNewUserFormData({...newUserFormData, full_name: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
             </div>
             <div>
               <label className="block text-xs font-bold text-text3 uppercase mb-1">Avatar URL</label>
@@ -1665,7 +1684,7 @@ const AdminPage = ({ onPathSelect }) => {
                 if (res.ok) {
                   setAllUsersData([...allUsersData, data.user]);
                   setIsAddUserModalOpen(false);
-                  setNewUserFormData({ email: '', username: '', display_name: '', avatar_url: '', bio: '', phone: '' });
+                  setNewUserFormData({ email: '', username: '', full_name: '', avatar_url: '', bio: '', phone: '' });
                   alert('User created successfully');
                 } else {
                   alert('Error: ' + data.error);
@@ -1684,7 +1703,7 @@ const AdminPage = ({ onPathSelect }) => {
     {bookToDelete && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
         <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl">
-          <h3 className="text-xl font-syne font-bold text-text mb-2 text-center">Confirm Deletion</h3>
+          <h3 className="text-xl font-display font-bold text-text mb-2 text-center">Confirm Deletion</h3>
           <p className="text-text2 text-sm text-center mb-6">Are you sure you want to delete <span className="font-bold text-purple-500">{bookToDelete.title}</span>? This action cannot be undone.</p>
           <div className="flex items-center gap-4 justify-center">
             <button onClick={() => setBookToDelete(null)} className="px-6 py-2 rounded-xl border border-border text-text font-bold hover:bg-bg transition-all">Cancel</button>
@@ -1697,7 +1716,7 @@ const AdminPage = ({ onPathSelect }) => {
     {pathToDelete && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4">
         <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl">
-          <h3 className="text-xl font-syne font-bold text-text mb-2 text-center">Confirm Deletion</h3>
+          <h3 className="text-xl font-display font-bold text-text mb-2 text-center">Confirm Deletion</h3>
           <p className="text-text2 text-sm text-center mb-6">Are you sure you want to delete learning path <span className="font-bold text-purple-500">{pathToDelete.title}</span>? This action cannot be undone.</p>
           <div className="flex items-center gap-4 justify-center">
             <button onClick={() => setPathToDelete(null)} className="px-6 py-2 rounded-xl border border-border text-text font-bold hover:bg-bg transition-all">Cancel</button>
@@ -1710,7 +1729,7 @@ const AdminPage = ({ onPathSelect }) => {
     {bookToEdit && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md p-4 overflow-y-auto">
         <div className="bg-bg2 border border-border rounded-2xl p-6 w-full max-w-xl shadow-2xl my-8">
-          <h3 className="text-xl font-syne font-bold text-text mb-4 text-center">Edit Book</h3>
+          <h3 className="text-xl font-display font-bold text-text mb-4 text-center">Edit Book</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
             <div className="md:col-span-2">
               <label className="block text-xs font-bold text-text3 uppercase mb-1">Title</label>

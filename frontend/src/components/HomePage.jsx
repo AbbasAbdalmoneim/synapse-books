@@ -44,8 +44,7 @@ const HomePage = ({ onNavigate }) => {
       {/* --- NAVBAR --- */}
       <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
         <div className="flex items-center gap-2 group cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
-          <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
-          <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
         </div>
         <div className="hidden lg:flex items-center gap-10">
           {[
@@ -87,7 +86,7 @@ const HomePage = ({ onNavigate }) => {
                 AI-Powered Learning Platform v2.0
               </div>
               
-              <h1 className="font-syne font-extrabold text-[clamp(3.5rem,8vw,5.5rem)] leading-[0.95] tracking-tighter text-text">
+              <h1 className="font-display font-extrabold text-[clamp(3.5rem,8vw,5.5rem)] leading-[0.95] tracking-tighter text-text">
                 Learn<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-br from-accent2 via-pink to-orange">Smarter</span><br />
                 with AI.
@@ -116,7 +115,7 @@ const HomePage = ({ onNavigate }) => {
                   ))}
                   <div className="w-10 h-10 rounded-full border-2 border-bg bg-accent/20 flex items-center justify-center text-[10px] font-bold text-accent shadow-lg backdrop-blur-sm">+50k</div>
                 </div>
-                <span className="text-sm font-bold text-text3 uppercase tracking-widest font-syne">Join 50k+ students globally</span>
+                <span className="text-sm font-bold text-text3 uppercase tracking-widest font-display">Join 50k+ students globally</span>
               </div>
             </div>
 
@@ -141,7 +140,7 @@ const HomePage = ({ onNavigate }) => {
                   </div>
                   <div>
                     <p className="text-[10px] font-bold text-text3 uppercase tracking-[0.2em] mb-1">Current Streak</p>
-                    <p className="text-2xl font-extrabold font-syne text-orange tracking-tight">14 Days</p>
+                    <p className="text-2xl font-extrabold font-display text-orange tracking-tight">14 Days</p>
                   </div>
                 </div>
               </div>
@@ -166,7 +165,7 @@ const HomePage = ({ onNavigate }) => {
           <div className="max-w-7xl mx-auto">
             <div className="text-center space-y-4 mb-24">
               <p className="text-accent text-xs font-bold uppercase tracking-[0.3em]">Platform Superpowers</p>
-              <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-text">Your AI-Powered Arsenal</h2>
+              <h2 className="text-4xl md:text-6xl font-extrabold font-display tracking-tight text-text">Your AI-Powered Arsenal</h2>
               <p className="text-text3 text-xl max-w-3xl mx-auto font-medium leading-relaxed">Everything you need to accelerate your learning curve, wrapped in a beautiful, distraction-free environment.</p>
             </div>
 
@@ -186,7 +185,7 @@ const HomePage = ({ onNavigate }) => {
                       {feat.badge}
                     </span>
                   )}
-                  <h3 className="text-2xl font-bold mb-5 font-syne tracking-tight text-text">{feat.title}</h3>
+                  <h3 className="text-2xl font-bold mb-5 font-display tracking-tight text-text">{feat.title}</h3>
                   <p className="text-text2 text-base leading-relaxed font-medium opacity-80">{feat.desc}</p>
                   {i === 3 && (
                     <div className="mt-8 flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-bg border border-border shadow-inner">
@@ -205,14 +204,14 @@ const HomePage = ({ onNavigate }) => {
           <div className="max-w-7xl mx-auto">
             <div className="mb-20">
               <p className="text-accent2 text-xs font-bold uppercase tracking-[0.3em] mb-5 border-l-4 border-accent2 pl-6">Community Hivemind</p>
-              <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-text">Where Knowledge Multiplies</h2>
+              <h2 className="text-4xl md:text-6xl font-extrabold font-display tracking-tight text-text">Where Knowledge Multiplies</h2>
               <p className="text-text3 text-xl mt-6 max-w-3xl font-medium leading-relaxed">Join the conversation. Ask questions, share insights, and learn from the collective intelligence of thousands of learners.</p>
             </div>
 
             <div className="grid lg:grid-cols-[280px_1fr_320px] gap-10">
               <div className="space-y-8">
                 <div className="bg-card border border-border rounded-[32px] p-8 space-y-8 shadow-2xl">
-                  <h4 className="font-syne font-bold text-sm uppercase tracking-[0.2em] text-text2">Trending Topics</h4>
+                  <h4 className="font-display font-bold text-sm uppercase tracking-[0.2em] text-text2">Trending Topics</h4>
                   <div className="space-y-5">
                     {[
                       ['#cs-algorithms', '1.2k'],
@@ -234,7 +233,7 @@ const HomePage = ({ onNavigate }) => {
                 </div>
 
                 <div className="bg-card border border-border rounded-[32px] p-8 space-y-6 shadow-2xl">
-                  <h4 className="font-syne font-bold text-sm uppercase tracking-[0.2em] text-text2">Today's Activity</h4>
+                  <h4 className="font-display font-bold text-sm uppercase tracking-[0.2em] text-text2">Today's Activity</h4>
                   <div className="space-y-5">
                     {[
                       ['New Posts', '342'],
@@ -331,7 +330,7 @@ const HomePage = ({ onNavigate }) => {
 
               <div className="space-y-12">
                 <div className="bg-card border border-border rounded-[40px] p-10 space-y-10 shadow-2xl">
-                  <h4 className="font-syne font-extrabold text-sm uppercase tracking-[0.3em] text-text2">Top Contributors</h4>
+                  <h4 className="font-display font-extrabold text-sm uppercase tracking-[0.3em] text-text2">Top Contributors</h4>
                   <div className="space-y-8">
                     {[
                       { name: 'Sarah Chen', points: '12,847', t: 'accent' },
@@ -362,14 +361,14 @@ const HomePage = ({ onNavigate }) => {
                   <div className="absolute -top-10 -right-10 w-32 h-32 bg-accent/20 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-700" />
                   <div className="flex items-center gap-3 text-accent relative z-10">
                     <Trophy className="w-6 h-6 animate-pulse" />
-                    <h4 className="font-syne font-extrabold text-sm uppercase tracking-[0.3em]">Weekly Challenge</h4>
+                    <h4 className="font-display font-extrabold text-sm uppercase tracking-[0.3em]">Weekly Challenge</h4>
                   </div>
                   <p className="text-white text-lg leading-relaxed font-bold tracking-tight relative z-10">
                     Implement Dijkstra's algorithm in your favorite language. Best solution wins 500 XP!
                   </p>
                   <div className="space-y-2 relative z-10">
                     <p className="text-[11px] font-black text-text3 uppercase tracking-[0.4em]">Ends in:</p>
-                    <p className="text-2xl font-black text-accent2 font-syne tracking-tighter">2d 14h 32m</p>
+                    <p className="text-2xl font-black text-accent2 font-display tracking-tighter">2d 14h 32m</p>
                   </div>
                   <button className="w-full bg-accent text-white font-black py-4.5 rounded-2xl shadow-glow transition-all hover:scale-[1.03] active:scale-[0.98] uppercase tracking-[0.3em] text-xs relative z-10">
                     Join Challenge
@@ -386,7 +385,7 @@ const HomePage = ({ onNavigate }) => {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-border pb-12">
               <div className="space-y-4">
                 <p className="text-pink text-xs font-bold uppercase tracking-[0.4em]">Structured Roadmaps</p>
-                <h2 className="text-4xl md:text-6xl font-extrabold font-syne tracking-tight text-text">Follow Expert Learning Paths</h2>
+                <h2 className="text-4xl md:text-6xl font-extrabold font-display tracking-tight text-text">Follow Expert Learning Paths</h2>
                 <p className="text-text3 text-xl max-w-3xl font-medium opacity-90 leading-relaxed">Don't know where to start? Our curated roadmaps guide you step-by-step from beginner to mastery.</p>
               </div>
               <button onClick={() => onNavigate && onNavigate('Learning Paths')} className="text-accent font-black flex items-center gap-3 group hover:gap-5 transition-all uppercase tracking-[0.3em] text-xs pb-1">
@@ -408,7 +407,7 @@ const HomePage = ({ onNavigate }) => {
                      <span className="text-[11px] font-black uppercase tracking-[0.3em]">Curated</span>
                   </div>
                   <div className="space-y-4 mb-12">
-                    <h3 className="text-3xl font-extrabold font-syne tracking-tight leading-tight group-hover:text-accent transition-colors duration-500 text-text">{course.title}</h3>
+                    <h3 className="text-3xl font-extrabold font-display tracking-tight leading-tight group-hover:text-accent transition-colors duration-500 text-text">{course.title}</h3>
                     <p className="text-text3 text-lg leading-relaxed font-medium opacity-80">{course.desc}</p>
                   </div>
                   <div className="flex items-center justify-between mt-12 pt-8 border-t border-border">
@@ -432,8 +431,7 @@ const HomePage = ({ onNavigate }) => {
         <div className="max-w-7xl mx-auto grid md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.5fr] gap-20 mb-32 relative z-10">
           <div className="space-y-10">
             <div className="flex items-center gap-2">
-              <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-10 object-contain dark:hidden" />
-              <img src="/brand/logo-side-white.png" alt="Synapse" className="h-10 object-contain hidden dark:block" />
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-base"></i></div><span className="font-display font-bold text-2xl tracking-tight text-text">Synapse</span>
             </div>
             <p className="text-text3 text-lg leading-relaxed max-w-sm font-medium opacity-80">The definitive AI learning platform for the next generation. Learn smarter, faster, and together.</p>
             <div className="flex gap-5">
@@ -442,10 +440,10 @@ const HomePage = ({ onNavigate }) => {
               ))}
             </div>
           </div>
-          <div><h4 className="font-syne font-black text-xs uppercase tracking-[0.5em] text-text mb-10">Product</h4><ul className="space-y-6 text-[13px] font-black text-text3 uppercase tracking-[0.4em]">{['Features', 'Pricing', 'Mobile App', 'Enterprise'].map((link) => (<li key={link}><a href="#" className="hover:text-accent transition-all">{link}</a></li>))}</ul></div>
-          <div><h4 className="font-syne font-black text-xs uppercase tracking-[0.5em] text-text mb-10">Resources</h4><ul className="space-y-6 text-[13px] font-black text-text3 uppercase tracking-[0.4em]">{['Community Hub', 'Help Center', 'API Docs', 'Blog'].map((link) => (<li key={link}><a href="#" className="hover:text-accent transition-all">{link}</a></li>))}</ul></div>
+          <div><h4 className="font-display font-black text-xs uppercase tracking-[0.5em] text-text mb-10">Product</h4><ul className="space-y-6 text-[13px] font-black text-text3 uppercase tracking-[0.4em]">{['Features', 'Pricing', 'Mobile App', 'Enterprise'].map((link) => (<li key={link}><a href="#" className="hover:text-accent transition-all">{link}</a></li>))}</ul></div>
+          <div><h4 className="font-display font-black text-xs uppercase tracking-[0.5em] text-text mb-10">Resources</h4><ul className="space-y-6 text-[13px] font-black text-text3 uppercase tracking-[0.4em]">{['Community Hub', 'Help Center', 'API Docs', 'Blog'].map((link) => (<li key={link}><a href="#" className="hover:text-accent transition-all">{link}</a></li>))}</ul></div>
           <div className="space-y-10">
-            <h4 className="font-syne font-black text-xs uppercase tracking-[0.5em] text-text mb-10">Stay Updated</h4>
+            <h4 className="font-display font-black text-xs uppercase tracking-[0.5em] text-text mb-10">Stay Updated</h4>
             <p className="text-text3 text-base font-medium opacity-90">Get the latest AI learning tips and platform updates directly to your inbox.</p>
             <div className="flex gap-3">
               <input type="email" placeholder="Enter your email" className="flex-1 bg-bg2/50 border border-border rounded-2xl px-6 py-4.5 text-sm focus:border-accent/50 transition-all outline-none font-bold tracking-tight shadow-inner text-text" />

@@ -81,7 +81,7 @@ const UserDashboard = ({ onNavigate }) => {
           <div className="flex items-center gap-6">
             <h1 className="text-2xl font-poppins font-bold text-text flex items-center gap-3">
               <i className="fa-solid fa-house-user text-purple-600"></i>
-              {greeting}, {(user?.display_name || "User").split(' ')[0]} 👋
+              {greeting}, {(user?.full_name || "User").split(' ')[0]} 👋
             </h1>
           </div>
           <div className="flex items-center gap-4">

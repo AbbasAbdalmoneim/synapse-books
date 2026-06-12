@@ -31,7 +31,7 @@ const CodeEditorPage = () => {
               <Zap className="w-6 h-6 text-white fill-white" />
             </div>
             <div>
-              <h1 className="font-syne font-bold text-3xl text-text">Core Chapter Reading</h1>
+              <h1 className="font-display font-bold text-3xl text-text">Core Chapter Reading</h1>
               <p className="text-text2 text-sm">Chapter 5: Advanced JavaScript Patterns</p>
             </div>
           </div>
@@ -43,14 +43,14 @@ const CodeEditorPage = () => {
           {/* Left Content Area (Reading Content) */}
           <div className="lg:col-span-7">
             <div className="bg-bg2/85 backdrop-blur-xl rounded-3xl p-8 border border-border shadow-sm">
-              <h2 className="font-syne text-2xl font-bold text-text mb-6">Understanding Closures in JavaScript</h2>
+              <h2 className="font-display text-2xl font-bold text-text mb-6">Understanding Closures in JavaScript</h2>
               
               <div className="prose prose-lg max-w-none">
                 <p className="text-text2 leading-relaxed mb-6">
                   A closure is a powerful feature in JavaScript that allows a function to access variables from an outer function's scope even after the outer function has returned. This concept is fundamental to understanding advanced JavaScript patterns.
                 </p>
                 
-                <h3 className="font-syne text-xl font-bold text-text mb-4 mt-8">Key Concepts</h3>
+                <h3 className="font-display text-xl font-bold text-text mb-4 mt-8">Key Concepts</h3>
                 
                 <ul className="space-y-3 mb-6">
                   <li className="flex items-start gap-3">

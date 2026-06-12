@@ -1,4 +1,5 @@
 import React from 'react';
+import { useAuth } from '../context/AuthContext';
 import { 
   Send, 
   Mail, 
@@ -23,35 +24,45 @@ import {
   ArrowRight
 } from 'lucide-react';
 
-const ContactPage = () => {
+const ContactPage = ({ onNavigate }) => {
+  const { isAuthenticated } = useAuth();
+
   return (
     <div className="min-h-screen bg-bg text-text font-inter selection:bg-accent/30 transition-colors duration-300">
       {/* Header/Navbar */}
-      <nav className="flex items-center justify-between px-6 py-4 border-b border-border backdrop-blur-md sticky top-0 z-50 bg-bg/80 transition-all duration-300">
-        <div className="flex items-center gap-2">
-          <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
-          <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
-        </div>
-        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-text2">
-          {[
-            { name: 'Home', icon: Home },
-            { name: 'Dashboard', icon: Layout },
-            { name: 'Library', icon: Library },
-            { name: 'Community', icon: Users },
-          ].map((item) => (
-            <a key={item.name} href="#" className="flex items-center gap-2 hover:text-text transition-colors">
-              <item.icon className="w-4 h-4" />
-              {item.name}
-            </a>
-          ))}
-        </div>
-        <div className="flex items-center gap-4">
-          <button className="text-sm font-medium text-text2 hover:text-text transition-colors">Login</button>
-          <button className="bg-text text-bg px-5 py-2 rounded-full text-sm font-bold hover:opacity-90 transition-all shadow-glow">
-            Get Started
-          </button>
-        </div>
-      </nav>
+      {/* --- NAVBAR --- */}
+      {!isAuthenticated && (
+        <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
+          <div className="flex items-center gap-2 group cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
+          </div>
+          <div className="hidden lg:flex items-center gap-10">
+            {[
+              { name: 'Home', target: 'Home' },
+              { name: 'Library', target: 'Library' },
+              { name: 'Roadmaps', target: 'Learning Paths' },
+              { name: 'Community', target: 'Community' },
+              { name: 'Contact', target: 'Contact' },
+            ].map((item) => (
+              <button 
+                key={item.name} 
+                onClick={() => onNavigate && onNavigate(item.target)}
+                className="flex items-center gap-2 text-sm font-bold transition-all uppercase tracking-widest text-text2 hover:text-text"
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-4">
+            <button onClick={() => onNavigate && onNavigate('Login')} className="text-text2 hover:text-text text-sm font-bold transition-all px-4 py-2 uppercase tracking-widest">
+              Login
+            </button>
+            <button onClick={() => onNavigate && onNavigate('Sign Up')} className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-all tracking-wide">
+              Sign Up
+            </button>
+          </div>
+        </nav>
+      )}
 
       <main>
         {/* Hero Section */}
@@ -67,7 +78,7 @@ const ContactPage = () => {
                 We're here to help
               </div>
               
-              <h1 className="text-6xl md:text-7xl font-bold font-syne leading-tight text-text">
+              <h1 className="text-6xl md:text-7xl font-bold font-display leading-tight text-text">
                 Got a <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-pink-500">glitch?</span><br />
                 Or just wanna<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-purple-600">say hi?</span>
@@ -138,7 +149,7 @@ const ContactPage = () => {
                     <div className="w-24 h-24 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-6">
                       <Zap className="w-12 h-12 text-accent" />
                     </div>
-                    <p className="text-xl font-syne font-bold text-text">Innovation at your fingertips</p>
+                    <p className="text-xl font-display font-bold text-text">Innovation at your fingertips</p>
                     <p className="text-text3 mt-2">Join 12.4k users today</p>
                   </div>
                 </div>
@@ -171,7 +182,7 @@ const ContactPage = () => {
 
               {/* Follow Us */}
               <div className="space-y-6">
-                <h3 className="text-2xl font-bold font-syne text-center lg:text-left text-text">Follow Us</h3>
+                <h3 className="text-2xl font-bold font-display text-center lg:text-left text-text">Follow Us</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {[
                     { icon: Camera, label: 'Instagram', handle: '@Synapse_HQ', color: 'pink-500' },
@@ -198,7 +209,7 @@ const ContactPage = () => {
           <div className="max-w-7xl mx-auto">
             <div className="text-center space-y-4 mb-16">
               <p className="text-orange-500 text-xs font-bold uppercase tracking-[0.2em]">Other ways to connect</p>
-              <h2 className="text-4xl md:text-5xl font-bold font-syne text-text">We're Always Listening</h2>
+              <h2 className="text-4xl md:text-5xl font-bold font-display text-text">We're Always Listening</h2>
               <p className="text-text3 max-w-2xl mx-auto">Choose the channel that works best for you. We're available across multiple platforms.</p>
             </div>
 
@@ -246,7 +257,7 @@ const ContactPage = () => {
           <div className="max-w-3xl mx-auto">
             <div className="text-center space-y-4 mb-16">
               <p className="text-cyan-600 text-xs font-bold uppercase tracking-[0.2em]">Quick Answers</p>
-              <h2 className="text-4xl md:text-5xl font-bold font-syne text-text">Frequently Asked Questions</h2>
+              <h2 className="text-4xl md:text-5xl font-bold font-display text-text">Frequently Asked Questions</h2>
               <p className="text-text3">Can't find what you're looking for? Drop us a message above!</p>
             </div>
 
@@ -296,31 +307,32 @@ const ContactPage = () => {
         </section>
 
         {/* CTA Section */}
-        <section className="py-24 px-6">
-          <div className="max-w-5xl mx-auto bg-bg2 border border-border rounded-[40px] p-12 md:p-20 text-center relative overflow-hidden shadow-2xl">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-accent/10 rounded-full blur-[100px] -mr-32 -mt-32" />
-            <div className="absolute bottom-0 left-0 w-64 h-64 bg-pink-500/5 rounded-full blur-[100px] -ml-32 -mb-32" />
-            
-            <div className="relative z-10 space-y-8">
-              <div className="flex items-center justify-center mx-auto">
-                <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-12 object-contain dark:hidden" />
-                <img src="/brand/logo-side-white.png" alt="Synapse" className="h-12 object-contain hidden dark:block" />
-              </div>              <h2 className="text-4xl md:text-5xl font-bold font-syne text-text">Ready to Start Learning?</h2>
-              <p className="text-text2 text-lg max-w-xl mx-auto">
-                Join 50,000+ students already transforming their future with AI-powered education. Your journey begins now.
-              </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-                <button className="w-full sm:w-auto bg-gradient-to-r from-cyan-500 to-purple-600 px-10 py-4 rounded-full font-bold text-lg hover:shadow-lg hover:shadow-accent/20 text-white transition-all">
-                  Get Started Free
-                </button>
-                <button className="w-full sm:w-auto bg-bg border border-border px-10 py-4 rounded-full font-bold text-lg hover:bg-bg2 transition-all flex items-center justify-center gap-2 text-text">
-                  <Mail className="w-5 h-5" />
-                  Book a Demo
-                </button>
+        {!isAuthenticated && (
+          <section className="py-24 px-6">
+            <div className="max-w-5xl mx-auto bg-bg2 border border-border rounded-[40px] p-12 md:p-20 text-center relative overflow-hidden shadow-2xl">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-accent/10 rounded-full blur-[100px] -mr-32 -mt-32" />
+              <div className="absolute bottom-0 left-0 w-64 h-64 bg-pink-500/5 rounded-full blur-[100px] -ml-32 -mb-32" />
+              
+              <div className="relative z-10 space-y-8">
+                <div className="flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-xl"></i></div><span className="font-display font-bold text-3xl tracking-tight text-text">Synapse</span>
+                </div>              <h2 className="text-4xl md:text-5xl font-bold font-display text-text">Ready to Start Learning?</h2>
+                <p className="text-text2 text-lg max-w-xl mx-auto">
+                  Join 50,000+ students already transforming their future with AI-powered education. Your journey begins now.
+                </p>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+                  <button className="w-full sm:w-auto bg-gradient-to-r from-cyan-500 to-purple-600 px-10 py-4 rounded-full font-bold text-lg hover:shadow-lg hover:shadow-accent/20 text-white transition-all">
+                    Get Started Free
+                  </button>
+                  <button className="w-full sm:w-auto bg-bg border border-border px-10 py-4 rounded-full font-bold text-lg hover:bg-bg2 transition-all flex items-center justify-center gap-2 text-text">
+                    <Mail className="w-5 h-5" />
+                    Book a Demo
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
       </main>
 
       {/* Footer */}
@@ -332,7 +344,7 @@ const ContactPage = () => {
                 <div className="w-8 h-8 bg-gradient-to-br from-cyan-500 to-purple-600 rounded-lg flex items-center justify-center">
                   <Zap className="w-5 h-5 text-white fill-white" />
                 </div>
-                <span className="text-xl font-bold font-syne text-text">Synapse</span>
+                <span className="text-xl font-bold font-display text-text">Synapse</span>
               </div>
               <p className="text-text3 text-sm max-w-xs leading-relaxed">
                 The definitive AI learning platform for the next generation. Learn smarter, faster, and together.

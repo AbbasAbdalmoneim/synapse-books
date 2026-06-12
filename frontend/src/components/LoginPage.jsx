@@ -41,9 +41,8 @@ const LoginPage = ({ onNavigate }) => {
           {/* Left Side - Branding & Visual */}
           <div id="login-left-panel" className="hidden lg:flex flex-col gap-8 justify-center">
             {/* Logo */}
-            <div className="flex items-center gap-3 mb-12">
-              <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-12 object-contain dark:hidden" />
-              <img src="/brand/logo-side-white.png" alt="Synapse" className="h-12 object-contain hidden dark:block" />
+            <div className="flex items-center gap-3 mb-12 cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-xl"></i></div><span className="font-display font-bold text-3xl tracking-tight text-text">Synapse</span>
             </div>
             <div className="space-y-6">
               <h1 className="font-display font-bold text-5xl lg:text-6xl leading-[1.1] tracking-tight text-text">
@@ -91,11 +90,11 @@ const LoginPage = ({ onNavigate }) => {
           <div id="login-right-panel" className="w-full max-w-[520px] mx-auto lg:mx-0">
             <div className="glass-panel rounded-[32px] p-8 lg:p-12 shadow-glass border border-border">
               {/* Mobile Logo (visible only on small screens) */}
-              <div className="lg:hidden flex items-center justify-center gap-3 mb-8">
+              <div className="lg:hidden flex items-center justify-center gap-3 mb-8 cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-neon-purple">
                   <i className="fa-solid fa-brain text-2xl text-white"></i>
                 </div>
-                <span className="font-display font-bold text-2xl tracking-tight text-text">Synapse</span>
+                <span className="font-display font-bold text-2xl tracking-tight text-text hover:text-neon-cyan transition-colors">Synapse</span>
               </div>
 
               {/* Header */}

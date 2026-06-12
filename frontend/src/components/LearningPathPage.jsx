@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
 import { ArrowLeft, BookOpen, Target, ChevronDown, ChevronRight } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const CurriculumSection = ({ secNum, books, onBookSelect, defaultExpanded = true }) => {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
@@ -49,6 +50,9 @@ const CurriculumSection = ({ secNum, books, onBookSelect, defaultExpanded = true
 };
 
 const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
   const [pathData, setPathData] = useState(null);
   const [books, setBooks] = useState([]);
   const [sections, setSections] = useState([]);
@@ -98,7 +102,7 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
              <div className="flex items-center gap-3 text-purple-600 text-sm font-bold uppercase tracking-wider">
                <Target className="w-5 h-5" /> {pathData.difficulty_level || 'Beginner'}
              </div>
-             <h1 className="text-4xl md:text-5xl font-syne font-bold text-text">{pathData.title}</h1>
+             <h1 className="text-4xl md:text-5xl font-display font-bold text-text">{pathData.title}</h1>
              <p className="text-text2 text-lg max-w-2xl">{pathData.description}</p>
              <div className="flex gap-4 pt-4 border-t border-border/50 flex-wrap">
                {pathData.tags && pathData.tags.map((tag, i) => (
@@ -108,49 +112,51 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
                ))}
              </div>
              <div className="pt-4">
-                <button 
-                 onClick={() => {
-                   if (isEnrolled) {
-                     setEnrolling(true);
-                     apiFetch(`/api/learning-paths/${pathId}/unenroll`, { method: 'DELETE' })
-                       .then(res => res.json())
-                       .then(data => {
-                         if (data.success) {
-                           setIsEnrolled(false);
-                         }
-                         setEnrolling(false);
-                       })
-                       .catch(err => {
-                         console.error(err);
-                         setEnrolling(false);
-                       });
-                   } else {
-                     setEnrolling(true);
-                     apiFetch(`/api/learning-paths/${pathId}/enroll`, { method: 'POST' })
-                       .then(res => res.json())
-                       .then(data => {
-                         if (data.success || data.error === 'Already enrolled in this path') {
-                           setIsEnrolled(true);
-                         }
-                         setEnrolling(false);
-                       })
-                       .catch(err => {
-                         console.error(err);
-                         setEnrolling(false);
-                       });
-                   }
-                 }}
-                 disabled={enrolling}
-                 className={`px-8 py-3 rounded-xl font-bold transition-all shadow-md ${isEnrolled ? 'bg-red-500/10 text-red-500 border border-red-500/30 hover:bg-red-500/20' : 'gradient-brand text-white hover:shadow-lg hover:-translate-y-0.5'}`}
-               >
-                 {enrolling ? 'Processing...' : isEnrolled ? 'Unenroll' : 'Start Learning Path'}
-               </button>
+                {!isAdmin && (
+                  <button 
+                   onClick={() => {
+                     if (isEnrolled) {
+                       setEnrolling(true);
+                       apiFetch(`/api/learning-paths/${pathId}/unenroll`, { method: 'DELETE' })
+                         .then(res => res.json())
+                         .then(data => {
+                           if (data.success) {
+                             setIsEnrolled(false);
+                           }
+                           setEnrolling(false);
+                         })
+                         .catch(err => {
+                           console.error(err);
+                           setEnrolling(false);
+                         });
+                     } else {
+                       setEnrolling(true);
+                       apiFetch(`/api/learning-paths/${pathId}/enroll`, { method: 'POST' })
+                         .then(res => res.json())
+                         .then(data => {
+                           if (data.success || data.error === 'Already enrolled in this path') {
+                             setIsEnrolled(true);
+                           }
+                           setEnrolling(false);
+                         })
+                         .catch(err => {
+                           console.error(err);
+                           setEnrolling(false);
+                         });
+                     }
+                   }}
+                   disabled={enrolling}
+                   className={`px-8 py-3 rounded-xl font-bold transition-all shadow-md ${isEnrolled ? 'bg-red-500/10 text-red-500 border border-red-500/30 hover:bg-red-500/20' : 'gradient-brand text-white hover:shadow-lg hover:-translate-y-0.5'}`}
+                 >
+                   {enrolling ? 'Processing...' : isEnrolled ? 'Unenroll' : 'Start Learning Path'}
+                 </button>
+                )}
              </div>
            </div>
         </div>
 
         <div className="space-y-8">
-          <h2 className="text-2xl font-syne font-bold text-text flex items-center gap-2">
+          <h2 className="text-2xl font-display font-bold text-text flex items-center gap-2">
             <BookOpen className="w-6 h-6 text-purple-600" /> Curriculum
           </h2>
           <div className="space-y-8">

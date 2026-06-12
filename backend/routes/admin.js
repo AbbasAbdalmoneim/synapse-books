@@ -258,7 +258,7 @@ router.get('/users', async (req, res) => {
     try {
         const { data, error } = await supabaseAdmin
             .from('users')
-            .select('id, email, display_name, level, xp_points, created_at')
+            .select('id, email, full_name, level, xp_points, created_at')
             .order('email');
         if (error) throw error;
         res.json({ users: data });
@@ -286,7 +286,7 @@ router.delete('/users/:id', async (req, res) => {
 // POST /api/admin/users
 router.post('/users', async (req, res) => {
     try {
-        const { email, username, display_name, avatar_url, bio, phone } = req.body;
+        const { email, username, full_name, avatar_url, bio, phone } = req.body;
         
         // Use Supabase Auth Admin to create the user in auth.users
         const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
@@ -294,7 +294,7 @@ router.post('/users', async (req, res) => {
             phone: phone || undefined,
             user_metadata: {
                 username,
-                display_name,
+                full_name,
                 avatar_url,
                 bio
             },
@@ -313,7 +313,7 @@ router.post('/users', async (req, res) => {
         const { data: publicUser, error: pubError } = await supabaseAdmin
             .from('users')
             .update({ 
-               display_name: display_name,
+               full_name: full_name,
                avatar_url: avatar_url,
                username: username,
                bio: bio,
@@ -326,7 +326,7 @@ router.post('/users', async (req, res) => {
         if (pubError) {
             console.error("Public user update error:", pubError);
             // It might fail if schema isn't updated yet, but we return auth user anyway
-            return res.json({ success: true, user: { id: authData.user.id, email, display_name, level: 1, xp_points: 0, created_at: authData.user.created_at } });
+            return res.json({ success: true, user: { id: authData.user.id, email, full_name, level: 1, xp_points: 0, created_at: authData.user.created_at } });
         }
 
         res.json({ success: true, user: publicUser });
@@ -339,10 +339,10 @@ router.post('/users', async (req, res) => {
 router.put('/users/:id', async (req, res) => {
     try {
         const { id } = req.params;
-        const { display_name, level, xp_points } = req.body;
+        const { full_name, level, xp_points } = req.body;
         
         const updates = {};
-        if (display_name !== undefined) updates.display_name = display_name;
+        if (full_name !== undefined) updates.full_name = full_name;
         if (level !== undefined) updates.level = level;
         if (xp_points !== undefined) updates.xp_points = xp_points;
 
