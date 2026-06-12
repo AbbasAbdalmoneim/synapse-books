@@ -83,7 +83,7 @@ const PageWrapper = () => {
         setCurrentPage('Login');
         setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null);
       } else if (isAuthenticated) {
-        if (['Login', 'Sign Up', 'Reset Pass'].includes(currentPage) || (isAdmin && currentPage === 'Home')) {
+        if (['Login', 'Sign Up', 'Reset Pass', 'Home'].includes(currentPage)) {
           const target = isAdmin ? 'Admin' : 'Dashboard';
           window.history.replaceState({ page: target }, '', `?page=${target}`);
           setCurrentPage(target);
@@ -231,14 +231,6 @@ const PageWrapper = () => {
         )}
       </div>
 
-      {/* Welcome Banner (only if they somehow land on Home and aren't admin, or aren't logged in) */}
-      {isAuthenticated && currentPage === 'Home' && !isAdmin && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[9999] bg-bg2/95 backdrop-blur shadow-2xl px-6 py-3 rounded-full border border-brand-turquoise/20 animate-in fade-in slide-in-from-top-4 duration-1000">
-           <p className="text-sm font-bold text-text">
-             ✨ Welcome back! Navigate using the top menu.
-           </p>
-        </div>
-      )}
     </div>
   );
 };
