@@ -84,14 +84,12 @@ const PageWrapper = () => {
         setCurrentPage('Login');
         setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null);
       } else if (isAuthenticated) {
-        const profile = Array.isArray(user?.user_profiles) ? user.user_profiles[0] : user?.user_profiles;
-        const hasInterests = profile?.interests?.length > 0;
-        
-        if (!hasInterests && currentPage !== 'Onboarding') {
+        if (sessionStorage.getItem('synapse_just_signed_up') === 'true') {
+          sessionStorage.removeItem('synapse_just_signed_up');
           window.history.replaceState({ page: 'Onboarding' }, '', '?page=Onboarding');
           setCurrentPage('Onboarding');
           setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null);
-        } else if (hasInterests && ['Login', 'Sign Up', 'Reset Pass', 'Home', 'Onboarding'].includes(currentPage)) {
+        } else if (['Login', 'Sign Up', 'Reset Pass', 'Home'].includes(currentPage)) {
           const target = isAdmin ? 'Admin' : 'Dashboard';
           window.history.replaceState({ page: target }, '', `?page=${target}`);
           setCurrentPage(target);
@@ -99,7 +97,7 @@ const PageWrapper = () => {
         }
       }
     }
-  }, [loading, isAuthenticated, isAdmin, user]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loading, isAuthenticated, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const handlePopState = (e) => {
@@ -139,16 +137,7 @@ const PageWrapper = () => {
       finalPage = 'Login';
       bookId = null; topic = null; pathId = null; noteId = null;
     } else if (!loading && isAuthenticated) {
-      const profile = Array.isArray(user?.user_profiles) ? user.user_profiles[0] : user?.user_profiles;
-      const hasInterests = profile?.interests?.length > 0;
-      
-      if (!hasInterests && page !== 'Onboarding') {
-        finalPage = 'Onboarding';
-        bookId = null; topic = null; pathId = null; noteId = null;
-      } else if (hasInterests && page === 'Onboarding') {
-        finalPage = isAdmin ? 'Admin' : 'Dashboard';
-        bookId = null; topic = null; pathId = null; noteId = null;
-      } else if (['Login', 'Sign Up', 'Reset Pass'].includes(page) || (isAdmin && page === 'Home')) {
+      if (['Login', 'Sign Up', 'Reset Pass'].includes(page) || (isAdmin && page === 'Home')) {
         finalPage = isAdmin ? 'Admin' : 'Dashboard';
         bookId = null; topic = null; pathId = null; noteId = null;
       }
@@ -196,15 +185,10 @@ const PageWrapper = () => {
 
   // Authenticated pages (only available after login)
   if (isAuthenticated) {
-    const profile = Array.isArray(user?.user_profiles) ? user.user_profiles[0] : user?.user_profiles;
-    const hasInterests = profile?.interests?.length > 0;
-
-    if (!hasInterests) {
-      pages.push({
-        name: 'Onboarding',
-        component: <OnboardingPage onComplete={() => window.location.reload()} />
-      });
-    }
+    pages.push({
+      name: 'Onboarding',
+      component: <OnboardingPage onComplete={() => navigateTo('Dashboard')} />
+    });
 
     if (isAdmin) {
       pages.push({ name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onNavigate={navigate} /> });

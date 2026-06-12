@@ -6,6 +6,7 @@ const SignUpPage = ({ onNavigate }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -60,10 +61,12 @@ const SignUpPage = ({ onNavigate }) => {
     setIsLoading(true);
 
     try {
-      await signup(fullName, email, password);
+      await signup(fullName, username, email, password);
+      sessionStorage.setItem('synapse_just_signed_up', 'true');
       setSuccess('Account created! Check your email to confirm, then log in.');
       // Clear form
       setFullName('');
+      setUsername('');
       setEmail('');
       setPassword('');
       setConfirmPassword('');
@@ -186,6 +189,15 @@ const SignUpPage = ({ onNavigate }) => {
                 <label htmlFor="fullname" className="block text-sm font-semibold text-text mb-2">Full Name</label>
                 <div className="relative">
                   <input type="text" id="fullname" name="fullname" placeholder="John Doe" required value={fullName} onChange={(e) => setFullName(e.target.value)} disabled={isLoading} className="w-full px-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50" />
+                </div>
+              </div>
+              <div id="username-field">
+                <label htmlFor="username" className="block text-sm font-semibold text-text mb-2">Username</label>
+                <div className="relative">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-text3">
+                    <i className="fa-solid fa-at"></i>
+                  </div>
+                  <input type="text" id="username" name="username" placeholder="johndoe" required value={username} onChange={(e) => setUsername(e.target.value)} disabled={isLoading} className="w-full pl-11 pr-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50" />
                 </div>
               </div>
               <div id="email-field">

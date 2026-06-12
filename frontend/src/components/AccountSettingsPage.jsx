@@ -50,19 +50,25 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
     email: '',
     username: '',
     phone: '',
-    bio: ''
+    bio: '',
+    interests: '',
+    reading_level: 'beginner'
   });
 
   const [originalData, setOriginalData] = useState({});
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (user) {
+      const profile = Array.isArray(user.user_profiles) ? user.user_profiles[0] : user.user_profiles;
       const initial = {
         full_name: user.full_name || '',
         email: user.email || '',
         username: user.username || '',
         phone: user.phone || '',
-        bio: user.bio || ''
+        bio: user.bio || '',
+        interests: profile?.interests?.join(', ') || '',
+        reading_level: profile?.reading_level || 'beginner'
       };
       setProfileData(initial);
       setOriginalData(initial);
@@ -77,6 +83,41 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
 
   const handleCancel = () => {
     setProfileData(originalData);
+  };
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      const token = localStorage.getItem('synapse_token');
+      const interestsArray = profileData.interests.split(',').map(s => s.trim()).filter(Boolean);
+      
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/auth/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          full_name: profileData.full_name,
+          username: profileData.username,
+          phone: profileData.phone,
+          bio: profileData.bio,
+          interests: interestsArray,
+          reading_level: profileData.reading_level
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.error || 'Failed to save profile');
+      }
+      setOriginalData(profileData);
+    } catch (err) {
+      console.error(err);
+      alert('Failed to save changes: ' + err.message);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const [notifications, setNotifications] = useState({
@@ -183,6 +224,31 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
                   onChange={(e) => handleProfileChange('bio', e.target.value)}
                   className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all resize-none leading-relaxed"
                 />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-text mb-2">Interests (comma separated)</label>
+                <input 
+                  type="text" 
+                  value={profileData.interests}
+                  onChange={(e) => handleProfileChange('interests', e.target.value)}
+                  placeholder="e.g. ai, web, data"
+                  className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-text mb-2">Reading Level</label>
+                <div className="relative">
+                  <select 
+                    value={profileData.reading_level}
+                    onChange={(e) => handleProfileChange('reading_level', e.target.value)}
+                    className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all appearance-none"
+                  >
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                  </select>
+                  <ChevronDown className="w-5 h-5 absolute right-4 top-1/2 -translate-y-1/2 text-text3 pointer-events-none" />
+                </div>
               </div>
             </div>
           </section>
@@ -374,8 +440,12 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
                   <button onClick={handleCancel} className="flex-1 sm:flex-none px-8 py-3 bg-bg3 hover:bg-border text-text2 rounded-xl font-bold text-sm transition-all border border-border">
                     Cancel
                   </button>
-                  <button className="flex-1 sm:flex-none px-10 py-3 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:shadow-lg shadow-purple-500/20 transition-all transform hover:-translate-y-0.5">
-                    Save Changes
+                  <button 
+                    onClick={handleSave}
+                    disabled={isSaving}
+                    className="flex-1 sm:flex-none px-10 py-3 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:shadow-lg shadow-purple-500/20 transition-all transform hover:-translate-y-0.5 disabled:opacity-50"
+                  >
+                    {isSaving ? 'Saving...' : 'Save Changes'}
                   </button>
                 </>
               )}

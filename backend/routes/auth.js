@@ -9,10 +9,10 @@ const router = express.Router();
 // Body: { email, password, full_name }
 router.post('/signup', async (req, res, next) => {
   try {
-    const { email, password, full_name } = req.body;
+    const { email, password, full_name, username } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password are required.' });
+    if (!email || !password || !username) {
+      return res.status(400).json({ error: 'Email, username, and password are required.' });
     }
 
     // 1. Create the auth account in Supabase
@@ -20,7 +20,7 @@ router.post('/signup', async (req, res, next) => {
       email,
       password,
       options: {
-        data: { full_name }, // stored in auth.users metadata
+        data: { full_name, username }, // stored in auth.users metadata
       },
     });
 
@@ -89,6 +89,9 @@ router.get('/me', authenticate, async (req, res, next) => {
         id,
         email,
         full_name,
+        username,
+        phone,
+        bio,
         avatar_url,
         xp_points,
         level,
@@ -121,14 +124,13 @@ router.get('/me', authenticate, async (req, res, next) => {
 // Body: { interests, reading_level, preferences, full_name, bio }
 router.put('/profile', authenticate, async (req, res, next) => {
   try {
-    const { interests, reading_level, preferences, full_name, bio } = req.body;
+    const { interests, reading_level, preferences, full_name, username, phone, bio } = req.body;
     
     // Update user_profiles
     const profileUpdates = {};
     if (interests !== undefined) profileUpdates.interests = interests;
     if (reading_level !== undefined) profileUpdates.reading_level = reading_level;
     if (preferences !== undefined) profileUpdates.preferences = preferences;
-    if (bio !== undefined) profileUpdates.bio = bio;
 
     if (Object.keys(profileUpdates).length > 0) {
       const { error: profileError } = await supabaseAdmin
@@ -142,6 +144,9 @@ router.put('/profile', authenticate, async (req, res, next) => {
     // Update users table
     const userUpdates = {};
     if (full_name !== undefined) userUpdates.full_name = full_name;
+    if (username !== undefined) userUpdates.username = username || req.user.user_metadata?.username; // don't set to empty string
+    if (phone !== undefined) userUpdates.phone = phone === '' ? null : phone;
+    if (bio !== undefined) userUpdates.bio = bio;
 
     if (Object.keys(userUpdates).length > 0) {
       const { error: userError } = await supabaseAdmin
