@@ -32,6 +32,8 @@ import {
   ArrowLeft,
   LogOut
 } from 'lucide-react';
+import LearningPathPage from './LearningPathPage';
+import BookInfoPage from './BookInfoPage';
 
 const SidebarItem = ({ id, label, icon: Icon, activeTab, setActiveTab }) => (
   <button
@@ -262,10 +264,15 @@ const AdminPage = ({ onPathSelect }) => {
 
   const [submitMessage, setSubmitMessage] = useState(null);
 
+  const [previewPathId, setPreviewPathId] = useState(null);
+  const [previewBookId, setPreviewBookId] = useState(null);
+
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     setIsAddingBook(false);
     setIsAddingPath(false);
+    setPreviewPathId(null);
+    setPreviewBookId(null);
   };
 
   const handleIngestBook = async (e) => {
@@ -595,6 +602,16 @@ const AdminPage = ({ onPathSelect }) => {
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col overflow-hidden">
+        {previewPathId ? (
+          <div className="flex-1 overflow-y-auto">
+            <LearningPathPage pathId={previewPathId} onBack={() => setPreviewPathId(null)} onBookSelect={(bookId) => setPreviewBookId(bookId)} />
+          </div>
+        ) : previewBookId ? (
+          <div className="flex-1 overflow-y-auto">
+            <BookInfoPage bookId={previewBookId} onBack={() => setPreviewBookId(null)} />
+          </div>
+        ) : (
+          <>
         {/* Header */}
         <header className="h-20 bg-bg2/80 backdrop-blur-md border-b border-border flex items-center justify-between px-8 sticky top-0 z-40">
           <h1 className="text-2xl font-syne font-bold text-text capitalize">
@@ -852,7 +869,7 @@ const AdminPage = ({ onPathSelect }) => {
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     {allBooks.map((book) => (
-                      <div key={book.id} className="bg-bg2 rounded-3xl border border-border overflow-hidden group hover:border-purple-500/30 transition-all shadow-sm">
+                      <div key={book.id} className="bg-bg2 rounded-3xl border border-border overflow-hidden group hover:border-purple-500/30 transition-all shadow-sm cursor-pointer" onClick={() => setPreviewBookId(book.id)}>
                         <div className="aspect-[3/4] relative overflow-hidden">
                           <img src={book.cover} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" alt="" />
                           <div className="absolute top-4 left-4">
@@ -867,8 +884,8 @@ const AdminPage = ({ onPathSelect }) => {
                           <div className="flex items-center justify-between pt-2 border-t border-border">
                             <span className="text-[10px] text-text3 font-bold uppercase">Added {book.date}</span>
                             <div className="flex items-center gap-2">
-                              <button onClick={() => setBookToEdit(book)} className="p-2 hover:bg-bg rounded-lg transition-all"><Settings className="w-3.5 h-3.5 text-text3" /></button>
-                              <button onClick={() => setBookToDelete({ id: book.id, title: book.title })} className="p-2 hover:bg-red-500/10 rounded-lg transition-all"><XCircle className="w-3.5 h-3.5 text-red-500" /></button>
+                              <button onClick={(e) => { e.stopPropagation(); setBookToEdit(book); }} className="p-2 hover:bg-bg rounded-lg transition-all"><Settings className="w-3.5 h-3.5 text-text3" /></button>
+                              <button onClick={(e) => { e.stopPropagation(); setBookToDelete({ id: book.id, title: book.title }); }} className="p-2 hover:bg-red-500/10 rounded-lg transition-all"><XCircle className="w-3.5 h-3.5 text-red-500" /></button>
                             </div>
                           </div>
                         </div>
@@ -1048,7 +1065,7 @@ const AdminPage = ({ onPathSelect }) => {
                       <div 
                         key={path.id} 
                         className="bg-bg2 p-8 rounded-[32px] border border-border shadow-sm hover:shadow-xl transition-all group relative overflow-hidden cursor-pointer"
-                        onClick={() => onPathSelect && onPathSelect(path.id)}
+                        onClick={() => setPreviewPathId(path.id)}
                       >
                         <div className="absolute top-0 right-0 w-32 h-32 bg-purple-600/5 rounded-full -mr-16 -mt-16 blur-2xl group-hover:bg-purple-600/10 transition-colors" />
                         <div className="relative z-10 space-y-6">
@@ -1578,6 +1595,8 @@ const AdminPage = ({ onPathSelect }) => {
             </div>
           )}
         </div>
+        </>
+        )}
       </main>
     </div>
 
