@@ -21,6 +21,7 @@ import TopicPage from './TopicPage';
 import LearningPathPage from './LearningPathPage';
 import DashboardLayout from './DashboardLayout';
 import NoteDetailPage from './NoteDetailPage';
+import OnboardingPage from './OnboardingPage';
 
 import { 
   Layout, 
@@ -83,7 +84,14 @@ const PageWrapper = () => {
         setCurrentPage('Login');
         setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null);
       } else if (isAuthenticated) {
-        if (['Login', 'Sign Up', 'Reset Pass', 'Home'].includes(currentPage)) {
+        const profile = Array.isArray(user?.user_profiles) ? user.user_profiles[0] : user?.user_profiles;
+        const hasInterests = profile?.interests?.length > 0;
+        
+        if (!hasInterests && currentPage !== 'Onboarding') {
+          window.history.replaceState({ page: 'Onboarding' }, '', '?page=Onboarding');
+          setCurrentPage('Onboarding');
+          setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null);
+        } else if (hasInterests && ['Login', 'Sign Up', 'Reset Pass', 'Home', 'Onboarding'].includes(currentPage)) {
           const target = isAdmin ? 'Admin' : 'Dashboard';
           window.history.replaceState({ page: target }, '', `?page=${target}`);
           setCurrentPage(target);
@@ -91,7 +99,7 @@ const PageWrapper = () => {
         }
       }
     }
-  }, [loading, isAuthenticated, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loading, isAuthenticated, isAdmin, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const handlePopState = (e) => {
@@ -131,7 +139,16 @@ const PageWrapper = () => {
       finalPage = 'Login';
       bookId = null; topic = null; pathId = null; noteId = null;
     } else if (!loading && isAuthenticated) {
-      if (['Login', 'Sign Up', 'Reset Pass'].includes(page) || (isAdmin && page === 'Home')) {
+      const profile = Array.isArray(user?.user_profiles) ? user.user_profiles[0] : user?.user_profiles;
+      const hasInterests = profile?.interests?.length > 0;
+      
+      if (!hasInterests && page !== 'Onboarding') {
+        finalPage = 'Onboarding';
+        bookId = null; topic = null; pathId = null; noteId = null;
+      } else if (hasInterests && page === 'Onboarding') {
+        finalPage = isAdmin ? 'Admin' : 'Dashboard';
+        bookId = null; topic = null; pathId = null; noteId = null;
+      } else if (['Login', 'Sign Up', 'Reset Pass'].includes(page) || (isAdmin && page === 'Home')) {
         finalPage = isAdmin ? 'Admin' : 'Dashboard';
         bookId = null; topic = null; pathId = null; noteId = null;
       }
@@ -179,12 +196,29 @@ const PageWrapper = () => {
 
   // Authenticated pages (only available after login)
   if (isAuthenticated) {
+    const profile = Array.isArray(user?.user_profiles) ? user.user_profiles[0] : user?.user_profiles;
+    const hasInterests = profile?.interests?.length > 0;
+
+    if (!hasInterests) {
+      pages.push({
+        name: 'Onboarding',
+        component: <OnboardingPage onComplete={() => window.location.reload()} />
+      });
+    }
+
+    if (isAdmin) {
+      pages.push({ name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onNavigate={navigate} /> });
+    } else {
+      pages.push(
+        { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
+        { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onTopicSelect={(topicId) => navigateTo('Topic', null, topicId)} /> },
+        { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
+        { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
+        { name: 'Community', icon: <Users className="w-4 h-4" />, component: <CommunityPage /> },
+      );
+    }
+
     pages.push(
-      { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
-      { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onTopicSelect={(topicId) => navigateTo('Topic', null, topicId)} /> },
-      { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
-      { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
-      { name: 'Community', icon: <Users className="w-4 h-4" />, component: <CommunityPage /> },
       { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => handleBack('Library')} /> },
       { name: 'Editor', icon: <Code className="w-4 h-4" />, component: <CodeEditorPage /> },
       { name: 'Settings', icon: <Settings className="w-4 h-4" />, component: <AccountSettingsPage isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} /> },

@@ -116,5 +116,46 @@ router.get('/me', authenticate, async (req, res, next) => {
   }
 });
 
+// ── PUT /api/auth/profile ─────────────────────────────────────
+// Updates the logged-in user's profile information.
+// Body: { interests, reading_level, preferences, full_name, bio }
+router.put('/profile', authenticate, async (req, res, next) => {
+  try {
+    const { interests, reading_level, preferences, full_name, bio } = req.body;
+    
+    // Update user_profiles
+    const profileUpdates = {};
+    if (interests !== undefined) profileUpdates.interests = interests;
+    if (reading_level !== undefined) profileUpdates.reading_level = reading_level;
+    if (preferences !== undefined) profileUpdates.preferences = preferences;
+    if (bio !== undefined) profileUpdates.bio = bio;
+
+    if (Object.keys(profileUpdates).length > 0) {
+      const { error: profileError } = await supabase
+        .from('user_profiles')
+        .update(profileUpdates)
+        .eq('user_id', req.user.id);
+      
+      if (profileError) return res.status(400).json({ error: profileError.message });
+    }
+
+    // Update users table
+    const userUpdates = {};
+    if (full_name !== undefined) userUpdates.full_name = full_name;
+
+    if (Object.keys(userUpdates).length > 0) {
+      const { error: userError } = await supabase
+        .from('users')
+        .update(userUpdates)
+        .eq('id', req.user.id);
+
+      if (userError) return res.status(400).json({ error: userError.message });
+    }
+
+    res.json({ message: 'Profile updated successfully' });
+  } catch (err) {
+    next(err);
+  }
+});
 
 module.exports = router;
