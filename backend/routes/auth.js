@@ -1,18 +1,18 @@
 const express = require('express');
-const { supabase } = require('../lib/supabase');
+const { supabase, supabaseAdmin } = require('../lib/supabase');
 const { authenticate } = require('../middleware/authenticate');
 
 const router = express.Router();
 
 // ── POST /api/auth/signup ─────────────────────────────────────
 // Creates a new user account.
-// Body: { email, password, display_name }
+// Body: { email, password, full_name }
 router.post('/signup', async (req, res, next) => {
   try {
-    const { email, password, display_name } = req.body;
+    const { email, password, full_name, username } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password are required.' });
+    if (!email || !password || !username) {
+      return res.status(400).json({ error: 'Email, username, and password are required.' });
     }
 
     // 1. Create the auth account in Supabase
@@ -20,7 +20,7 @@ router.post('/signup', async (req, res, next) => {
       email,
       password,
       options: {
-        data: { display_name }, // stored in auth.users metadata
+        data: { full_name, username }, // stored in auth.users metadata
       },
     });
 
@@ -84,12 +84,15 @@ router.post('/logout', authenticate, async (req, res, next) => {
 // Returns the currently logged-in user's profile.
 router.get('/me', authenticate, async (req, res, next) => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from('users')
       .select(`
         id,
         email,
-        display_name,
+        full_name,
+        username,
+        phone,
+        bio,
         avatar_url,
         xp_points,
         level,
@@ -117,5 +120,48 @@ router.get('/me', authenticate, async (req, res, next) => {
   }
 });
 
+// ── PUT /api/auth/profile ─────────────────────────────────────
+// Updates the logged-in user's profile information.
+// Body: { interests, reading_level, preferences, full_name, bio }
+router.put('/profile', authenticate, async (req, res, next) => {
+  try {
+    const { interests, reading_level, preferences, full_name, username, phone, bio } = req.body;
+    
+    // Update user_profiles
+    const profileUpdates = {};
+    if (interests !== undefined) profileUpdates.interests = interests;
+    if (reading_level !== undefined) profileUpdates.reading_level = reading_level;
+    if (preferences !== undefined) profileUpdates.preferences = preferences;
+
+    if (Object.keys(profileUpdates).length > 0) {
+      const { error: profileError } = await supabaseAdmin
+        .from('user_profiles')
+        .update(profileUpdates)
+        .eq('user_id', req.user.id);
+      
+      if (profileError) return res.status(400).json({ error: profileError.message });
+    }
+
+    // Update users table
+    const userUpdates = {};
+    if (full_name !== undefined) userUpdates.full_name = full_name;
+    if (username !== undefined) userUpdates.username = username || req.user.user_metadata?.username; // don't set to empty string
+    if (phone !== undefined) userUpdates.phone = phone === '' ? null : phone;
+    if (bio !== undefined) userUpdates.bio = bio;
+
+    if (Object.keys(userUpdates).length > 0) {
+      const { error: userError } = await supabaseAdmin
+        .from('users')
+        .update(userUpdates)
+        .eq('id', req.user.id);
+
+      if (userError) return res.status(400).json({ error: userError.message });
+    }
+
+    res.json({ message: 'Profile updated successfully' });
+  } catch (err) {
+    next(err);
+  }
+});
 
 module.exports = router;

@@ -6,6 +6,7 @@ const SignUpPage = ({ onNavigate }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -60,10 +61,16 @@ const SignUpPage = ({ onNavigate }) => {
     setIsLoading(true);
 
     try {
-      await signup(fullName, email, password);
-      // Success! Auto-login is handled by AuthContext.
-      // Redirect to dashboard immediately.
-      onNavigate?.('Dashboard');
+      await signup(fullName, username, email, password);
+      sessionStorage.setItem('synapse_just_signed_up', 'true');
+      setSuccess('Account created! Check your email to confirm, then log in.');
+      // Clear form
+      setFullName('');
+      setUsername('');
+      setEmail('');
+      setPassword('');
+      setConfirmPassword('');
+      setAgreedToTerms(false);
     } catch (err) {
       setError(err.message || 'Failed to create account. Please try again.');
     } finally {
@@ -80,9 +87,8 @@ const SignUpPage = ({ onNavigate }) => {
         
         {/* Left Panel */}
         <div id="left-panel" className="hidden lg:flex flex-col justify-center gap-8 px-6">
-          <div className="flex items-center gap-3 cursor-pointer group">
-            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-12 object-contain dark:hidden" />
-            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-12 object-contain hidden dark:block" />
+          <div className="flex items-center gap-3 cursor-pointer group" onClick={() => onNavigate && onNavigate('Home')}>
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-xl"></i></div><span className="font-display font-bold text-3xl tracking-tight text-text">Synapse</span>
           </div>
           <div>
             <h1 className="font-display font-bold text-5xl lg:text-6xl leading-tight tracking-tight text-text mb-6">
@@ -141,11 +147,11 @@ const SignUpPage = ({ onNavigate }) => {
         <div id="signup-card" className="w-full max-w-md mx-auto lg:mx-0">
           <div className="glass-panel rounded-[32px] p-8 lg:p-10 border border-border shadow-glass">
             <div className="text-center mb-8 lg:hidden">
-              <div className="flex items-center justify-center gap-3 mb-6">
+              <div className="flex items-center justify-center gap-3 mb-6 cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-neon-purple">
                   <i className="fa-solid fa-brain text-2xl text-white"></i>
                 </div>
-                <span className="font-display font-bold text-2xl tracking-tight text-text">Synapse</span>
+                <span className="font-display font-bold text-2xl tracking-tight text-text hover:text-neon-cyan transition-colors">Synapse</span>
               </div>
             </div>
             <div className="mb-8">
@@ -182,6 +188,15 @@ const SignUpPage = ({ onNavigate }) => {
                 <label htmlFor="fullname" className="block text-sm font-semibold text-text mb-2">Full Name</label>
                 <div className="relative">
                   <input type="text" id="fullname" name="fullname" placeholder="John Doe" required value={fullName} onChange={(e) => setFullName(e.target.value)} disabled={isLoading} className="w-full px-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50" />
+                </div>
+              </div>
+              <div id="username-field">
+                <label htmlFor="username" className="block text-sm font-semibold text-text mb-2">Username</label>
+                <div className="relative">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-text3">
+                    <i className="fa-solid fa-at"></i>
+                  </div>
+                  <input type="text" id="username" name="username" placeholder="johndoe" required value={username} onChange={(e) => setUsername(e.target.value)} disabled={isLoading} className="w-full pl-11 pr-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50" />
                 </div>
               </div>
               <div id="email-field">

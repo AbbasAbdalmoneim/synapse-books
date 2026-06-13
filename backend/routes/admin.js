@@ -11,7 +11,10 @@ const { extractChapters } = require('../lib/ingest');
 
 const router = express.Router();
 const storage = multer.memoryStorage();
-const upload = multer({ storage: storage });
+const upload = multer({ 
+    storage: storage,
+    limits: { fileSize: 50 * 1024 * 1024 } // 50MB
+});
 
 // Initialize R2 Client
 const r2 = new S3Client({
@@ -174,8 +177,10 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
         }
 
         if (!skipQdrantFlag) {
-            console.log('[STEP 5/5] 🧠 Ingesting into Qdrant...');
+            console.log('[STEP 5/5] 🧠 Chunking & Indexing into Qdrant...');
             await getQdrantClient();
+            let bookVectorAvg = new Array(384).fill(0);
+            let totalBookChunks = 0;
 
             for (let idx = 0; idx < chapters.length; idx++) {
                 const ch = dbChapters.length > 0 ? dbChapters[idx] : chapters[idx];
@@ -200,6 +205,9 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
                 let points = [];
                 for (let i = 0; i < textChunks.length; i++) {
                     const vector = await embed(textChunks[i]);
+                    
+                    for (let v = 0; v < 384; v++) bookVectorAvg[v] += vector[v];
+                    totalBookChunks++;
 
                     points.push({
                         id: crypto.randomUUID(),
@@ -231,6 +239,19 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
                     console.log(`      ✓ Embedded and upserted ${textChunks.length}/${textChunks.length} chunks...`);
                 }
             }
+
+            if (totalBookChunks > 0) {
+                for (let v = 0; v < 384; v++) bookVectorAvg[v] /= totalBookChunks;
+                await client.upsert(COLLECTIONS.BOOK_VECTORS, {
+                    wait: true,
+                    points: [{
+                        id: book.id,
+                        vector: bookVectorAvg,
+                        payload: { book_id: book.id, title: book.title, author: book.author }
+                    }]
+                });
+                console.log(`   ✓ Saved average book vector.`);
+            }
         } else {
             console.log('[STEP 5/5] ⏭️ Skipping Qdrant Indexing...');
         }
@@ -255,7 +276,7 @@ router.get('/users', async (req, res) => {
     try {
         const { data, error } = await supabaseAdmin
             .from('users')
-            .select('id, email, display_name, level, xp_points, created_at')
+            .select('id, email, full_name, level, xp_points, created_at')
             .order('email');
         if (error) throw error;
         res.json({ users: data });
@@ -283,7 +304,7 @@ router.delete('/users/:id', async (req, res) => {
 // POST /api/admin/users
 router.post('/users', async (req, res) => {
     try {
-        const { email, username, display_name, avatar_url, bio, phone } = req.body;
+        const { email, username, full_name, avatar_url, bio, phone } = req.body;
         
         // Use Supabase Auth Admin to create the user in auth.users
         const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
@@ -291,7 +312,7 @@ router.post('/users', async (req, res) => {
             phone: phone || undefined,
             user_metadata: {
                 username,
-                display_name,
+                full_name,
                 avatar_url,
                 bio
             },
@@ -310,7 +331,7 @@ router.post('/users', async (req, res) => {
         const { data: publicUser, error: pubError } = await supabaseAdmin
             .from('users')
             .update({ 
-               display_name: display_name,
+               full_name: full_name,
                avatar_url: avatar_url,
                username: username,
                bio: bio,
@@ -323,7 +344,7 @@ router.post('/users', async (req, res) => {
         if (pubError) {
             console.error("Public user update error:", pubError);
             // It might fail if schema isn't updated yet, but we return auth user anyway
-            return res.json({ success: true, user: { id: authData.user.id, email, display_name, level: 1, xp_points: 0, created_at: authData.user.created_at } });
+            return res.json({ success: true, user: { id: authData.user.id, email, full_name, level: 1, xp_points: 0, created_at: authData.user.created_at } });
         }
 
         res.json({ success: true, user: publicUser });
@@ -336,10 +357,10 @@ router.post('/users', async (req, res) => {
 router.put('/users/:id', async (req, res) => {
     try {
         const { id } = req.params;
-        const { display_name, level, xp_points } = req.body;
+        const { full_name, level, xp_points } = req.body;
         
         const updates = {};
-        if (display_name !== undefined) updates.display_name = display_name;
+        if (full_name !== undefined) updates.full_name = full_name;
         if (level !== undefined) updates.level = level;
         if (xp_points !== undefined) updates.xp_points = xp_points;
 
@@ -434,8 +455,21 @@ router.post('/learning-path', async (req, res) => {
         const booksData = [];
         let position = 1;
 
+        const sectionsData = [];
+        let sectionPosition = 1;
+        const sectionMapping = {};
+
         if (sections && Array.isArray(sections)) {
             sections.forEach(section => {
+                const currentSecPos = sectionPosition++;
+                sectionsData.push({
+                    path_id: path.id,
+                    title: section.title || `Section ${currentSecPos}`,
+                    description: section.description || null,
+                    position: currentSecPos
+                });
+                sectionMapping[section.title] = currentSecPos;
+
                 if (section.books && Array.isArray(section.books)) {
                     section.books.forEach(b => {
                         if (b.book_id && !seenBooks.has(b.book_id)) {
@@ -443,12 +477,18 @@ router.post('/learning-path', async (req, res) => {
                             booksData.push({
                                 path_id: path.id,
                                 book_id: b.book_id,
-                                position: position++
+                                position: position++,
+                                section: currentSecPos
                             });
                         }
                     });
                 }
             });
+        }
+
+        if (sectionsData.length > 0) {
+            const { error: sectionsError } = await supabaseAdmin.from('learning_path_sections').insert(sectionsData);
+            if (sectionsError) throw sectionsError;
         }
 
         if (booksData.length > 0) {
@@ -467,6 +507,79 @@ router.post('/learning-path', async (req, res) => {
     }
 });
 
+// PUT /api/admin/learning-path/:id
+router.put('/learning-path/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { title, description, difficulty_level, tags, target_interests, cover_url, sections } = req.body;
+
+        // 1. Update path metadata
+        const { error: pathError } = await supabaseAdmin.from('learning_paths').update({
+            title,
+            description,
+            difficulty_level: difficulty_level.toLowerCase(),
+            tags: Array.isArray(tags) ? tags : [tags],
+            target_interests: Array.isArray(target_interests) ? target_interests : [target_interests],
+            cover_url: cover_url || null,
+            sections: Array.isArray(sections) ? sections.length : 0
+        }).eq('id', id);
+
+        if (pathError) throw pathError;
+
+        // 2. Wipe existing sections and books for this path
+        await supabaseAdmin.from('learning_path_sections').delete().eq('path_id', id);
+        await supabaseAdmin.from('learning_path_books').delete().eq('path_id', id);
+
+        // 3. Re-insert sections and books
+        const seenBooks = new Set();
+        const booksData = [];
+        let position = 1;
+
+        const sectionsData = [];
+        let sectionPosition = 1;
+
+        if (sections && Array.isArray(sections)) {
+            sections.forEach(section => {
+                const currentSecPos = sectionPosition++;
+                sectionsData.push({
+                    path_id: id,
+                    title: section.title || `Section ${currentSecPos}`,
+                    description: section.description || null,
+                    position: currentSecPos
+                });
+
+                if (section.books && Array.isArray(section.books)) {
+                    section.books.forEach(b => {
+                        if (b.book_id && !seenBooks.has(b.book_id)) {
+                            seenBooks.add(b.book_id);
+                            booksData.push({
+                                path_id: id,
+                                book_id: b.book_id,
+                                position: position++,
+                                section: currentSecPos
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        if (sectionsData.length > 0) {
+            const { error: sectionsError } = await supabaseAdmin.from('learning_path_sections').insert(sectionsData);
+            if (sectionsError) throw sectionsError;
+        }
+
+        if (booksData.length > 0) {
+            const { error: booksError } = await supabaseAdmin.from('learning_path_books').insert(booksData);
+            if (booksError) throw booksError;
+        }
+
+        res.json({ success: true, pathId: id });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // GET /api/admin/learning-paths
 router.get('/learning-paths', async (req, res) => {
     try {
@@ -476,6 +589,22 @@ router.get('/learning-paths', async (req, res) => {
             .order('created_at', { ascending: false });
         if (error) throw error;
         res.json({ learningPaths: data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// DELETE /api/admin/learning-paths/:id
+router.delete('/learning-paths/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { error } = await supabaseAdmin
+            .from('learning_paths')
+            .delete()
+            .eq('id', id);
+
+        if (error) throw error;
+        res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -508,8 +637,17 @@ router.get('/learning-path/:id', async (req, res) => {
 
         if (booksError) throw booksError;
 
+        const { data: pathSections, error: sectionsError } = await supabaseAdmin
+            .from('learning_path_sections')
+            .select('*')
+            .eq('path_id', id)
+            .order('position', { ascending: true });
+            
+        if (sectionsError) throw sectionsError;
+
         res.json({ 
             path: path,
+            sections: pathSections,
             books: pathBooks 
         });
     } catch (err) {

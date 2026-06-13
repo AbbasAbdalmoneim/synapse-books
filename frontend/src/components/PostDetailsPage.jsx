@@ -53,8 +53,7 @@ const PostDetailsPage = () => {
       <nav className="fixed w-full z-50 bg-bg2/80 backdrop-blur-xl border-b border-border h-20 transition-all duration-300">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 h-full flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer group">
-            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-10 object-contain group-hover:scale-105 transition-transform dark:hidden" />
-            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-10 object-contain group-hover:scale-105 transition-transform hidden dark:block" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-base"></i></div><span className="font-display font-bold text-2xl tracking-tight text-text">Synapse</span>
           </div>
           <div className="hidden md:flex items-center gap-8 bg-bg/50 px-8 py-2.5 rounded-2xl border border-border shadow-sm">
             <a href="#" className="text-sm font-bold text-text3 hover:text-cyan-600 transition-all uppercase tracking-widest">Home</a>
@@ -135,7 +134,7 @@ const PostDetailsPage = () => {
 
           <article className="bg-bg2/80 backdrop-blur-xl rounded-[2.5rem] p-8 lg:p-12 border border-border shadow-xl shadow-purple-500/5 mb-10 transition-colors duration-300">
             <header className="mb-8">
-              <h1 className="font-syne text-3xl lg:text-4xl font-bold text-text mb-8 leading-tight">
+              <h1 className="font-display text-3xl lg:text-4xl font-bold text-text mb-8 leading-tight">
                 How do you structure a FastAPI project?
               </h1>
               <div className="flex items-center gap-4 flex-wrap">
@@ -216,7 +215,7 @@ my_fastapi_project/
           {/* Comments Section */}
           <section className="bg-bg2/80 backdrop-blur-xl rounded-[2.5rem] p-8 lg:p-12 border border-border shadow-xl shadow-purple-500/5 transition-colors duration-300">
             <div className="flex items-center justify-between mb-10 pb-6 border-b border-border">
-              <h2 className="font-syne text-2xl font-bold text-text flex items-center gap-3">
+              <h2 className="font-display text-2xl font-bold text-text flex items-center gap-3">
                 Comments 
                 <span className="text-purple-700 dark:text-purple-400 font-extrabold">(12)</span>
               </h2>

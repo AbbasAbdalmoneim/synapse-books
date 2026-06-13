@@ -28,7 +28,7 @@ import {
   Calculator
 } from 'lucide-react';
 
-const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
+const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
   const [genreCounts, setGenreCounts] = useState({ 'UI/UX': 0, 'Cyber Security': 0, 'Data': 0, 'Web': 0, 'Math': 0 });
 
   useEffect(() => {
@@ -133,7 +133,7 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
                 <Menu className="w-6 h-6" />
               </button>
               <div>
-                <h1 className="text-2xl font-syne font-bold text-text">Library & AI Search</h1>
+                <h1 className="text-2xl font-display font-bold text-text">Library & AI Search</h1>
                 <p className="text-xs text-text3 font-medium">Discover knowledge with semantic AI search</p>
               </div>
             </div>
@@ -156,7 +156,7 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
                   <Sparkles className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-syne font-bold text-text leading-tight">AI-Powered Semantic Search</h2>
+                  <h2 className="text-xl font-display font-bold text-text leading-tight">AI-Powered Semantic Search</h2>
                   <p className="text-sm text-text3">Ask anything and get intelligent answers from our library</p>
                 </div>
               </div>
@@ -186,7 +186,12 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
 
             {/* User Books Section */}
             <div className="mb-8">
-              <h2 className="font-display font-bold text-2xl text-text mb-6">Your Books</h2>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="font-display font-bold text-2xl text-text">Your Books</h2>
+                <button onClick={() => onNavigate('Your Library')} className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">
+                  View All
+                </button>
+              </div>
               {userBooks.length > 0 ? (
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
                   {userBooks.map((b) => (
@@ -264,7 +269,7 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
         <section className="px-6 lg:px-12 pb-12">
           <div className="max-w-5xl mx-auto">
             <div className="flex items-center justify-between mb-8">
-              <h3 className="text-xl font-syne font-bold text-text flex items-center gap-2">
+              <h3 className="text-xl font-display font-bold text-text flex items-center gap-2">
                 <Search className="w-5 h-5 text-cyan-600" />
                 AI Results for: <span className="text-purple-700 italic">"{searchQuery}"</span>
               </h3>
@@ -298,7 +303,7 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
                     <div className="flex-1">
                       <div className="mb-6">
                         <div className="flex flex-wrap items-center gap-3 mb-2">
-                          <h4 className="text-2xl font-syne font-bold text-text break-words line-clamp-2" title={result.book_title}>{result.book_title}</h4>
+                          <h4 className="text-2xl font-display font-bold text-text break-words line-clamp-2" title={result.book_title}>{result.book_title}</h4>
                           <span className={`px-2.5 py-1 bg-accent-soft text-purple-700 border-accent/20 rounded-lg text-[10px] font-bold border uppercase tracking-wider`}>
                             {result.score} Score
                           </span>
@@ -338,7 +343,7 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
         <section className="px-6 lg:px-12 pb-12">
           <div className="max-w-5xl mx-auto">
             <div className="flex items-center justify-between mb-8">
-              <h3 className="text-xl font-syne font-bold text-text flex items-center gap-2">
+              <h3 className="text-xl font-display font-bold text-text flex items-center gap-2">
                 <Book className="w-5 h-5 text-cyan-600" />
                 Library Collection
               </h3>
@@ -385,7 +390,7 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
                     <div className={`flex-1 flex flex-col ${viewMode === 'grid' ? 'justify-between' : ''} min-w-0`}>
                       <div className="mb-6">
                         <div className="flex flex-wrap items-center gap-3 mb-2">
-                          <h4 className={`font-syne font-bold text-text break-words line-clamp-2 ${viewMode === 'grid' ? 'text-xl' : 'text-2xl'}`} title={book.title}>{book.title}</h4>
+                          <h4 className={`font-display font-bold text-text break-words line-clamp-2 ${viewMode === 'grid' ? 'text-xl' : 'text-2xl'}`} title={book.title}>{book.title}</h4>
                           {book.difficulty_level && (
                             <span className="px-2.5 py-1 bg-accent-soft text-purple-700 border-accent/20 rounded-lg text-[10px] font-bold border uppercase tracking-wider">
                               {book.difficulty_level}
@@ -442,7 +447,7 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
           <div className="max-w-5xl mx-auto">
             <div className="flex items-center justify-between mb-10">
               <div>
-                <h3 className="text-2xl font-syne font-bold text-text mb-2">Browse by Category</h3>
+                <h3 className="text-2xl font-display font-bold text-text mb-2">Browse by Category</h3>
                 <p className="text-sm text-text3 font-medium">Explore our comprehensive library organized by topic</p>
               </div>
               <button className="hidden sm:flex items-center gap-2 text-purple-700 hover:text-cyan-600 transition-colors font-bold text-sm uppercase tracking-wider">
@@ -467,7 +472,7 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
                   <div className={`w-16 h-16 rounded-3xl ${cat.bgClass} flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-500 shadow-sm`}>
                     <cat.icon className={`w-8 h-8 ${cat.iconClass}`} />
                   </div>
-                  <h4 className="text-xl font-syne font-bold text-text mb-2 leading-tight">{cat.title}</h4>
+                  <h4 className="text-xl font-display font-bold text-text mb-2 leading-tight">{cat.title}</h4>
                   <p className="text-sm font-medium text-text3 mb-6">{cat.count}</p>
                   <div className={`inline-flex items-center ${cat.iconClass} text-sm font-bold uppercase tracking-widest group-hover:gap-2 transition-all`}>
                     Explore

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { 
   Zap, 
   Home, 
@@ -24,12 +25,100 @@ import {
 } from 'lucide-react';
 
 const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
+  const { user } = useAuth();
+  
   const [activeTab, setActiveTab] = useState('Profile');
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const tabs = ['Profile', 'Security', 'Notifications', 'Preferences'];
+  const profileRef = useRef(null);
+  const securityRef = useRef(null);
+  const preferencesRef = useRef(null);
+
+  const tabs = ['Profile', 'Security', 'Preferences'];
+
+  const scrollToSection = (tab) => {
+    setActiveTab(tab);
+    if (tab === 'Profile' && profileRef.current) profileRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (tab === 'Security' && securityRef.current) securityRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (tab === 'Preferences' && preferencesRef.current) preferencesRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const [profileData, setProfileData] = useState({
+    full_name: '',
+    email: '',
+    username: '',
+    phone: '',
+    bio: '',
+    interests: '',
+    reading_level: 'beginner'
+  });
+
+  const [originalData, setOriginalData] = useState({});
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      const profile = Array.isArray(user.user_profiles) ? user.user_profiles[0] : user.user_profiles;
+      const initial = {
+        full_name: user.full_name || '',
+        email: user.email || '',
+        username: user.username || '',
+        phone: user.phone || '',
+        bio: user.bio || '',
+        interests: profile?.interests?.join(', ') || '',
+        reading_level: profile?.reading_level || 'beginner'
+      };
+      setProfileData(initial);
+      setOriginalData(initial);
+    }
+  }, [user]);
+
+  const hasChanges = JSON.stringify(profileData) !== JSON.stringify(originalData);
+
+  const handleProfileChange = (field, value) => {
+    setProfileData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleCancel = () => {
+    setProfileData(originalData);
+  };
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      const token = localStorage.getItem('synapse_token');
+      const interestsArray = profileData.interests.split(',').map(s => s.trim()).filter(Boolean);
+      
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/auth/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          full_name: profileData.full_name,
+          username: profileData.username,
+          phone: profileData.phone,
+          bio: profileData.bio,
+          interests: interestsArray,
+          reading_level: profileData.reading_level
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.error || 'Failed to save profile');
+      }
+      setOriginalData(profileData);
+    } catch (err) {
+      console.error(err);
+      alert('Failed to save changes: ' + err.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const [notifications, setNotifications] = useState({
     email: true,
@@ -50,7 +139,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
         <header className="bg-bg2/80 backdrop-blur-xl border-b border-border sticky top-0 z-30">
           <div className="px-8 py-6 flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-syne font-bold text-text leading-tight">Account Settings</h1>
+              <h1 className="text-3xl font-display font-bold text-text leading-tight">Account Settings</h1>
               <p className="text-text3 text-sm mt-1">Manage your profile and preferences</p>
             </div>
             <div className="flex items-center gap-3">
@@ -70,7 +159,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
               {tabs.map((tab) => (
                 <button 
                   key={tab}
-                  onClick={() => setActiveTab(tab)}
+                  onClick={() => scrollToSection(tab)}
                   className={`px-2 py-4 text-sm font-semibold transition-all whitespace-nowrap border-b-2 ${activeTab === tab ? 'text-accent border-accent' : 'text-text3 border-transparent hover:text-text hover:border-border'}`}
                 >
                   {tab}
@@ -84,8 +173,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
         <div className="p-8 space-y-6 max-w-5xl">
           
           {/* Profile Section */}
-          <section className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm">
-            <h2 className="text-xl font-syne font-bold text-text mb-6">Profile Information</h2>
+          <section ref={profileRef} className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm scroll-mt-24">
+            <h2 className="text-xl font-display font-bold text-text mb-6">Profile Information</h2>
             
             {/* Avatar Section */}
             <div className="flex flex-col sm:flex-row items-start gap-6 mb-8 pb-8 border-b border-border">
@@ -112,16 +201,17 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
             {/* Form Fields */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {[
-                { label: 'Full Name', value: 'Sarah Chen', type: 'text' },
-                { label: 'Email Address', value: 'sarah.chen@synapse.ai', type: 'email' },
-                { label: 'Username', value: '@sarahchen', type: 'text' },
-                { label: 'Phone Number', value: '+1 (555) 123-4567', type: 'tel' },
+                { key: 'full_name', label: 'Full Name', type: 'text' },
+                { key: 'email', label: 'Email Address', type: 'email' },
+                { key: 'username', label: 'Username', type: 'text' },
+                { key: 'phone', label: 'Phone Number', type: 'tel' },
               ].map((field) => (
-                <div key={field.label}>
+                <div key={field.key}>
                   <label className="block text-sm font-semibold text-text2 mb-2">{field.label}</label>
                   <input 
                     type={field.type} 
-                    defaultValue={field.value}
+                    value={profileData[field.key]}
+                    onChange={(e) => handleProfileChange(field.key, e.target.value)}
                     className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all"
                   />
                 </div>
@@ -130,17 +220,43 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
                 <label className="block text-sm font-semibold text-text mb-2">Bio</label>
                 <textarea 
                   rows="4" 
-                  defaultValue="Passionate about AI and machine learning. Currently exploring deep learning and neural networks. Always excited to learn and share knowledge!"
+                  value={profileData.bio}
+                  onChange={(e) => handleProfileChange('bio', e.target.value)}
                   className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all resize-none leading-relaxed"
                 />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-text mb-2">Interests (comma separated)</label>
+                <input 
+                  type="text" 
+                  value={profileData.interests}
+                  onChange={(e) => handleProfileChange('interests', e.target.value)}
+                  placeholder="e.g. ai, web, data"
+                  className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-semibold text-text mb-2">Reading Level</label>
+                <div className="relative">
+                  <select 
+                    value={profileData.reading_level}
+                    onChange={(e) => handleProfileChange('reading_level', e.target.value)}
+                    className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all appearance-none"
+                  >
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                  </select>
+                  <ChevronDown className="w-5 h-5 absolute right-4 top-1/2 -translate-y-1/2 text-text3 pointer-events-none" />
+                </div>
               </div>
             </div>
           </section>
 
           {/* Security Section */}
-          <section className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm">
+          <section ref={securityRef} className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm scroll-mt-24">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-syne font-bold text-text">Security & Password</h2>
+              <h2 className="text-xl font-display font-bold text-text">Security & Password</h2>
               <span className="px-3 py-1.5 bg-green-500/10 text-green-500 rounded-full text-xs font-bold border border-green-500/20 flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Secure
@@ -209,7 +325,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
             </div>
 
             <div className="mt-8 pt-8 border-t border-border">
-              <h3 className="text-lg font-syne font-bold text-text mb-4">Two-Factor Authentication</h3>
+              <h3 className="text-lg font-display font-bold text-text mb-4">Two-Factor Authentication</h3>
               <div className="flex flex-col sm:flex-row items-center justify-between p-4 bg-bg rounded-2xl border border-border gap-4">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-accent-soft flex items-center justify-center text-accent">
@@ -228,8 +344,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
           </section>
 
           {/* Preferences Section */}
-          <section className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm">
-            <h2 className="text-xl font-syne font-bold text-text mb-6">App Preferences & Notifications</h2>
+          <section ref={preferencesRef} className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm scroll-mt-24">
+            <h2 className="text-xl font-display font-bold text-text mb-6">App Preferences & Notifications</h2>
             
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -260,7 +376,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
               </div>
 
               <div className="pt-6 border-t border-border">
-                <h3 className="text-lg font-syne font-bold text-text mb-4">Appearance</h3>
+                <h3 className="text-lg font-display font-bold text-text mb-4">Appearance</h3>
                 <div className="flex items-center justify-between p-4 bg-bg rounded-2xl border border-border hover:border-border transition-all">
                   <div className="flex items-center gap-4">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isDarkMode ? 'bg-accent-soft text-accent' : 'bg-orange-500/10 text-orange-500'}`}>
@@ -281,7 +397,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
               </div>
 
               <div className="pt-6 border-t border-border">
-                <h3 className="text-lg font-syne font-bold text-text mb-4">Notification Settings</h3>
+                <h3 className="text-lg font-display font-bold text-text mb-4">Notification Settings</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {[
                     { key: 'email', label: 'Email Notifications', desc: 'Updates and announcements via email', icon: Mail, color: 'cyan' },
@@ -319,12 +435,20 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
               Need Help? Contact Support
             </a>
             <div className="flex gap-3 w-full sm:w-auto">
-              <button className="flex-1 sm:flex-none px-8 py-3 bg-bg3 hover:bg-border text-text2 rounded-xl font-bold text-sm transition-all border border-border">
-                Cancel
-              </button>
-              <button className="flex-1 sm:flex-none px-10 py-3 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:shadow-lg shadow-purple-500/20 transition-all transform hover:-translate-y-0.5">
-                Save Changes
-              </button>
+              {hasChanges && (
+                <>
+                  <button onClick={handleCancel} className="flex-1 sm:flex-none px-8 py-3 bg-bg3 hover:bg-border text-text2 rounded-xl font-bold text-sm transition-all border border-border">
+                    Cancel
+                  </button>
+                  <button 
+                    onClick={handleSave}
+                    disabled={isSaving}
+                    className="flex-1 sm:flex-none px-10 py-3 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:shadow-lg shadow-purple-500/20 transition-all transform hover:-translate-y-0.5 disabled:opacity-50"
+                  >
+                    {isSaving ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </>
+              )}
             </div>
           </div>
 

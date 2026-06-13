@@ -37,16 +37,8 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
         {/* Logo */}
         <div className={`h-20 flex items-center border-b border-border transition-all duration-300 ${isCollapsed ? 'justify-center px-0' : 'px-6'}`}>
           <div className="flex items-center gap-2 cursor-pointer group" onClick={(e) => handleNav(e, 'Dashboard')}>
-            {isCollapsed ? (
-              <>
-                <img src="/brand/icon-mauve.png" alt="S" className="h-8 object-contain" />
-              </>
-            ) : (
-              <>
-                <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
-                <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
-              </>
-            )}
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div>
+            {!isCollapsed && <span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>}
           </div>
         </div>
 
@@ -67,6 +59,10 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
           <a href="#" onClick={(e) => handleNav(e, 'Notes')} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Notes' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
             <i className="fa-solid fa-file-lines text-lg"></i>
             {!isCollapsed && <span>Notes</span>}
+          </a>
+          <a href="#" onClick={(e) => handleNav(e, 'Contact')} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Contact' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
+            <i className="fa-solid fa-envelope text-lg"></i>
+            {!isCollapsed && <span>Contact</span>}
           </a>
           <a href="#" onClick={(e) => e.preventDefault()} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Community' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text cursor-not-allowed opacity-50'}`}>
             <i className="fa-solid fa-users text-lg"></i>
@@ -94,11 +90,11 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
             onClick={() => setShowUserMenu(!showUserMenu)}
             className={`flex items-center rounded-xl hover:bg-bg transition-all cursor-pointer relative ${isCollapsed ? 'justify-center p-2' : 'gap-3 p-3'}`}
           >
-            <img src={user?.avatar_url || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"} alt={user?.display_name || "User"} className={`${isCollapsed ? 'w-10 h-10' : 'w-12 h-12'} rounded-full border-2 border-accent/20 shadow-sm object-cover`} />
+            <img src={user?.avatar_url || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"} alt={user?.full_name || "User"} className={`${isCollapsed ? 'w-10 h-10' : 'w-12 h-12'} rounded-full border-2 border-accent/20 shadow-sm object-cover`} />
             {!isCollapsed && (
               <>
                 <div className="flex-1 overflow-hidden">
-                  <p className="text-text font-semibold text-sm truncate">{user?.display_name || "User"}</p>
+                  <p className="text-text font-semibold text-sm truncate">{user?.full_name || "User"}</p>
                   <p className="text-text3 text-xs truncate">{user?.email}</p>
                 </div>
                 <ChevronRight className={`w-4 h-4 text-text3 transition-transform ${showUserMenu ? 'rotate-90' : ''}`} />

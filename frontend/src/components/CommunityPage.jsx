@@ -65,8 +65,7 @@ const CommunityPage = () => {
       <aside className="fixed left-0 top-0 h-screen w-64 bg-bg2/85 backdrop-blur-xl border-r border-border z-40 flex flex-col transition-colors duration-300">
         <div className="p-6 border-b border-border">
           <div className="flex items-center gap-2 mb-12 cursor-pointer group">
-            <img src="/brand/logo-side-dark.png" alt="Synapse" className="h-8 object-contain dark:hidden" />
-            <img src="/brand/logo-side-white.png" alt="Synapse" className="h-8 object-contain hidden dark:block" />
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
           </div>
         </div>
         
@@ -137,7 +136,7 @@ const CommunityPage = () => {
         <header className="sticky top-0 z-30 bg-bg2/85 backdrop-blur-xl border-b border-border">
           <div className="px-8 py-6 flex items-center justify-between">
             <div>
-              <h1 className="font-syne text-3xl font-bold text-text mb-1">Community</h1>
+              <h1 className="font-display text-3xl font-bold text-text mb-1">Community</h1>
               <p className="text-text2 text-sm">Connect, share, and learn together</p>
             </div>
             <button className="px-6 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl font-bold text-white text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all flex items-center gap-2">
@@ -246,7 +245,7 @@ const CommunityPage = () => {
             <div className="bg-bg2/85 backdrop-blur-xl rounded-2xl p-6 border border-border shadow-sm">
               <div className="flex items-center gap-2 mb-6 text-orange-500">
                 <Flame className="w-5 h-5" />
-                <h2 className="font-syne text-lg font-bold text-text">Trending Topics</h2>
+                <h2 className="font-display text-lg font-bold text-text">Trending Topics</h2>
               </div>
               <div className="space-y-3">
                 {[
@@ -272,7 +271,7 @@ const CommunityPage = () => {
 
             {/* Popular Tags Card */}
             <div className="bg-bg2/85 backdrop-blur-xl rounded-2xl p-6 border border-border shadow-sm">
-              <h2 className="font-syne text-lg font-bold text-text mb-6">Popular Tags</h2>
+              <h2 className="font-display text-lg font-bold text-text mb-6">Popular Tags</h2>
               <div className="flex flex-wrap gap-2">
                 {['#AI', '#DataScience', '#JavaScript', '#Backend', '#UI/UX', '#DevOps', '#Cloud', '#Security'].map(tag => (
                   <span key={tag} className="px-3 py-2 bg-accent-soft text-accent rounded-lg text-xs font-medium border border-accent/10 hover:bg-accent-light transition-all cursor-pointer">
@@ -286,7 +285,7 @@ const CommunityPage = () => {
             <div className="bg-bg2/85 backdrop-blur-xl rounded-2xl p-6 border border-border shadow-sm">
               <div className="flex items-center gap-2 mb-6">
                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-                <h2 className="font-syne text-lg font-bold text-text">Active Now</h2>
+                <h2 className="font-display text-lg font-bold text-text">Active Now</h2>
               </div>
               <div className="space-y-4">
                 {[

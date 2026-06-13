@@ -12,6 +12,8 @@ const adminRoutes = require('./routes/admin');
 const booksRoutes = require('./routes/books');
 const learningPathsRoutes = require('./routes/learningPaths');
 const authRoutes = require('./routes/auth');
+const codeRoutes = require('./routes/code');
+const quizzesRoutes = require('./routes/quizzes');
 const { authenticate } = require('./middleware/authenticate');
 const { requireAdmin } = require('./middleware/requireAdmin');
 
@@ -35,8 +37,8 @@ app.use(cors({
         return callback(new Error('Not allowed by CORS'));
     }
 }));
-app.use(express.json()); // مهم جداً لاستقبال الـ Body من الـ Chatbot
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '50mb' })); // مهم جداً لاستقبال الـ Body من الـ Chatbot
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // ── Welcome Route (للتأكد من عمل السيرفر) ──────────────────────
 app.get('/', (req, res) => {
@@ -62,6 +64,8 @@ app.use('/api/learning-paths', learningPathsRoutes);
 app.use('/api/books', booksRoutes);
 app.use('/api/notes', notesRoutes);
 app.use('/api/progress', progressRoutes);
+app.use('/api/code', codeRoutes);
+app.use('/api/quizzes', quizzesRoutes);
 
 // ── Health Check ──────────────────────────────────────────────
 app.get('/api/health', (req, res) => {

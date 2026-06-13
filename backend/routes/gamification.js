@@ -235,7 +235,7 @@ router.get("/leaderboard", async (req, res) => {
 
     let query = supabase
       .from("users")
-      .select("id, display_name, xp_points, level, avatar_url")
+      .select("id, full_name, xp_points, level, avatar_url")
       .order("xp_points", { ascending: false })
       .limit(parseInt(limit));
 
@@ -280,7 +280,7 @@ router.get("/profile/:userId", async (req, res) => {
 
     const { data: user, error } = await supabase
       .from("users")
-      .select("id, display_name, xp_points, level, avatar_url")
+      .select("id, full_name, xp_points, level, avatar_url")
       .eq("id", userId)
       .single();
 

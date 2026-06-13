@@ -24,7 +24,8 @@ import {
   Maximize2,
   Minimize2,
   Eye,
-  EyeOff
+  EyeOff,
+  List
 } from 'lucide-react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -37,11 +38,40 @@ import { BlockNoteView } from "@blocknote/mantine";
 import "@blocknote/mantine/style.css";
 import "@blocknote/core/fonts/inter.css";
 
+import QuizGenerator from './QuizGenerator';
+
 const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [showTutor, setShowTutor] = useState(true);
+  const [showBookmarksSidebar, setShowBookmarksSidebar] = useState(false);
   const [activeTab, setActiveTab] = useState('AI Tutor');
   const [book, setBook] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  
+  const [sidebarWidth, setSidebarWidth] = useState(25);
+  const [isResizing, setIsResizing] = useState(false);
+
+  React.useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (!isResizing) return;
+      const newWidth = ((window.innerWidth - e.clientX) / window.innerWidth) * 100;
+      if (newWidth < 15) {
+        setSidebarWidth(15);
+      } else if (newWidth > 35) {
+        setSidebarWidth(35);
+      } else {
+        setSidebarWidth(newWidth);
+      }
+    };
+    const handleMouseUp = () => setIsResizing(false);
+    if (isResizing) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+    }
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isResizing]);
   
   const [numPages, setNumPages] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
@@ -50,10 +80,21 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const [isChatLoading, setIsChatLoading] = useState(false);
+  const [chatHistoryLoaded, setChatHistoryLoaded] = useState(false);
   const [notes, setNotes] = useState('[]');
   const [isSavingNote, setIsSavingNote] = useState(false);
+  
+  const [codeLanguage, setCodeLanguage] = useState('python');
+  const [codeContent, setCodeContent] = useState('print("Hello Synapse")');
+  const [codeOutput, setCodeOutput] = useState('');
+  const [isExecuting, setIsExecuting] = useState(false);
   const messagesEndRef = React.useRef(null);
   const noteSaveTimerRef = React.useRef(null);
+  const latestPageRef = React.useRef(pageNumber);
+
+  React.useEffect(() => {
+    latestPageRef.current = pageNumber;
+  }, [pageNumber]);
 
   // Immersive Mode States
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -77,6 +118,18 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   };
 
   const progressPercentage = numPages ? Math.round((pageNumber / numPages) * 100) : 0;
+
+  const templates = {
+    python: 'print("Hello Synapse")',
+    java: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello Synapse");\n    }\n}',
+    cpp: '#include <iostream>\n\nint main() {\n    std::cout << "Hello Synapse" << std::endl;\n    return 0;\n}'
+  };
+
+  React.useEffect(() => {
+    if (!codeContent.trim() || Object.values(templates).includes(codeContent)) {
+      setCodeContent(templates[codeLanguage]);
+    }
+  }, [codeLanguage]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -108,6 +161,30 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
+  // Load chat history on mount
+  React.useEffect(() => {
+    if (!bookId || chatHistoryLoaded) return;
+    const token = localStorage.getItem('synapse_token');
+    if (!token) return;
+    apiFetch(`/api/chat/history/${bookId}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.messages && data.messages.length > 0) {
+          setChatMessages(data.messages.map(m => ({
+            role: m.role === 'assistant' ? 'ai' : 'user',
+            content: m.content
+          })));
+        }
+        setChatHistoryLoaded(true);
+      })
+      .catch(err => {
+        console.error('Failed to load chat history:', err);
+        setChatHistoryLoaded(true);
+      });
+  }, [bookId]);
+
   const handleSendMessage = async () => {
     if (!chatInput.trim() || isChatLoading) return;
     const userMsg = chatInput.trim();
@@ -123,10 +200,11 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       const chapterId = currentChapter ? currentChapter.id : null;
       const bookTitle = book ? book.title : null;
       const chapterTitle = currentChapter ? currentChapter.title : null;
+      const token = localStorage.getItem('synapse_token');
 
       const res = await apiFetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ message: userMsg, bookId, chapterId, bookTitle, chapterTitle })
       });
       const data = await res.json();
@@ -140,6 +218,28 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       setChatMessages(prev => [...prev, { role: 'ai', content: 'Failed to connect to the server.' }]);
     } finally {
       setIsChatLoading(false);
+    }
+  };
+
+  const handleRunCode = async () => {
+    if (!codeContent.trim() || isExecuting) return;
+    setIsExecuting(true);
+    setCodeOutput('Running...');
+    try {
+      const res = await apiFetch('/api/code/run', {
+        method: 'POST',
+        body: JSON.stringify({ language: codeLanguage, code: codeContent })
+      });
+      const data = await res.json();
+      if (data.error && !data.output) {
+        setCodeOutput(`Error:\n${data.error}`);
+      } else {
+        setCodeOutput(data.output + (data.error ? `\nError:\n${data.error}` : ''));
+      }
+    } catch (err) {
+      setCodeOutput(`Failed to execute code: ${err.message}`);
+    } finally {
+      setIsExecuting(false);
     }
   };
 
@@ -192,6 +292,25 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     }
   };
 
+  const fetchProgress = async () => {
+    try {
+      const token = localStorage.getItem('synapse_token');
+      if (!token) return;
+      const res = await apiFetch(`/api/progress`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (data.progress) {
+        const bookProgress = data.progress.find(p => p.books.id === bookId);
+        if (bookProgress && bookProgress.current_page > 1) {
+          setPageNumber(bookProgress.current_page);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch progress', err);
+    }
+  };
+
   const toggleBookmark = async () => {
     const isBookmarked = bookmarks.includes(pageNumber);
     const token = localStorage.getItem('synapse_token');
@@ -235,11 +354,23 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
         }
         setIsLoading(false);
         fetchBookmarks();
+        fetchProgress();
       })
       .catch(err => {
         console.error('Error fetching book:', err);
         setIsLoading(false);
       });
+
+    return () => {
+      if (token && bookId) {
+        apiFetch(`/api/progress/update`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ book_id: bookId, current_page: latestPageRef.current }),
+          keepalive: true
+        }).catch(err => console.error('Failed to save progress', err));
+      }
+    };
   }, [bookId]);
 
   // Fetch note for the current book
@@ -329,9 +460,35 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       className={`flex h-screen overflow-hidden font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300 ${readerTheme} ${isFullscreen ? 'fixed inset-0 z-[100]' : ''}`}
     >
       
+      {/* Left Sidebar: Bookmarks */}
+      <div className={`flex flex-col bg-bg border-r border-border transition-all duration-300 shrink-0 ${showBookmarksSidebar ? 'w-64 opacity-100' : 'w-0 opacity-0 border-none overflow-hidden'}`}>
+        <div className="p-6 border-b border-border flex items-center justify-between shrink-0">
+          <h2 className="font-bold text-text flex items-center gap-2"><Bookmark className="w-5 h-5 text-accent" /> Bookmarks</h2>
+          <button onClick={() => setShowBookmarksSidebar(false)} className="text-text3 hover:text-text"><X className="w-4 h-4" /></button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-4 space-y-2 scrollbar-thin">
+          {bookmarks.length === 0 ? (
+            <p className="text-sm text-text3 text-center mt-4">No bookmarks yet</p>
+          ) : (
+            [...bookmarks].sort((a,b) => a - b).map(page => (
+              <button
+                key={page}
+                onClick={() => setPageNumber(page)}
+                className={`w-full text-left p-3 rounded-xl transition-all ${pageNumber === page ? 'bg-accent/10 text-accent font-bold' : 'hover:bg-bg2 text-text2'}`}
+              >
+                <div className="flex items-center justify-between">
+                  <span>Page {page}</span>
+                  <ChevronRight className="w-4 h-4 opacity-50" />
+                </div>
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+
       {/* Left Section: Reading Canvas */}
       <div 
-        className={`w-full ${showTutor ? 'lg:w-[65%]' : 'lg:w-full'} flex flex-col bg-bg overflow-y-auto border-r border-border transition-all duration-500`}
+        className={`w-full flex-1 flex flex-col bg-bg2 overflow-y-auto border-r border-border ${!isResizing ? 'transition-all duration-500' : ''}`}
         onMouseEnter={() => setIsHoveringContent(true)}
         onMouseLeave={() => setIsHoveringContent(false)}
       >
@@ -339,10 +496,16 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
         {/* Top Navigation Bar - Hidden in Focus Mode */}
         <div className={`sticky top-0 z-40 bg-bg2/80 backdrop-blur-md border-b border-border px-6 lg:px-12 py-4 shadow-sm transition-all duration-500 ${isFocusMode ? '-translate-y-full opacity-0 pointer-events-none absolute w-full' : 'translate-y-0 opacity-100'}`}>
           <div className="flex items-center justify-between mb-4">
-            <button onClick={onBack} className="flex items-center gap-2 text-text2 hover:text-cyan-500 transition-colors group">
-              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-              <span className="font-medium text-sm">Back</span>
-            </button>
+            <div className="flex items-center gap-6">
+              <button onClick={onBack} className="flex items-center gap-2 text-text2 hover:text-cyan-500 transition-colors group">
+                <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                <span className="font-medium text-sm">Back</span>
+              </button>
+              <button onClick={() => setShowBookmarksSidebar(!showBookmarksSidebar)} className={`flex items-center gap-2 transition-colors ${showBookmarksSidebar ? 'text-accent' : 'text-text2 hover:text-accent'}`}>
+                <List className="w-4 h-4" />
+                <span className="font-medium text-sm hidden sm:inline">Bookmarks</span>
+              </button>
+            </div>
             <div className="flex items-center gap-4">
               <button 
                 onClick={toggleFocusMode}
@@ -368,7 +531,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <h1 className="font-syne text-2xl font-bold text-text">{book ? book.title : 'Book Title'}</h1>
+              <h1 className="font-display text-2xl font-bold text-text">{book ? book.title : 'Book Title'}</h1>
               <p className="text-text2 text-sm mt-1">{book ? book.author : 'Author'}</p>
             </div>
             
@@ -397,9 +560,23 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="text-xs font-bold text-text3 min-w-[4rem] text-center">
-                {pageNumber} / {numPages || '-'}
-              </span>
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                const target = parseInt(e.target.elements.pageInput.value, 10);
+                if (!isNaN(target) && target >= 1 && (!numPages || target <= numPages)) {
+                  setPageNumber(target);
+                } else {
+                  e.target.elements.pageInput.value = pageNumber;
+                }
+              }} className="flex items-center gap-1 min-w-[5rem] justify-center">
+                <input 
+                  name="pageInput"
+                  key={pageNumber}
+                  defaultValue={pageNumber}
+                  className="w-10 text-center bg-transparent border-b border-transparent focus:border-accent outline-none text-xs font-bold text-text transition-colors"
+                />
+                <span className="text-xs font-bold text-text3">/ {numPages || '-'}</span>
+              </form>
               <button 
                 onClick={() => setPageNumber(p => Math.min(numPages || p, p + 1))}
                 disabled={pageNumber >= numPages}
@@ -539,7 +716,14 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       </div>
 
       {/* Right Section: Interactive Panel */}
-      <div className={`hidden lg:flex flex-col bg-bg2 border-l border-border shadow-2xl overflow-hidden transition-all duration-500 ${showTutor && !isFocusMode ? 'lg:w-[35%] translate-x-0 opacity-100' : 'lg:w-0 translate-x-full opacity-0 border-none'}`}>
+      <div 
+        className={`hidden lg:flex flex-col bg-bg2 shadow-2xl overflow-hidden relative ${!isResizing ? 'transition-all duration-500' : ''} ${showTutor && !isFocusMode ? 'translate-x-0 opacity-100 border-l border-border' : 'w-0 translate-x-full opacity-0 border-none'}`}
+        style={{ width: showTutor && !isFocusMode ? `${sidebarWidth}vw` : '0px', flexShrink: 0 }}
+      >
+        <div 
+          className="absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-accent/50 z-50 transition-colors"
+          onMouseDown={() => setIsResizing(true)}
+        />
         
         {/* Audio Player */}
         <div className="p-6 border-b border-border bg-accent-soft/30 transition-colors duration-300">
@@ -558,7 +742,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 mb-4">
               <button className="w-12 h-12 rounded-full bg-gradient-to-r from-accent to-cyan-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95">
                 <Play className="w-5 h-5 fill-current" />
               </button>
@@ -570,16 +754,25 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               </div>
               <span className="text-xs font-bold text-text3">1.0x</span>
             </div>
+
+            <button 
+              onClick={() => setActiveTab('Quiz')}
+              className="w-full bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl py-3 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40 hover:-translate-y-0.5 transition-all mt-2"
+            >
+              <Sparkles className="w-4 h-4" />
+              Generate Quiz
+            </button>
           </div>
         </div>
 
         {/* Tab Navigation */}
         <div className="px-6 pt-6 border-b border-border transition-colors duration-300">
-          <div className="flex gap-2 p-1 bg-bg rounded-2xl border border-border">
+          <div className="flex gap-2 p-1 bg-bg rounded-2xl border border-border overflow-x-auto scrollbar-none">
             {[
               { id: 'AI Tutor', icon: Sparkles },
               { id: 'Notes', icon: StickyNote },
-              { id: 'Code', icon: Code2 }
+              { id: 'Code', icon: Code2 },
+              { id: 'Quiz', icon: Sparkles }
             ].map(tab => (
               <button
                 key={tab.id}
@@ -595,6 +788,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
         {/* Dynamic Panel Content */}
         <div className="flex-1 flex flex-col overflow-hidden transition-colors duration-300">
+          {activeTab === 'Quiz' && <QuizGenerator bookId={bookId} />}
           {activeTab === 'AI Tutor' && (
             <>
               <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin">
@@ -603,7 +797,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                     <div className="w-16 h-16 rounded-3xl mx-auto mb-4 bg-accent-soft flex items-center justify-center shadow-lg border border-accent/10">
                       <Bot className="w-8 h-8 text-accent" />
                     </div>
-                    <h3 className="font-syne text-lg font-bold text-text mb-1">AI Tutor Ready</h3>
+                    <h3 className="font-display text-lg font-bold text-text mb-1">AI Tutor Ready</h3>
                     <p className="text-text3 text-sm max-w-[240px] mx-auto leading-relaxed">Ask me anything about this chapter or highlight text for explanations.</p>
                   </div>
                 ) : (
@@ -662,10 +856,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                       }}
                       className="w-full bg-bg border border-border rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-accent/30 focus:ring-4 focus:ring-accent/5 transition-all resize-none max-h-32 text-text"
                     />
-                    <div className="absolute right-4 bottom-4 flex gap-2">
-                      <button className="text-text3 hover:text-cyan-500 transition-colors"><Mic className="w-4 h-4" /></button>
-                      <button className="text-text3 hover:text-accent transition-colors"><ImageIcon className="w-4 h-4" /></button>
-                    </div>
                   </div>
                   <button 
                     onClick={handleSendMessage}
@@ -686,7 +876,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           {activeTab === 'Notes' && (
             <div className="flex-1 p-6 flex flex-col h-full bg-bg relative">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-syne text-lg font-bold text-text">Your Notes</h3>
+                <h3 className="font-display text-lg font-bold text-text">Your Notes</h3>
                 {isSavingNote && <span className="text-xs text-text3 flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></div> Saving...</span>}
               </div>
               <div className="flex-1 overflow-y-auto bg-bg border border-border rounded-2xl p-2 shadow-inner">
@@ -701,17 +891,36 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           )}
 
           {activeTab === 'Code' && (
-            <div className="flex-1 p-6 flex flex-col h-full bg-[#1e1e1e] mt-4 rounded-t-3xl border border-gray-800">
-              <div className="flex items-center justify-between mb-4 border-b border-gray-700 pb-2">
-                <span className="text-gray-300 font-mono text-sm">index.js</span>
-                <button className="text-cyan-400 text-xs font-bold hover:text-cyan-300">RUN</button>
+            <div className="flex-1 p-4 flex flex-col h-full bg-[#1e1e1e] mt-4 rounded-t-3xl border border-gray-800">
+              <div className="flex items-center justify-between mb-2 border-b border-gray-700 pb-2">
+                <select 
+                  value={codeLanguage} 
+                  onChange={(e) => setCodeLanguage(e.target.value)}
+                  className="bg-gray-800 text-gray-300 font-mono text-sm border-none outline-none rounded px-2 py-1"
+                >
+                  <option value="python">Python</option>
+                  <option value="java">Java</option>
+                  <option value="cpp">C++</option>
+                </select>
+                <button 
+                  onClick={handleRunCode}
+                  disabled={isExecuting}
+                  className="text-cyan-400 text-xs font-bold hover:text-cyan-300 disabled:opacity-50"
+                >
+                  {isExecuting ? 'RUNNING...' : 'RUN'}
+                </button>
               </div>
               <textarea 
-                className="flex-1 w-full bg-transparent text-gray-300 font-mono text-sm focus:outline-none resize-none"
+                className="flex-1 w-full bg-transparent text-gray-300 font-mono text-sm focus:outline-none resize-none mb-2"
                 placeholder="Write your code here..."
-                defaultValue={"function hello() {\n  console.log('Hello Synapse');\n}\n\nhello();"}
+                value={codeContent}
+                onChange={(e) => setCodeContent(e.target.value)}
                 spellCheck="false"
               ></textarea>
+              <div className="h-1/3 bg-black rounded border border-gray-700 p-2 overflow-y-auto">
+                <div className="text-gray-500 text-xs mb-1 font-mono uppercase tracking-wider">Output</div>
+                <pre className="text-green-400 font-mono text-xs whitespace-pre-wrap">{codeOutput}</pre>
+              </div>
             </div>
           )}
         </div>

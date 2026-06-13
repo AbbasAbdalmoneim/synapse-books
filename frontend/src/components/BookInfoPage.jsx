@@ -1,17 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
-import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle } from 'lucide-react';
+import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
   const [book, setBook] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAdded, setIsAdded] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
+  const [similarBooks, setSimilarBooks] = useState([]);
+  const [forYouBooks, setForYouBooks] = useState([]);
+  const [userRating, setUserRating] = useState(0);
 
   useEffect(() => {
     if (!bookId) {
       setIsLoading(false);
       return;
     }
+    const token = localStorage.getItem('synapse_token');
     
     apiFetch(`/api/books/${bookId}`)
       .then(res => res.json())
@@ -25,7 +34,123 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
         console.error('Error fetching book:', err);
         setIsLoading(false);
       });
-  }, [bookId]);
+
+    apiFetch(`/api/books/${bookId}/similar`)
+      .then(res => res.json())
+      .then(data => setSimilarBooks(data.books || []))
+      .catch(console.error);
+
+    if (token) {
+      apiFetch('/api/books/for-you', { headers: { 'Authorization': `Bearer ${token}` } })
+        .then(res => res.json())
+        .then(data => setForYouBooks(data.books || []))
+        .catch(console.error);
+    }
+
+    if (token && !isAdmin) {
+      apiFetch(`/api/progress`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.progress) {
+          const bookProgress = data.progress.find(p => p.books.id === bookId);
+          if (bookProgress) {
+            setIsAdded(true);
+            if (bookProgress.current_page > 0) {
+              setHasStarted(true);
+            }
+          }
+        }
+      })
+      .catch(err => console.error('Error fetching progress:', err));
+
+      apiFetch(`/api/books/${bookId}/rating`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.rating) setUserRating(data.rating);
+      })
+      .catch(err => console.error('Error fetching rating:', err));
+    }
+  }, [bookId, isAdmin]);
+
+  const [isAdding, setIsAdding] = useState(false);
+
+  const handleRate = async (rating) => {
+    setUserRating(rating);
+    try {
+      const token = localStorage.getItem('synapse_token');
+      await apiFetch(`/api/books/${bookId}/rate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ rating })
+      });
+      // Updating average visually could require refetching book, but we'll let it be optimistic
+    } catch(err) {
+      console.error(err);
+    }
+  };
+
+  const handleAddToLibrary = async () => {
+    if (isAdded || isAdding) return;
+    setIsAdding(true);
+    try {
+      const token = localStorage.getItem('synapse_token');
+      const res = await apiFetch('/api/progress/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ book_id: bookId, current_page: 0 })
+      });
+      if (res.ok) {
+        setIsAdded(true);
+      }
+    } catch (err) {
+      console.error('Failed to add to library', err);
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const handleRemoveFromLibrary = async () => {
+    if (!isAdded || isAdding) return;
+    setIsAdding(true);
+    try {
+      const token = localStorage.getItem('synapse_token');
+      const res = await apiFetch(`/api/progress/${bookId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setIsAdded(false);
+        setHasStarted(false);
+      }
+    } catch (err) {
+      console.error('Failed to remove from library', err);
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const handleResetProgress = async () => {
+    if (!hasStarted || isAdding) return;
+    setIsAdding(true);
+    try {
+      const token = localStorage.getItem('synapse_token');
+      const res = await apiFetch(`/api/progress/${bookId}/reset`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setHasStarted(false);
+      }
+    } catch (err) {
+      console.error('Failed to reset progress', err);
+    } finally {
+      setIsAdding(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -74,24 +199,39 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
               <div className="flex flex-col gap-4">
                 <button onClick={onStartReading} className="w-full py-4 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-2xl font-bold text-white shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40 transition-all transform hover:-translate-y-1 flex items-center justify-center gap-3 text-lg">
                   <Play className="w-5 h-5 fill-current" />
-                  Start Reading
+                  {hasStarted ? 'Continue Reading' : 'Start Reading'}
                 </button>
-                <button 
-                  onClick={() => setIsAdded(!isAdded)}
-                  className={`w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg ${isAdded ? 'bg-green-500/10 border-green-500/20 text-green-600 hover:bg-green-500/20' : 'bg-bg2 border-border text-text hover:border-purple-300 hover:text-purple-600'}`}
-                >
-                  {isAdded ? (
-                    <>
-                      <CheckCircle className="w-5 h-5" />
-                      Added to Library
-                    </>
-                  ) : (
-                    <>
-                      <BookmarkPlus className="w-5 h-5" />
-                      Add to Library
-                    </>
-                  )}
-                </button>
+                {!isAdmin && (
+                  <>
+                    <button 
+                      onClick={isAdded ? handleRemoveFromLibrary : handleAddToLibrary}
+                      disabled={isAdding}
+                      className={`w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg ${isAdded ? 'bg-red-500/10 border-red-500/20 text-red-600 hover:bg-red-500/20' : 'bg-bg2 border-border text-text hover:border-purple-300 hover:text-purple-600'}`}
+                    >
+                      {isAdded ? (
+                        <>
+                          <XCircle className="w-5 h-5" />
+                          Remove from Library
+                        </>
+                      ) : (
+                        <>
+                          <BookmarkPlus className="w-5 h-5" />
+                          Add to Library
+                        </>
+                      )}
+                    </button>
+                    {hasStarted && (
+                      <button 
+                        onClick={handleResetProgress}
+                        disabled={isAdding}
+                        className="w-full py-4 border-2 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 text-lg bg-orange-500/10 border-orange-500/20 text-orange-600 hover:bg-orange-500/20"
+                      >
+                        <RefreshCw className="w-5 h-5" />
+                        Reset Progress
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
             </div>
 
@@ -110,7 +250,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
                 ))}
               </div>
 
-              <h1 className="text-4xl lg:text-6xl font-syne font-bold text-text mb-4 leading-tight break-words">
+              <h1 className="text-4xl lg:text-6xl font-display font-bold text-text mb-4 leading-tight break-words">
                 {book.title}
               </h1>
 
@@ -123,10 +263,26 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-bold text-text3 uppercase tracking-widest">Rating</span>
                   <span className="text-lg font-bold text-text flex items-center gap-2">
-                    <Star className="w-5 h-5 text-orange-500 fill-current" /> 4.8
+                    <Star className="w-5 h-5 text-orange-500 fill-current" /> {book.avg_rating > 0 ? book.avg_rating : 'New'} <span className="text-sm font-normal text-text3">({book.total_ratings || 0})</span>
                   </span>
                 </div>
-                <div className="flex flex-col gap-1">
+                {!isAdmin && (
+                  <div className="flex flex-col gap-1 border-l border-border pl-8">
+                    <span className="text-xs font-bold text-text3 uppercase tracking-widest">Your Rating</span>
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          onClick={() => handleRate(star)}
+                          className={`focus:outline-none transition-transform hover:scale-110 ${star <= userRating ? 'text-orange-500' : 'text-text3/50 hover:text-orange-300'}`}
+                        >
+                          <Star className={`w-5 h-5 ${star <= userRating ? 'fill-current' : ''}`} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div className="flex flex-col gap-1 border-l border-border pl-8">
                   <span className="text-xs font-bold text-text3 uppercase tracking-widest">Pages</span>
                   <span className="text-lg font-bold text-text flex items-center gap-2">
                     <BookOpen className="w-5 h-5 text-text2" /> {book.total_pages || '?'}
@@ -141,7 +297,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
               </div>
 
               <div className="space-y-6">
-                <h3 className="text-2xl font-syne font-bold text-text">About this Book</h3>
+                <h3 className="text-2xl font-display font-bold text-text">About this Book</h3>
                 <p className="text-text2 text-lg leading-relaxed">
                   {book.description || 'No detailed description available for this book. Dive in to explore its contents!'}
                 </p>
@@ -161,6 +317,35 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
               )}
             </div>
           </div>
+
+          {similarBooks.length > 0 && (
+            <div className="mt-16 border-t border-border pt-12">
+              <h3 className="text-2xl font-display font-bold text-text mb-6">Similar Books</h3>
+              <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-thin">
+                {similarBooks.map(sb => (
+                  <div key={sb.id} onClick={() => window.location.href = `/app?tab=books&book=${sb.id}`} className="w-40 lg:w-48 shrink-0 cursor-pointer group">
+                    <img src={sb.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover:shadow-xl transition-all mb-3 border border-border" />
+                    <h4 className="font-bold text-sm text-text line-clamp-2 group-hover:text-cyan-600 transition-colors">{sb.title}</h4>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {forYouBooks.length > 0 && (
+            <div className="mt-12 border-t border-border pt-12">
+              <h3 className="text-2xl font-display font-bold text-text mb-6">Recommended For You</h3>
+              <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-thin">
+                {forYouBooks.map(sb => (
+                  <div key={sb.id} onClick={() => window.location.href = `/app?tab=books&book=${sb.id}`} className="w-40 lg:w-48 shrink-0 cursor-pointer group">
+                    <img src={sb.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover:shadow-xl transition-all mb-3 border border-border" />
+                    <h4 className="font-bold text-sm text-text line-clamp-2 group-hover:text-cyan-600 transition-colors">{sb.title}</h4>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
         </div>
       </main>
     </div>
