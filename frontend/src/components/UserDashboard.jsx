@@ -267,7 +267,7 @@ const UserDashboard = ({ onNavigate }) => {
                   <i className="fa-solid fa-books text-purple-600"></i>
                   <h2 className="text-lg font-poppins font-bold text-text">Your Books</h2>
                 </div>
-                <button onClick={() => onNavigate('Library')} className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">View All</button>
+                <button onClick={() => onNavigate('Your Library')} className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">View All</button>
               </div>
               
               {!loading && books && books.length > 0 ? (
