@@ -9,6 +9,7 @@ const client = new QdrantClient({
 const COLLECTIONS = {
     BOOK_CHUNKS: 'book_chunks',
     USER_PROFILES: 'user_interest_profiles',
+    BOOK_VECTORS: 'book_vectors',
 };
 
 async function ensureCollection(name) {
@@ -45,6 +46,7 @@ async function ensureCollection(name) {
 async function getQdrantClient() {
     await ensureCollection(COLLECTIONS.BOOK_CHUNKS);
     await ensureCollection(COLLECTIONS.USER_PROFILES);
+    await ensureCollection(COLLECTIONS.BOOK_VECTORS);
     return client;
 }
 

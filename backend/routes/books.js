@@ -3,6 +3,7 @@ const { supabase } = require('../lib/supabase');
 const { authenticate } = require('../middleware/authenticate');
 const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
 const pdfParse = require('pdf-parse');
+const { getQdrantClient, COLLECTIONS } = require('../lib/qdrant');
 
 const router = express.Router();
 
@@ -72,6 +73,78 @@ router.get('/recommended', authenticate, async (req, res, next) => {
     if (error) return res.status(500).json({ error: error.message });
 
     res.json({ books: data });
+  } catch (err) {
+    next(err);
+  }
+});
+// ── GET /api/books/for-you ────────────────────────────────
+// Semantic recommendations based on user's reading history
+router.get('/for-you', authenticate, async (req, res, next) => {
+  try {
+    const { data: history } = await supabase
+      .from('user_book_progress')
+      .select('book_id')
+      .eq('user_id', req.user.id)
+      .limit(5);
+
+    if (!history || history.length === 0) return res.json({ books: [] });
+
+    const qClient = await getQdrantClient();
+    const bookIds = history.map(h => h.book_id);
+    
+    const vecs = await qClient.retrieve(COLLECTIONS.BOOK_VECTORS, { ids: bookIds, with_vector: true });
+    if (!vecs || vecs.length === 0) return res.json({ books: [] });
+
+    const avgVec = new Array(384).fill(0);
+    vecs.forEach(v => {
+      for(let i=0; i<384; i++) avgVec[i] += v.vector[i];
+    });
+    for(let i=0; i<384; i++) avgVec[i] /= vecs.length;
+
+    const searchRes = await qClient.search(COLLECTIONS.BOOK_VECTORS, {
+      vector: avgVec,
+      limit: 10
+    });
+
+    const recIds = searchRes.map(h => h.payload.book_id).filter(id => !bookIds.includes(id));
+    if (recIds.length === 0) {
+      console.log('For-You: recIds is empty after filter');
+      return res.json({ books: [] });
+    }
+
+    const { data: books } = await supabase.from('books').select('id, title, author, description, cover_url, genres, tags, difficulty_level, total_pages').in('id', recIds);
+    const sorted = recIds.map(id => books.find(b => b.id === id)).filter(Boolean);
+    
+    console.log('For-You: returning books', sorted.length);
+    res.json({ books: sorted });
+  } catch (err) {
+    console.error('For-You Error:', err);
+    next(err);
+  }
+});
+
+// ── GET /api/books/:id/similar ────────────────────────────────
+// Semantic recommendations based on a specific book
+router.get('/:id/similar', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const qClient = await getQdrantClient();
+    
+    const vecs = await qClient.retrieve(COLLECTIONS.BOOK_VECTORS, { ids: [id], with_vector: true });
+    if (!vecs || vecs.length === 0 || !vecs[0].vector) return res.json({ books: [] });
+
+    const searchRes = await qClient.search(COLLECTIONS.BOOK_VECTORS, {
+      vector: vecs[0].vector,
+      limit: 6
+    });
+
+    const recIds = searchRes.map(h => h.payload.book_id).filter(bid => bid !== id);
+    if (recIds.length === 0) return res.json({ books: [] });
+
+    const { data: books } = await supabase.from('books').select('id, title, author, description, cover_url, genres, tags, difficulty_level, total_pages').in('id', recIds);
+    const sorted = recIds.map(bid => books.find(b => b.id === bid)).filter(Boolean);
+    
+    res.json({ books: sorted });
   } catch (err) {
     next(err);
   }
