@@ -33,6 +33,8 @@ import { BlockNoteView } from "@blocknote/mantine";
 import "@blocknote/mantine/style.css";
 import "@blocknote/core/fonts/inter.css";
 
+import QuizGenerator from './QuizGenerator';
+
 const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [showTutor, setShowTutor] = useState(true);
   const [activeTab, setActiveTab] = useState('AI Tutor');
@@ -492,7 +494,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 mb-4">
               <button className="w-12 h-12 rounded-full bg-gradient-to-r from-accent to-cyan-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95">
                 <Play className="w-5 h-5 fill-current" />
               </button>
@@ -504,16 +506,25 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               </div>
               <span className="text-xs font-bold text-text3">1.0x</span>
             </div>
+
+            <button 
+              onClick={() => setActiveTab('Quiz')}
+              className="w-full bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl py-3 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40 hover:-translate-y-0.5 transition-all mt-2"
+            >
+              <Sparkles className="w-4 h-4" />
+              Generate Quiz
+            </button>
           </div>
         </div>
 
         {/* Tab Navigation */}
         <div className="px-6 pt-6 border-b border-border transition-colors duration-300">
-          <div className="flex gap-2 p-1 bg-bg rounded-2xl border border-border">
+          <div className="flex gap-2 p-1 bg-bg rounded-2xl border border-border overflow-x-auto scrollbar-none">
             {[
               { id: 'AI Tutor', icon: Sparkles },
               { id: 'Notes', icon: StickyNote },
-              { id: 'Code', icon: Code2 }
+              { id: 'Code', icon: Code2 },
+              { id: 'Quiz', icon: Sparkles }
             ].map(tab => (
               <button
                 key={tab.id}
@@ -529,6 +540,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
         {/* Dynamic Panel Content */}
         <div className="flex-1 flex flex-col overflow-hidden transition-colors duration-300">
+          {activeTab === 'Quiz' && <QuizGenerator bookId={bookId} />}
           {activeTab === 'AI Tutor' && (
             <>
               <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin">
