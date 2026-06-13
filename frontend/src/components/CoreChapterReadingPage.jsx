@@ -20,7 +20,8 @@ import {
   ZoomIn,
   ZoomOut,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  List
 } from 'lucide-react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -37,11 +38,12 @@ import QuizGenerator from './QuizGenerator';
 
 const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [showTutor, setShowTutor] = useState(true);
+  const [showBookmarksSidebar, setShowBookmarksSidebar] = useState(false);
   const [activeTab, setActiveTab] = useState('AI Tutor');
   const [book, setBook] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   
-  const [sidebarWidth, setSidebarWidth] = useState(35);
+  const [sidebarWidth, setSidebarWidth] = useState(25);
   const [isResizing, setIsResizing] = useState(false);
 
   React.useEffect(() => {
@@ -355,16 +357,48 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   return (
     <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
       
+      {/* Left Sidebar: Bookmarks */}
+      <div className={`flex flex-col bg-bg border-r border-border transition-all duration-300 shrink-0 ${showBookmarksSidebar ? 'w-64 opacity-100' : 'w-0 opacity-0 border-none overflow-hidden'}`}>
+        <div className="p-6 border-b border-border flex items-center justify-between shrink-0">
+          <h2 className="font-bold text-text flex items-center gap-2"><Bookmark className="w-5 h-5 text-accent" /> Bookmarks</h2>
+          <button onClick={() => setShowBookmarksSidebar(false)} className="text-text3 hover:text-text"><X className="w-4 h-4" /></button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-4 space-y-2 scrollbar-thin">
+          {bookmarks.length === 0 ? (
+            <p className="text-sm text-text3 text-center mt-4">No bookmarks yet</p>
+          ) : (
+            [...bookmarks].sort((a,b) => a - b).map(page => (
+              <button
+                key={page}
+                onClick={() => setPageNumber(page)}
+                className={`w-full text-left p-3 rounded-xl transition-all ${pageNumber === page ? 'bg-accent/10 text-accent font-bold' : 'hover:bg-bg2 text-text2'}`}
+              >
+                <div className="flex items-center justify-between">
+                  <span>Page {page}</span>
+                  <ChevronRight className="w-4 h-4 opacity-50" />
+                </div>
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+
       {/* Left Section: Reading Canvas */}
       <div className={`w-full flex-1 flex flex-col bg-bg2 overflow-y-auto border-r border-border ${!isResizing ? 'transition-all duration-500' : ''}`}>
         
         {/* Top Navigation Bar */}
         <div className="sticky top-0 z-40 bg-bg2/80 backdrop-blur-md border-b border-border px-6 lg:px-12 py-4 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <button onClick={onBack} className="flex items-center gap-2 text-text2 hover:text-cyan-500 transition-colors group">
-              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-              <span className="font-medium text-sm">Back</span>
-            </button>
+            <div className="flex items-center gap-6">
+              <button onClick={onBack} className="flex items-center gap-2 text-text2 hover:text-cyan-500 transition-colors group">
+                <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                <span className="font-medium text-sm">Back</span>
+              </button>
+              <button onClick={() => setShowBookmarksSidebar(!showBookmarksSidebar)} className={`flex items-center gap-2 transition-colors ${showBookmarksSidebar ? 'text-accent' : 'text-text2 hover:text-accent'}`}>
+                <List className="w-4 h-4" />
+                <span className="font-medium text-sm hidden sm:inline">Bookmarks</span>
+              </button>
+            </div>
             <div className="flex items-center gap-4">
               <button 
                 onClick={toggleBookmark}
@@ -409,9 +443,23 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="text-xs font-bold text-text3 min-w-[4rem] text-center">
-                {pageNumber} / {numPages || '-'}
-              </span>
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                const target = parseInt(e.target.elements.pageInput.value, 10);
+                if (!isNaN(target) && target >= 1 && (!numPages || target <= numPages)) {
+                  setPageNumber(target);
+                } else {
+                  e.target.elements.pageInput.value = pageNumber;
+                }
+              }} className="flex items-center gap-1 min-w-[5rem] justify-center">
+                <input 
+                  name="pageInput"
+                  key={pageNumber}
+                  defaultValue={pageNumber}
+                  className="w-10 text-center bg-transparent border-b border-transparent focus:border-accent outline-none text-xs font-bold text-text transition-colors"
+                />
+                <span className="text-xs font-bold text-text3">/ {numPages || '-'}</span>
+              </form>
               <button 
                 onClick={() => setPageNumber(p => Math.min(numPages || p, p + 1))}
                 disabled={pageNumber >= numPages}
