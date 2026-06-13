@@ -26,7 +26,7 @@ router.get('/', async (req, res, next) => {
 
     let query = supabase
       .from('books')
-      .select('id, title, author, description, cover_url, genres, tags, difficulty_level, total_pages')
+      .select('id, title, author, description, cover_url, genres, tags, difficulty_level, total_pages, avg_rating, total_ratings')
       .range(Number(offset), Number(offset) + Number(limit) - 1)
       .order('title');
 
@@ -65,7 +65,7 @@ router.get('/recommended', authenticate, async (req, res, next) => {
     // 2. Query books matching their level, with overlap on interests
     const { data, error } = await supabase
       .from('books')
-      .select('id, title, author, description, cover_url, genres, tags, difficulty_level, total_pages')
+      .select('id, title, author, description, cover_url, genres, tags, difficulty_level, total_pages, avg_rating, total_ratings')
       .eq('difficulty_level', profile.reading_level)
       .overlaps('genres', profile.interests) // at least one genre matches an interest
       .limit(20);
@@ -319,6 +319,58 @@ router.delete('/:id/bookmarks/:page', async (req, res, next) => {
       
     if (error) return res.status(500).json({ error: error.message });
     res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── GET /api/books/:id/rating ────────────────────────────────
+// Get the current user's rating for a specific book
+router.get('/:id/rating', authenticate, async (req, res, next) => {
+  try {
+    const { data, error } = await supabase
+      .from('book_ratings')
+      .select('rating')
+      .eq('book_id', req.params.id)
+      .eq('user_id', req.user.id)
+      .single();
+
+    if (error && error.code !== 'PGRST116') { // PGRST116 is "no rows returned"
+      return res.status(500).json({ error: error.message });
+    }
+
+    res.json({ rating: data ? data.rating : null });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── POST /api/books/:id/rate ─────────────────────────────────
+// Submit or update a user's rating for a book
+router.post('/:id/rate', authenticate, async (req, res, next) => {
+  try {
+    const { rating } = req.body;
+    
+    if (!rating || rating < 1 || rating > 5) {
+      return res.status(400).json({ error: 'Rating must be between 1 and 5' });
+    }
+
+    // Upsert rating using conflict resolution on (book_id, user_id)
+    const { data, error } = await supabase
+      .from('book_ratings')
+      .upsert({
+        book_id: req.params.id,
+        user_id: req.user.id,
+        rating: rating
+      }, {
+        onConflict: 'book_id, user_id'
+      })
+      .select()
+      .single();
+
+    if (error) return res.status(500).json({ error: error.message });
+
+    res.json({ message: 'Rating saved', rating: data });
   } catch (err) {
     next(err);
   }
