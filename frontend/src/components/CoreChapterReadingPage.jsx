@@ -39,6 +39,32 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [book, setBook] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   
+  const [sidebarWidth, setSidebarWidth] = useState(35);
+  const [isResizing, setIsResizing] = useState(false);
+
+  React.useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (!isResizing) return;
+      const newWidth = ((window.innerWidth - e.clientX) / window.innerWidth) * 100;
+      if (newWidth < 15) {
+        setSidebarWidth(15);
+      } else if (newWidth > 35) {
+        setSidebarWidth(35);
+      } else {
+        setSidebarWidth(newWidth);
+      }
+    };
+    const handleMouseUp = () => setIsResizing(false);
+    if (isResizing) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+    }
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isResizing]);
+  
   const [numPages, setNumPages] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [scale, setScale] = useState(1.2);
@@ -328,7 +354,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
       
       {/* Left Section: Reading Canvas */}
-      <div className={`w-full ${showTutor ? 'lg:w-[65%]' : 'lg:w-full'} flex flex-col bg-bg2 overflow-y-auto border-r border-border transition-all duration-500`}>
+      <div className={`w-full flex-1 flex flex-col bg-bg2 overflow-y-auto border-r border-border ${!isResizing ? 'transition-all duration-500' : ''}`}>
         
         {/* Top Navigation Bar */}
         <div className="sticky top-0 z-40 bg-bg2/80 backdrop-blur-md border-b border-border px-6 lg:px-12 py-4 shadow-sm">
@@ -440,7 +466,14 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       </div>
 
       {/* Right Section: Interactive Panel */}
-      <div className={`hidden lg:flex flex-col bg-bg2 border-l border-border shadow-2xl overflow-hidden transition-all duration-500 ${showTutor ? 'lg:w-[35%] translate-x-0 opacity-100' : 'lg:w-0 translate-x-full opacity-0 border-none'}`}>
+      <div 
+        className={`hidden lg:flex flex-col bg-bg2 shadow-2xl overflow-hidden relative ${!isResizing ? 'transition-all duration-500' : ''} ${showTutor ? 'translate-x-0 opacity-100 border-l border-border' : 'w-0 translate-x-full opacity-0 border-none'}`}
+        style={{ width: showTutor ? `${sidebarWidth}vw` : '0px', flexShrink: 0 }}
+      >
+        <div 
+          className="absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-accent/50 z-50 transition-colors"
+          onMouseDown={() => setIsResizing(true)}
+        />
         
         {/* Audio Player */}
         <div className="p-6 border-b border-border bg-accent-soft/30 transition-colors duration-300">
@@ -563,10 +596,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                       }}
                       className="w-full bg-bg border border-border rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-accent/30 focus:ring-4 focus:ring-accent/5 transition-all resize-none max-h-32 text-text"
                     />
-                    <div className="absolute right-4 bottom-4 flex gap-2">
-                      <button className="text-text3 hover:text-cyan-500 transition-colors"><Mic className="w-4 h-4" /></button>
-                      <button className="text-text3 hover:text-accent transition-colors"><ImageIcon className="w-4 h-4" /></button>
-                    </div>
                   </div>
                   <button 
                     onClick={handleSendMessage}
