@@ -13,6 +13,7 @@ const booksRoutes = require('./routes/books');
 const learningPathsRoutes = require('./routes/learningPaths');
 const authRoutes = require('./routes/auth');
 const codeRoutes = require('./routes/code');
+const quizzesRoutes = require('./routes/quizzes');
 const { authenticate } = require('./middleware/authenticate');
 const { requireAdmin } = require('./middleware/requireAdmin');
 
@@ -64,6 +65,7 @@ app.use('/api/books', booksRoutes);
 app.use('/api/notes', notesRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/code', codeRoutes);
+app.use('/api/quizzes', quizzesRoutes);
 
 // ── Health Check ──────────────────────────────────────────────
 app.get('/api/health', (req, res) => {

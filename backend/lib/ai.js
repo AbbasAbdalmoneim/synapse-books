@@ -14,14 +14,17 @@ const MODELS = [
 ];
 
 const ai = {
-  chat: async (systemPrompt, userPrompt) => {
+  chat: async (systemPrompt, userPrompt, conversationHistory = []) => {
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      ...conversationHistory,
+      { role: 'user', content: userPrompt }
+    ];
+
     for (let i = 0; i < MODELS.length; i++) {
       try {
         const completion = await groq.chat.completions.create({
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt }
-          ],
+          messages,
           model: MODELS[i],
           response_format: { type: 'json_object' },
           temperature: 0.1,

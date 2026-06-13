@@ -28,7 +28,7 @@ import {
   Calculator
 } from 'lucide-react';
 
-const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
+const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
   const [genreCounts, setGenreCounts] = useState({ 'UI/UX': 0, 'Cyber Security': 0, 'Data': 0, 'Web': 0, 'Math': 0 });
 
   useEffect(() => {
@@ -186,7 +186,12 @@ const LibraryDashboardPage = ({ onBookSelect, onTopicSelect }) => {
 
             {/* User Books Section */}
             <div className="mb-8">
-              <h2 className="font-display font-bold text-2xl text-text mb-6">Your Books</h2>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="font-display font-bold text-2xl text-text">Your Books</h2>
+                <button onClick={() => onNavigate('Your Library')} className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">
+                  View All
+                </button>
+              </div>
               {userBooks.length > 0 ? (
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
                   {userBooks.map((b) => (

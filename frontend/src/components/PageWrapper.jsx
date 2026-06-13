@@ -22,6 +22,7 @@ import LearningPathPage from './LearningPathPage';
 import DashboardLayout from './DashboardLayout';
 import NoteDetailPage from './NoteDetailPage';
 import OnboardingPage from './OnboardingPage';
+import YourLibraryPage from './YourLibraryPage';
 
 import { 
   Layout, 
@@ -195,7 +196,7 @@ const PageWrapper = () => {
     } else {
       pages.push(
         { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
-        { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onTopicSelect={(topicId) => navigateTo('Topic', null, topicId)} /> },
+        { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onNavigate={navigateTo} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onTopicSelect={(topicId) => navigateTo('Topic', null, topicId)} /> },
         { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
         { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
         { name: 'Community', icon: <Users className="w-4 h-4" />, component: <CommunityPage /> },
@@ -212,6 +213,7 @@ const PageWrapper = () => {
       { name: 'Topic', icon: <Library className="w-4 h-4" />, hidden: true, component: <TopicPage topicId={selectedTopic} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onBack={() => handleBack('Library')} /> },
       { name: 'Learning Path', icon: <Map className="w-4 h-4" />, hidden: true, component: <LearningPathPage pathId={selectedLearningPathId} onBack={() => handleBack('Learning Paths')} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
       { name: 'Note Detail', icon: <FileText className="w-4 h-4" />, hidden: true, component: <NoteDetailPage noteId={selectedNoteId} onBack={() => handleBack('Notes')} onNavigate={navigateTo} /> },
+      { name: 'Your Library', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <YourLibraryPage onNavigate={navigateTo} /> },
     );
   }
 
@@ -240,7 +242,7 @@ const PageWrapper = () => {
     <div className="flex flex-col min-h-screen transition-colors duration-300">
       {/* Page Content */}
       <div className="flex-1">
-        {(['Dashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail'].includes(currentPage) || (isAuthenticated && currentPage === 'Contact')) ? (
+        {(['Dashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library'].includes(currentPage) || (isAuthenticated && currentPage === 'Contact')) ? (
           <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
             {CurrentComponent}
           </DashboardLayout>

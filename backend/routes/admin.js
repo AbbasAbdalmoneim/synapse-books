@@ -177,8 +177,10 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
         }
 
         if (!skipQdrantFlag) {
-            console.log('[STEP 5/5] 🧠 Ingesting into Qdrant...');
+            console.log('[STEP 5/5] 🧠 Chunking & Indexing into Qdrant...');
             await getQdrantClient();
+            let bookVectorAvg = new Array(384).fill(0);
+            let totalBookChunks = 0;
 
             for (let idx = 0; idx < chapters.length; idx++) {
                 const ch = dbChapters.length > 0 ? dbChapters[idx] : chapters[idx];
@@ -203,6 +205,9 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
                 let points = [];
                 for (let i = 0; i < textChunks.length; i++) {
                     const vector = await embed(textChunks[i]);
+                    
+                    for (let v = 0; v < 384; v++) bookVectorAvg[v] += vector[v];
+                    totalBookChunks++;
 
                     points.push({
                         id: crypto.randomUUID(),
@@ -233,6 +238,19 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
                     });
                     console.log(`      ✓ Embedded and upserted ${textChunks.length}/${textChunks.length} chunks...`);
                 }
+            }
+
+            if (totalBookChunks > 0) {
+                for (let v = 0; v < 384; v++) bookVectorAvg[v] /= totalBookChunks;
+                await client.upsert(COLLECTIONS.BOOK_VECTORS, {
+                    wait: true,
+                    points: [{
+                        id: book.id,
+                        vector: bookVectorAvg,
+                        payload: { book_id: book.id, title: book.title, author: book.author }
+                    }]
+                });
+                console.log(`   ✓ Saved average book vector.`);
             }
         } else {
             console.log('[STEP 5/5] ⏭️ Skipping Qdrant Indexing...');
