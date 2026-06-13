@@ -428,7 +428,6 @@ const AdminPage = ({ onPathSelect }) => {
       const result = await response.json();
 
       if (response.ok) {
-        setPathSubmitMessage({ type: 'success', text: `Path successfully ${editingPathId ? 'updated' : 'created'}.` });
         if (!editingPathId) {
           setPathFormData({
             title: '', description: '', difficulty_level: 'beginner',
@@ -436,10 +435,14 @@ const AdminPage = ({ onPathSelect }) => {
           });
           setSections([]);
         }
-        // Refresh paths list
+        // Refresh paths list and close form
         apiFetch('/api/admin/learning-paths')
           .then(res => res.json())
-          .then(data => setAllLearningPathsData(data.learningPaths || []))
+          .then(data => {
+            setAllLearningPathsData(data.learningPaths || []);
+            setIsAddingPath(false);
+            setEditingPathId(null);
+          })
           .catch(console.error);
       } else {
         setPathSubmitMessage({ type: 'error', text: result.error || 'Failed to save path' });
@@ -1087,7 +1090,7 @@ const AdminPage = ({ onPathSelect }) => {
                             </div>
                           </div>
                           <div className="flex items-center justify-between pt-4 border-t border-border/50">
-                            <span className="text-xs font-bold text-text2">{path.lessons} Books Included</span>
+                            <span className="text-xs font-bold text-text2">{path.lessons} Sections</span>
                             <div className="flex items-center gap-4">
                               <button onClick={(e) => { e.stopPropagation(); handleEditPathClick(path.id); }} className="text-sm font-bold text-purple-600 hover:underline">Edit</button>
                               <button onClick={(e) => { e.stopPropagation(); setPathToDelete(path); }} className="text-sm font-bold text-red-500 hover:underline">Delete</button>
