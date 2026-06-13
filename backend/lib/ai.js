@@ -7,13 +7,16 @@ const groq = new Groq({
 });
 
 const ai = {
-  chat: async (systemPrompt, userPrompt) => {
+  chat: async (systemPrompt, userPrompt, conversationHistory = []) => {
     try {
+      const messages = [
+        { role: 'system', content: systemPrompt },
+        ...conversationHistory,
+        { role: 'user', content: userPrompt }
+      ];
+
       const completion = await groq.chat.completions.create({
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
+        messages,
         model: 'llama-3.3-70b-versatile',
         response_format: { type: 'json_object' },
         temperature: 0.1,

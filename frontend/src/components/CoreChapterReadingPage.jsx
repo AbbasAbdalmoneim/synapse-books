@@ -76,6 +76,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const [isChatLoading, setIsChatLoading] = useState(false);
+  const [chatHistoryLoaded, setChatHistoryLoaded] = useState(false);
   const [notes, setNotes] = useState('[]');
   const [isSavingNote, setIsSavingNote] = useState(false);
   
@@ -115,6 +116,30 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     scrollToBottom();
   }, [chatMessages]);
 
+  // Load chat history on mount
+  React.useEffect(() => {
+    if (!bookId || chatHistoryLoaded) return;
+    const token = localStorage.getItem('synapse_token');
+    if (!token) return;
+    apiFetch(`/api/chat/history/${bookId}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.messages && data.messages.length > 0) {
+          setChatMessages(data.messages.map(m => ({
+            role: m.role === 'assistant' ? 'ai' : 'user',
+            content: m.content
+          })));
+        }
+        setChatHistoryLoaded(true);
+      })
+      .catch(err => {
+        console.error('Failed to load chat history:', err);
+        setChatHistoryLoaded(true);
+      });
+  }, [bookId]);
+
   const handleSendMessage = async () => {
     if (!chatInput.trim() || isChatLoading) return;
     const userMsg = chatInput.trim();
@@ -130,10 +155,11 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       const chapterId = currentChapter ? currentChapter.id : null;
       const bookTitle = book ? book.title : null;
       const chapterTitle = currentChapter ? currentChapter.title : null;
+      const token = localStorage.getItem('synapse_token');
 
       const res = await apiFetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ message: userMsg, bookId, chapterId, bookTitle, chapterTitle })
       });
       const data = await res.json();
