@@ -144,7 +144,7 @@ const UserDashboard = ({ onNavigate }) => {
                 </div>
                 <span className="text-xs font-semibold text-text3 uppercase tracking-wider">Day Streak</span>
               </div>
-              <h3 className="text-3xl font-bold text-text mb-1">{user?.streaks?.current_streak || 0} Days</h3>
+              <h3 className="text-3xl font-bold text-text mb-1">{Array.isArray(user?.streaks) ? user?.streaks[0]?.current_streak : user?.streaks?.current_streak || 0} Days</h3>
               <p className="text-sm text-text3">Keep it going! 🔥</p>
             </div>
           </section>
