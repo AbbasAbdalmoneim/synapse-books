@@ -64,7 +64,7 @@ const PageWrapper = () => {
   const [selectedNoteId, setSelectedNoteId] = useState(null);
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const savedTheme = localStorage.getItem('theme');
-    return savedTheme ? savedTheme === 'dark' : true;
+    return savedTheme ? savedTheme === 'dark' : false;
   });
 
   useEffect(() => {
@@ -76,6 +76,38 @@ const PageWrapper = () => {
       localStorage.setItem('theme', 'light');
     }
   }, [isDarkMode]);
+
+  // Sync theme with user preferences when user logs in
+  useEffect(() => {
+    if (user) {
+      const profile = Array.isArray(user.user_profiles) ? user.user_profiles[0] : user.user_profiles;
+      if (profile?.preferences?.theme) {
+        setIsDarkMode(profile.preferences.theme === 'dark');
+      }
+    }
+  }, [user]);
+
+  const toggleGlobalTheme = async () => {
+    const newTheme = !isDarkMode;
+    setIsDarkMode(newTheme);
+
+    if (user) {
+      const profile = Array.isArray(user.user_profiles) ? user.user_profiles[0] : user.user_profiles;
+      const currentPrefs = profile?.preferences || {};
+      const newPrefs = { ...currentPrefs, theme: newTheme ? 'dark' : 'light' };
+      
+      try {
+        const token = localStorage.getItem('synapse_token');
+        await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/auth/profile`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ preferences: newPrefs })
+        });
+      } catch (err) {
+        console.error('Failed to sync theme preference:', err);
+      }
+    }
+  };
 
   // Initial auth checks (only runs when auth state finishes loading)
   useEffect(() => {
@@ -192,7 +224,7 @@ const PageWrapper = () => {
     });
 
     if (isAdmin) {
-      pages.push({ name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onNavigate={navigate} /> });
+      pages.push({ name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onNavigate={navigate} isDarkMode={isDarkMode} onThemeToggle={toggleGlobalTheme} /> });
     } else {
       pages.push(
         { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
@@ -220,7 +252,7 @@ const PageWrapper = () => {
   // Admin-only page
   if (isAdmin) {
     pages.push(
-      { name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onPathSelect={(pathId) => navigateTo('Learning Path', null, null, pathId)} /> },
+      { name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onPathSelect={(pathId) => navigateTo('Learning Path', null, null, pathId)} isDarkMode={isDarkMode} onThemeToggle={toggleGlobalTheme} /> },
     );
   }
 

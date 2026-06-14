@@ -28,11 +28,27 @@ function getRankTier(level) {
 // ── POST /api/gamification/add-xp ─────────────────────────────────
 router.post("/add-xp", authenticate, async (req, res) => {
   try {
-    const { xpToAdd, source = "general" } = req.body;
+    let { xpToAdd, source = "general" } = req.body;
     const userId = req.user.id;
 
     if (!xpToAdd || xpToAdd <= 0) {
       return res.status(400).json({ error: "positive xpToAdd required" });
+    }
+
+    if (source === "complete_quiz" || source === "quiz") {
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+
+      const { count: attemptsToday } = await supabase
+        .from('quiz_attempts')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .gte('created_at', todayStart.toISOString());
+
+      if (attemptsToday <= 1) xpToAdd = 25;
+      else if (attemptsToday === 2) xpToAdd = 15;
+      else if (attemptsToday === 3) xpToAdd = 10;
+      else xpToAdd = 5;
     }
 
     // Get current user data & streak
@@ -358,10 +374,7 @@ router.post("/daily-quest/claim", authenticate, async (req, res) => {
     // Generate or get today's quest
     const quests = [
       { action: "read_10_pages", desc: "Read 10 pages", reward: 20 },
-      { action: "search_topic", desc: "Search for a topic", reward: 15 },
-      { action: "chat_with_ai", desc: "Ask the AI assistant", reward: 10 },
-      { action: "complete_quiz", desc: "Complete a quiz", reward: 25 },
-      { action: "add_bookmark", desc: "Add a bookmark", reward: 10 },
+      { action: "complete_quiz", desc: "Complete a quiz", reward: 25 }
     ];
 
     const quest = existing || {
