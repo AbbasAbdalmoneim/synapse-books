@@ -9,7 +9,8 @@ import {
   Settings, 
   Plus, 
   Search, 
-  Bell, 
+  Sun,
+  Moon,
   MoreVertical,
   CheckCircle,
   XCircle,
@@ -49,7 +50,7 @@ const SidebarItem = ({ id, label, icon: Icon, activeTab, setActiveTab }) => (
   </button>
 );
 
-const AdminPage = ({ onPathSelect }) => {
+const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
   const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isAddingBook, setIsAddingBook] = useState(false);
@@ -630,9 +631,12 @@ const AdminPage = ({ onPathSelect }) => {
                 className="w-64 bg-bg border border-border rounded-xl pl-10 pr-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all"
               />
             </div>
-            <button className="w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl relative transition-all">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
+            <button 
+              onClick={onThemeToggle}
+              className="w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl transition-all"
+              title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            >
+              {isDarkMode ? <Sun className="w-5 h-5 text-orange-500" /> : <Moon className="w-5 h-5 text-accent" />}
             </button>
             <button 
               onClick={async () => { await logout(); window.location.href = '/?page=Home'; }} 

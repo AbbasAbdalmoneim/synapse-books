@@ -58,6 +58,13 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
   const [originalData, setOriginalData] = useState({});
   const [isSaving, setIsSaving] = useState(false);
 
+  const [notifications, setNotifications] = useState({
+    email: true,
+    progress: true,
+    push: false,
+    community: true
+  });
+
   useEffect(() => {
     if (user) {
       const profile = Array.isArray(user.user_profiles) ? user.user_profiles[0] : user.user_profiles;
@@ -72,6 +79,10 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
       };
       setProfileData(initial);
       setOriginalData(initial);
+      
+      if (profile?.preferences?.notifications) {
+        setNotifications(profile.preferences.notifications);
+      }
     }
   }, [user]);
 
@@ -103,7 +114,11 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
           phone: profileData.phone,
           bio: profileData.bio,
           interests: interestsArray,
-          reading_level: profileData.reading_level
+          reading_level: profileData.reading_level,
+          preferences: {
+            theme: isDarkMode ? 'dark' : 'light',
+            notifications: notifications
+          }
         })
       });
 
@@ -120,12 +135,29 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
     }
   };
 
-  const [notifications, setNotifications] = useState({
-    email: true,
-    progress: true,
-    push: false,
-    community: true
-  });
+  const handleThemeToggle = async () => {
+    const newTheme = !isDarkMode;
+    setIsDarkMode(newTheme);
+
+    try {
+      const token = localStorage.getItem('synapse_token');
+      await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/auth/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          preferences: {
+            theme: newTheme ? 'dark' : 'light',
+            notifications: notifications
+          }
+        })
+      });
+    } catch (err) {
+      console.error('Failed to sync theme preference:', err);
+    }
+  };
 
   const toggleNotification = (key) => {
     setNotifications(prev => ({ ...prev, [key]: !prev[key] }));
@@ -388,7 +420,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
                     </div>
                   </div>
                   <button 
-                    onClick={() => setIsDarkMode(!isDarkMode)}
+                    onClick={handleThemeToggle}
                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isDarkMode ? 'bg-accent' : 'bg-bg3'}`}
                   >
                     <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-bg2 shadow ring-0 transition duration-200 ease-in-out ${isDarkMode ? 'translate-x-5' : 'translate-x-0'}`} />
