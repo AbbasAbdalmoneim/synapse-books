@@ -64,7 +64,11 @@ export function AuthProvider({ children }) {
     setToken(accessToken);
 
     // Fetch full user profile (includes role, streaks, etc.)
-    await fetchUser(accessToken);
+    const userProfile = await fetchUser(accessToken);
+
+    if (!userProfile) {
+      throw new Error('Account data missing. It may have been deleted or corrupted.');
+    }
 
     return data;
   };

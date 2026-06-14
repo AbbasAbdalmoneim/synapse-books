@@ -289,12 +289,17 @@ router.get('/users', async (req, res) => {
 router.delete('/users/:id', async (req, res) => {
     try {
         const { id } = req.params;
-        const { error } = await supabaseAdmin
+        
+        // Delete from auth.users first
+        const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(id);
+        if (authError) throw authError;
+
+        // Also delete from public.users just in case cascade is missing
+        await supabaseAdmin
             .from('users')
             .delete()
             .eq('id', id);
         
-        if (error) throw error;
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: err.message });

@@ -185,8 +185,6 @@ router.post('/:id/submit', authenticate, async (req, res, next) => {
     const isSuccess = scorePct >= 0.6;
 
     // The user will add "success" column, so we just attempt to update it.
-    // If it fails because column doesn't exist yet, it's fine (but we should try not to crash).
-    // Actually, user said "I'm gonna add two new columns". We just update it.
     const { error: updateError } = await supabaseAdmin
         .from('quizzes')
         .update({ success: isSuccess })
@@ -195,11 +193,44 @@ router.post('/:id/submit', authenticate, async (req, res, next) => {
     // we ignore update error so it doesn't crash if they haven't added the column yet
     if (updateError) console.error("Failed to update success column:", updateError);
 
+    // Insert attempt to track for XP diminishing returns
+    const { error: attemptError } = await supabaseAdmin
+        .from('quiz_attempts')
+        .insert({
+            user_id: req.user.id,
+            quiz_id: quiz.id,
+            score: scorePct * 100,
+            answers: answers
+        });
+        
+    if (attemptError) console.error("Failed to insert quiz attempt:", attemptError);
+
+    // Calculate diminishing XP
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const { count: attemptsToday } = await supabaseAdmin
+        .from('quiz_attempts')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', req.user.id)
+        .gte('created_at', todayStart.toISOString());
+
+    // Diminishing returns: 25 -> 15 -> 10 -> 5
+    // attemptsToday includes the one we just inserted
+    let xpEarned = 0;
+    if (isSuccess) {
+        if (attemptsToday <= 1) xpEarned = 25;
+        else if (attemptsToday === 2) xpEarned = 15;
+        else if (attemptsToday === 3) xpEarned = 10;
+        else xpEarned = 5;
+    }
+
     res.json({
         score: scorePct,
         correctCount,
         total: quiz.questions.length,
-        success: isSuccess
+        success: isSuccess,
+        xpEarned
     });
   } catch(err) {
     next(err);
