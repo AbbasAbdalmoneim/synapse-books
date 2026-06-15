@@ -52,7 +52,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
     phone: '',
     bio: '',
     interests: '',
-    reading_level: 'beginner'
+    reading_level: 'beginner',
+    avatar_url: null
   });
 
   const [originalData, setOriginalData] = useState({});
@@ -75,7 +76,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
         phone: user.phone || '',
         bio: user.bio || '',
         interests: profile?.interests?.join(', ') || '',
-        reading_level: profile?.reading_level || 'beginner'
+        reading_level: profile?.reading_level || 'beginner',
+        avatar_url: user.avatar_url || null
       };
       setProfileData(initial);
       setOriginalData(initial);
@@ -115,6 +117,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
           bio: profileData.bio,
           interests: interestsArray,
           reading_level: profileData.reading_level,
+          avatar_url: profileData.avatar_url,
           preferences: {
             theme: isDarkMode ? 'dark' : 'light',
             notifications: notifications
@@ -211,19 +214,34 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
             {/* Avatar Section */}
             <div className="flex flex-col sm:flex-row items-start gap-6 mb-8 pb-8 border-b border-border">
               <div className="relative group">
-                <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg" alt="Profile" className="w-24 h-24 rounded-full shadow-md object-cover" />
-                <button className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white shadow-lg hover:shadow-purple-500/30 transition-all transform group-hover:scale-110">
+                <img src={profileData.avatar_url || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg"} alt="Profile" className="w-24 h-24 rounded-full shadow-md object-cover" />
+                <button 
+                  onClick={() => {
+                    const url = window.prompt('Enter new image URL:');
+                    if (url !== null) handleProfileChange('avatar_url', url);
+                  }}
+                  className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white shadow-lg hover:shadow-purple-500/30 transition-all transform group-hover:scale-110"
+                >
                   <Camera className="w-4 h-4" />
                 </button>
               </div>
               <div className="flex-1">
                 <p className="text-text font-semibold mb-2">Profile Photo</p>
-                <p className="text-text3 text-sm mb-4">Upload a new photo or remove the current one. Recommended: 400x400px.</p>
+                <p className="text-text3 text-sm mb-4">Provide a new photo URL or remove the current one. Recommended: 400x400px.</p>
                 <div className="flex gap-3">
-                  <button className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-semibold text-sm hover:shadow-lg transition-all">
+                  <button 
+                    onClick={() => {
+                      const url = window.prompt('Enter new image URL:');
+                      if (url !== null) handleProfileChange('avatar_url', url);
+                    }}
+                    className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-semibold text-sm hover:shadow-lg transition-all"
+                  >
                     Upload new photo
                   </button>
-                  <button className="px-6 py-2.5 bg-bg3 hover:bg-border text-text2 rounded-xl font-medium text-sm transition-all">
+                  <button 
+                    onClick={() => handleProfileChange('avatar_url', null)}
+                    className="px-6 py-2.5 bg-bg3 hover:bg-border text-text2 rounded-xl font-medium text-sm transition-all"
+                  >
                     Remove
                   </button>
                 </div>

@@ -74,11 +74,11 @@ export function AuthProvider({ children }) {
   };
 
   // ── Sign Up ──────────────────────────────────────────────────
-  const signup = async (displayName, username, email, password) => {
+  const signup = async (displayName, username, email, password, avatarUrl = null) => {
     const res = await fetch(`${API_BASE}/api/auth/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, full_name: displayName, username }),
+      body: JSON.stringify({ email, password, full_name: displayName, username, avatar_url: avatarUrl }),
     });
 
     const data = await res.json();
