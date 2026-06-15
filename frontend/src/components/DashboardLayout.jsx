@@ -8,10 +8,27 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  // Local state for dynamic avatar update
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url);
+
   // Close mobile menu when page changes
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [currentPage]);
+
+  // Listen for avatar updates
+  useEffect(() => {
+    const handleAvatarUpdate = (e) => {
+      setAvatarUrl(e.detail);
+    };
+    window.addEventListener('avatarUpdated', handleAvatarUpdate);
+    return () => window.removeEventListener('avatarUpdated', handleAvatarUpdate);
+  }, []);
+
+  // Sync with auth user changes
+  useEffect(() => {
+    setAvatarUrl(user?.avatar_url);
+  }, [user?.avatar_url]);
 
   // If onNavigate is not provided (e.g. standard a tag fallback), define a fallback
   const handleNav = (e, pageName) => {
@@ -133,7 +150,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
             onClick={() => setShowUserMenu(!showUserMenu)}
             className={`flex items-center rounded-xl hover:bg-bg transition-all cursor-pointer relative ${isCollapsed ? 'justify-center p-2' : 'gap-3 p-3'}`}
           >
-            <img src={user?.avatar_url || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"} alt={user?.full_name || "User"} className={`${isCollapsed ? 'w-10 h-10' : 'w-12 h-12'} rounded-full border-2 border-accent/20 shadow-sm object-cover flex-shrink-0`} />
+            <img src={avatarUrl || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"} alt={user?.full_name || "User"} className={`${isCollapsed ? 'w-10 h-10' : 'w-12 h-12'} rounded-full border-2 border-accent/20 shadow-sm object-cover flex-shrink-0`} />
             {!isCollapsed && (
               <>
                 <div className="flex-1 min-w-0">
