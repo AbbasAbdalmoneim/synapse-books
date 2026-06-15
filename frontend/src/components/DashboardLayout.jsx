@@ -1,11 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Settings, LogOut, ChevronRight } from 'lucide-react';
+import { Settings, LogOut, ChevronRight, Menu, X } from 'lucide-react';
 
 const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   const { user, logout } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Close mobile menu when page changes
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [currentPage]);
 
   // If onNavigate is not provided (e.g. standard a tag fallback), define a fallback
   const handleNav = (e, pageName) => {
@@ -18,61 +24,98 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     }
   };
 
+  const navLinks = [
+    { name: 'Dashboard', icon: 'fa-gauge-high', target: 'Dashboard' },
+    { name: 'Learning Path', icon: 'fa-road', target: 'Learning Paths' },
+    { name: 'Library', icon: 'fa-book-open', target: 'Library' },
+    { name: 'Notes', icon: 'fa-file-lines', target: 'Notes' },
+    { name: 'Contact', icon: 'fa-envelope', target: 'Contact' },
+    { name: 'Community', icon: 'fa-users', target: 'Community', disabled: true },
+  ];
+
   return (
-    <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased">
-      {/* Left Sidebar */}
+    <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased relative">
+      {/* Mobile Header */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-bg2 border-b border-border flex items-center justify-between px-4 z-[60]">
+        <div className="flex items-center gap-2" onClick={(e) => handleNav(e, 'Dashboard')}>
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm">
+            <i className="fa-solid fa-brain text-white text-sm"></i>
+          </div>
+          <span className="font-display font-bold text-lg tracking-tight text-text">Synapse</span>
+        </div>
+        <button 
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          className="p-2 text-text hover:bg-bg rounded-lg transition-colors"
+        >
+          {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
+      </div>
+
+      {/* Sidebar Overlay for Mobile */}
+      {isMobileMenuOpen && (
+        <div 
+          className="lg:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[70]"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
       <aside 
         id="sidebar" 
-        className={`bg-bg2 border-r border-border flex flex-col flex-shrink-0 relative transition-all duration-300 ease-in-out ${isCollapsed ? 'w-20' : 'w-72'}`}
+        className={`bg-bg2 border-r border-border flex flex-col flex-shrink-0 fixed lg:relative z-[80] transition-all duration-300 ease-in-out h-full
+          ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+          ${isCollapsed ? 'w-20' : 'w-72'}
+        `}
       >
-        {/* Collapse Toggle Button */}
+        {/* Collapse Toggle Button (Desktop Only) */}
         <button 
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-12 bg-bg2 border border-border rounded-full flex items-center justify-center z-50 hover:bg-accent hover:text-white transition-all shadow-md group cursor-pointer"
+          className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-12 bg-bg2 border border-border rounded-full items-center justify-center z-50 hover:bg-accent hover:text-white transition-all shadow-md group cursor-pointer"
           title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           <ChevronRight className={`w-4 h-4 transition-transform duration-300 ${isCollapsed ? '' : 'rotate-180'}`} />
         </button>
 
-        {/* Logo */}
+        {/* Logo Section */}
         <div className={`h-20 flex items-center border-b border-border transition-all duration-300 ${isCollapsed ? 'justify-center px-0' : 'px-6'}`}>
           <div className="flex items-center gap-2 cursor-pointer group" onClick={(e) => handleNav(e, 'Dashboard')}>
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
+              <i className="fa-solid fa-brain text-white text-sm"></i>
+            </div>
             {!isCollapsed && <span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>}
           </div>
+          {/* Mobile Close Button inside sidebar */}
+          <button className="lg:hidden ml-auto p-2" onClick={() => setIsMobileMenuOpen(false)}>
+            <X className="w-6 h-6" />
+          </button>
         </div>
 
         {/* Navigation Links */}
-        <nav className={`flex-1 py-6 space-y-2 overflow-x-hidden ${isCollapsed ? 'px-2' : 'px-4'}`}>
-          <a href="#" onClick={(e) => handleNav(e, 'Dashboard')} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Dashboard' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
-            <i className="fa-solid fa-gauge-high text-lg"></i>
-            {!isCollapsed && <span>Dashboard</span>}
-          </a>
-          <a href="#" onClick={(e) => handleNav(e, 'Learning Paths')} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${['Learning Paths', 'Learning Path'].includes(currentPage) ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
-            <i className="fa-solid fa-road text-lg"></i>
-            {!isCollapsed && <span>Learning Path</span>}
-          </a>
-          <a href="#" onClick={(e) => handleNav(e, 'Library')} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Library' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
-            <i className="fa-solid fa-book-open text-lg"></i>
-            {!isCollapsed && <span>Library</span>}
-          </a>
-          <a href="#" onClick={(e) => handleNav(e, 'Notes')} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Notes' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
-            <i className="fa-solid fa-file-lines text-lg"></i>
-            {!isCollapsed && <span>Notes</span>}
-          </a>
-          <a href="#" onClick={(e) => handleNav(e, 'Contact')} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Contact' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
-            <i className="fa-solid fa-envelope text-lg"></i>
-            {!isCollapsed && <span>Contact</span>}
-          </a>
-          <a href="#" onClick={(e) => e.preventDefault()} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Community' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text cursor-not-allowed opacity-50'}`}>
-            <i className="fa-solid fa-users text-lg"></i>
-            {!isCollapsed && <span>Community</span>}
-          </a>
+        <nav className={`flex-1 py-6 space-y-2 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-border ${isCollapsed ? 'px-2' : 'px-4'}`}>
+          {navLinks.map((link) => (
+            <a 
+              key={link.name}
+              href="#" 
+              onClick={(e) => !link.disabled && handleNav(e, link.target)} 
+              className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all 
+                ${isCollapsed ? 'justify-center px-0' : 'px-4'} 
+                ${(currentPage === link.target || (link.target === 'Learning Paths' && currentPage === 'Learning Path')) 
+                  ? 'bg-accent-soft text-accent' 
+                  : link.disabled ? 'text-text3 opacity-50 cursor-not-allowed' : 'text-text2 hover:bg-bg hover:text-text'}
+              `}
+            >
+              <i className={`fa-solid ${link.icon} text-lg w-6 text-center`}></i>
+              {!isCollapsed && <span>{link.name}</span>}
+            </a>
+          ))}
         </nav>
 
         {/* User Menu Popup */}
         {showUserMenu && (
-          <div className={`absolute bottom-20 bg-bg2 border border-border rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-bottom-2 ${isCollapsed ? 'left-16 w-48' : 'left-4 w-64'}`}>
+          <div className={`absolute bottom-24 bg-bg2 border border-border rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-bottom-2 
+            ${isCollapsed ? 'left-20 w-48' : 'left-4 right-4'}
+            lg:bottom-20
+          `}>
             <button onClick={(e) => { setShowUserMenu(false); handleNav(e, 'Settings'); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-text hover:bg-bg transition-colors">
               <Settings className="w-4 h-4" />
               <span>Settings</span>
@@ -90,14 +133,14 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
             onClick={() => setShowUserMenu(!showUserMenu)}
             className={`flex items-center rounded-xl hover:bg-bg transition-all cursor-pointer relative ${isCollapsed ? 'justify-center p-2' : 'gap-3 p-3'}`}
           >
-            <img src={user?.avatar_url || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"} alt={user?.full_name || "User"} className={`${isCollapsed ? 'w-10 h-10' : 'w-12 h-12'} rounded-full border-2 border-accent/20 shadow-sm object-cover`} />
+            <img src={user?.avatar_url || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"} alt={user?.full_name || "User"} className={`${isCollapsed ? 'w-10 h-10' : 'w-12 h-12'} rounded-full border-2 border-accent/20 shadow-sm object-cover flex-shrink-0`} />
             {!isCollapsed && (
               <>
-                <div className="flex-1 overflow-hidden">
+                <div className="flex-1 min-w-0">
                   <p className="text-text font-semibold text-sm truncate">{user?.full_name || "User"}</p>
                   <p className="text-text3 text-xs truncate">{user?.email}</p>
                 </div>
-                <ChevronRight className={`w-4 h-4 text-text3 transition-transform ${showUserMenu ? 'rotate-90' : ''}`} />
+                <ChevronRight className={`w-4 h-4 text-text3 flex-shrink-0 transition-transform ${showUserMenu ? 'rotate-90' : ''}`} />
               </>
             )}
           </div>
@@ -105,8 +148,10 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto">
-        {children}
+      <main className="flex-1 overflow-y-auto pt-16 lg:pt-0">
+        <div className="min-h-full">
+          {children}
+        </div>
       </main>
     </div>
   );

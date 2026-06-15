@@ -77,21 +77,21 @@ const UserDashboard = ({ onNavigate }) => {
   return (
     <>
         {/* Header */}
-        <header id="header" className="h-20 bg-bg2 border-b border-border flex items-center justify-between px-8 sticky top-0 z-40">
-          <div className="flex items-center gap-6">
-            <h1 className="text-2xl font-poppins font-bold text-text flex items-center gap-3">
-              <i className="fa-solid fa-house-user text-purple-600"></i>
-              {greeting}, {(user?.full_name || "User").split(' ')[0]} 👋
+        <header id="header" className="h-20 bg-bg2 border-b border-border flex items-center justify-between px-4 md:px-8 sticky top-0 z-40">
+          <div className="flex items-center gap-6 overflow-hidden">
+            <h1 className="text-lg md:text-2xl font-poppins font-bold text-text flex items-center gap-3 truncate">
+              <i className="fa-solid fa-house-user text-purple-600 shrink-0"></i>
+              <span className="truncate">{greeting}, {(user?.full_name || "User").split(' ')[0]} 👋</span>
             </h1>
           </div>
-          <div className="flex items-center gap-4">
-            {/* Search Bar */}
-            <div className="relative">
-              <input type="text" placeholder="Search courses, notes..." className="w-80 bg-bg border border-border rounded-full pl-11 pr-4 py-2.5 text-sm text-text placeholder:text-text3 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all" />
+          <div className="flex items-center gap-2 md:gap-4">
+            {/* Search Bar - Hidden on small mobile */}
+            <div className="relative hidden sm:block">
+              <input type="text" placeholder="Search..." className="w-40 md:w-80 bg-bg border border-border rounded-full pl-11 pr-4 py-2.5 text-sm text-text placeholder:text-text3 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all" />
               <i className="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-text3"></i>
             </div>
             {/* Notification Bell */}
-            <button className="relative w-11 h-11 rounded-full bg-bg hover:bg-bg2 hover:shadow-md flex items-center justify-center transition-all">
+            <button className="relative w-10 h-10 md:w-11 md:h-11 rounded-full bg-bg hover:bg-bg2 hover:shadow-md flex items-center justify-center transition-all">
               <i className="fa-solid fa-bell text-text2 text-lg"></i>
               <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-bg2"></span>
             </button>
@@ -99,28 +99,28 @@ const UserDashboard = ({ onNavigate }) => {
         </header>
 
         {/* Dashboard Content */}
-        <div className="p-8 space-y-8">
+        <div className="p-4 md:p-8 space-y-6 md:space-y-8">
           {/* Gamification Stats Row */}
-          <section id="stats-section" className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <section id="stats-section" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
             {/* Total XP Card */}
-            <div className="bg-bg2 rounded-2xl p-6 border border-border shadow-sm hover:shadow-md transition-all">
+            <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm hover:shadow-md transition-all">
               <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center shadow-lg">
-                  <i className="fa-solid fa-star text-white text-xl"></i>
+                <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center shadow-lg">
+                  <i className="fa-solid fa-star text-white text-lg md:text-xl"></i>
                 </div>
-                <span className="text-xs font-semibold text-text3 uppercase tracking-wider">Total XP</span>
+                <span className="text-[10px] md:text-xs font-semibold text-text3 uppercase tracking-wider">Total XP</span>
               </div>
-              <h3 className="text-3xl font-bold text-text mb-1">{user?.xp_points || 0}</h3>
-              <p className="text-sm text-text3">Keep it up!</p>
+              <h3 className="text-2xl md:text-3xl font-bold text-text mb-1">{user?.xp_points || 0}</h3>
+              <p className="text-xs md:text-sm text-text3">Keep it up!</p>
             </div>
 
             {/* Current Level Card */}
-            <div className="bg-bg2 rounded-2xl p-6 border border-border shadow-sm hover:shadow-md transition-all">
+            <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm hover:shadow-md transition-all">
               <div className="flex items-center justify-between mb-4">
                 <div className="relative">
-                  <svg className="w-12 h-12 transform -rotate-90">
-                    <circle cx="24" cy="24" r="20" stroke="currentColor" className="text-border" strokeWidth="4" fill="none"></circle>
-                    <circle cx="24" cy="24" r="20" stroke="url(#xp-gradient)" strokeWidth="4" fill="none" strokeDasharray="125.6" strokeDashoffset="25" strokeLinecap="round"></circle>
+                  <svg className="w-10 h-10 md:w-12 md:h-12 transform -rotate-90">
+                    <circle cx="20 md:24" cy="20 md:24" r="18 md:20" stroke="currentColor" className="text-border" strokeWidth="4" fill="none"></circle>
+                    <circle cx="20 md:24" cy="20 md:24" r="18 md:20" stroke="url(#xp-gradient)" strokeWidth="4" fill="none" strokeDasharray="113 md:125.6" strokeDashoffset="28 md:25" strokeLinecap="round"></circle>
                     <defs>
                       <linearGradient id="xp-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stopColor="#667eea" />
@@ -128,40 +128,40 @@ const UserDashboard = ({ onNavigate }) => {
                       </linearGradient>
                     </defs>
                   </svg>
-                  <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-purple-600 dark:text-purple-400">{user?.level || 1}</span>
+                  <span className="absolute inset-0 flex items-center justify-center text-[10px] md:text-xs font-bold text-purple-600 dark:text-purple-400">{user?.level || 1}</span>
                 </div>
-                <span className="text-xs font-semibold text-text3 uppercase tracking-wider">Current Level</span>
+                <span className="text-[10px] md:text-xs font-semibold text-text3 uppercase tracking-wider">Current Level</span>
               </div>
-              <h3 className="text-3xl font-bold text-text mb-1">Level {user?.level || 1}</h3>
-              <p className="text-sm text-text3">Journey continues</p>
+              <h3 className="text-2xl md:text-3xl font-bold text-text mb-1">Level {user?.level || 1}</h3>
+              <p className="text-xs md:text-sm text-text3">Journey continues</p>
             </div>
 
             {/* Day Streak Card */}
-            <div className="bg-bg2 rounded-2xl p-6 border border-border shadow-sm hover:shadow-md transition-all">
+            <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm hover:shadow-md transition-all sm:col-span-2 lg:col-span-1">
               <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center shadow-lg">
-                  <i className="fa-solid fa-fire text-white text-xl"></i>
+                <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center shadow-lg">
+                  <i className="fa-solid fa-fire text-white text-lg md:text-xl"></i>
                 </div>
-                <span className="text-xs font-semibold text-text3 uppercase tracking-wider">Day Streak</span>
+                <span className="text-[10px] md:text-xs font-semibold text-text3 uppercase tracking-wider">Day Streak</span>
               </div>
-              <h3 className="text-3xl font-bold text-text mb-1">{Array.isArray(user?.streaks) ? user?.streaks[0]?.current_streak : user?.streaks?.current_streak || 0} Days</h3>
-              <p className="text-sm text-text3">Keep it going! 🔥</p>
+              <h3 className="text-2xl md:text-3xl font-bold text-text mb-1">{Array.isArray(user?.streaks) ? user?.streaks[0]?.current_streak : user?.streaks?.current_streak || 0} Days</h3>
+              <p className="text-xs md:text-sm text-text3">Keep it going! 🔥</p>
             </div>
           </section>
 
           {/* Main Content 65/35 Split */}
           <section id="main-content-section" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left: Current Learning Path (2 cols) */}
-            <div className="lg:col-span-2 bg-bg2 rounded-2xl p-8 border border-border shadow-sm">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-poppins font-bold text-text">Current Learning Path{currentPath ? `: ${currentPath.learning_paths?.title}` : ''}</h2>
-                {currentPath && <span className="px-3 py-1 bg-accent-soft text-purple-700 dark:text-purple-400 rounded-full text-xs font-semibold border border-accent/10">In Progress</span>}
+            <div className="lg:col-span-2 bg-bg2 rounded-2xl p-5 md:p-8 border border-border shadow-sm">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                <h2 className="text-lg md:text-xl font-poppins font-bold text-text line-clamp-1">Current Learning Path{currentPath ? `: ${currentPath.learning_paths?.title}` : ''}</h2>
+                {currentPath && <span className="px-3 py-1 bg-accent-soft text-purple-700 dark:text-purple-400 rounded-full text-xs font-semibold border border-accent/10 whitespace-nowrap">In Progress</span>}
               </div>
 
               {!loading && currentPath ? (
                 <>
                   <div className="flex flex-col md:flex-row gap-6 mb-6">
-                    <div className="w-full md:w-40 h-56 rounded-xl shadow-lg overflow-hidden flex-shrink-0 bg-bg">
+                    <div className="w-full md:w-40 h-48 md:h-56 rounded-xl shadow-lg overflow-hidden flex-shrink-0 bg-bg">
                       {currentPath.learning_paths?.cover_url ? (
                         <img src={currentPath.learning_paths.cover_url} alt="Cover" className="w-full h-full object-cover" />
                       ) : (
@@ -172,39 +172,39 @@ const UserDashboard = ({ onNavigate }) => {
                     </div>
                     <div className="flex-1 flex flex-col justify-between">
                       <div>
-                        <h3 className="text-2xl font-bold text-text mb-2">{currentPath.learning_paths?.title}</h3>
-                        <p className="text-text2 mb-4 line-clamp-3">{currentPath.learning_paths?.description || 'No description available.'}</p>
+                        <h3 className="text-xl md:text-2xl font-bold text-text mb-2">{currentPath.learning_paths?.title}</h3>
+                        <p className="text-sm md:text-base text-text2 mb-4 line-clamp-3">{currentPath.learning_paths?.description || 'No description available.'}</p>
                       </div>
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-sm font-semibold text-text2">Overall Progress</span>
-                          <span className="text-2xl font-bold gradient-brand bg-clip-text text-transparent">In Progress</span>
+                          <span className="text-xs md:text-sm font-semibold text-text2">Overall Progress</span>
+                          <span className="text-xl md:text-2xl font-bold gradient-brand bg-clip-text text-transparent">In Progress</span>
                         </div>
-                        <div className="w-full bg-bg3 rounded-full h-3 overflow-hidden">
+                        <div className="w-full bg-bg3 rounded-full h-2.5 md:h-3 overflow-hidden">
                           <div className="h-full gradient-brand rounded-full shadow-lg transition-all w-[30%]"></div>
                         </div>
                       </div>
                     </div>
                   </div>
-                  <button className="w-full py-4 gradient-brand text-white font-bold text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all">
+                  <button className="w-full py-3 md:py-4 gradient-brand text-white font-bold text-base md:text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all">
                     Resume Learning
                     <i className="fa-solid fa-arrow-right ml-2"></i>
                   </button>
                 </>
               ) : !loading ? (
-                <div className="text-center py-8">
-                  <div className="w-20 h-20 bg-bg mx-auto rounded-full flex items-center justify-center mb-4">
-                    <i className="fa-solid fa-road text-3xl text-text3"></i>
+                <div className="text-center py-6 md:py-8">
+                  <div className="w-16 h-16 md:w-20 md:h-20 bg-bg mx-auto rounded-full flex items-center justify-center mb-4">
+                    <i className="fa-solid fa-road text-2xl md:text-3xl text-text3"></i>
                   </div>
-                  <h3 className="text-lg font-bold text-text mb-2">No active learning paths</h3>
-                  <p className="text-text2 mb-6">Start your journey by enrolling in a learning path.</p>
-                  <button onClick={() => onNavigate('Learning Paths')} className="inline-block px-6 py-3 gradient-brand text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all">
+                  <h3 className="text-base md:text-lg font-bold text-text mb-2">No active learning paths</h3>
+                  <p className="text-sm text-text2 mb-6">Start your journey by enrolling in a learning path.</p>
+                  <button onClick={() => onNavigate('Learning Paths')} className="inline-block px-6 py-2.5 md:py-3 gradient-brand text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all">
                     Explore Paths
                   </button>
                 </div>
               ) : (
-                 <div className="animate-pulse flex gap-6">
-                    <div className="w-40 h-56 bg-bg3 rounded-xl"></div>
+                 <div className="animate-pulse flex flex-col md:flex-row gap-6">
+                    <div className="w-full md:w-40 h-48 md:h-56 bg-bg3 rounded-xl"></div>
                     <div className="flex-1 space-y-4">
                        <div className="h-8 bg-bg3 rounded w-1/2"></div>
                        <div className="h-4 bg-bg3 rounded w-full"></div>
@@ -215,13 +215,13 @@ const UserDashboard = ({ onNavigate }) => {
             </div>
 
             {/* Right: Daily Goals (1 col) */}
-            <div className="bg-bg2 rounded-2xl p-6 border border-border shadow-sm">
+            <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-poppins font-bold text-text">Today's Goals</h2>
-                <div className="relative w-16 h-16">
-                  <svg className="w-16 h-16 transform -rotate-90">
-                    <circle cx="32" cy="32" r="28" stroke="currentColor" className="text-border" strokeWidth="5" fill="none"></circle>
-                    <circle cx="32" cy="32" r="28" stroke="url(#goal-gradient)" strokeWidth="5" fill="none" strokeDasharray="175.84" strokeDashoffset="123" strokeLinecap="round"></circle>
+                <div className="relative w-14 h-14 md:w-16 md:h-16">
+                  <svg className="w-14 h-14 md:w-16 md:h-16 transform -rotate-90">
+                    <circle cx="28 md:32" cy="28 md:32" r="24 md:28" stroke="currentColor" className="text-border" strokeWidth="5" fill="none"></circle>
+                    <circle cx="28 md:32" cy="28 md:32" r="24 md:28" stroke="url(#goal-gradient)" strokeWidth="5" fill="none" strokeDasharray="150 md:175.84" strokeDashoffset="105 md:123" strokeLinecap="round"></circle>
                     <defs>
                       <linearGradient id="goal-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stopColor="#667eea" />
@@ -229,30 +229,30 @@ const UserDashboard = ({ onNavigate }) => {
                       </linearGradient>
                     </defs>
                   </svg>
-                  <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-purple-600 dark:text-purple-400">30%</span>
+                  <span className="absolute inset-0 flex items-center justify-center text-xs md:text-sm font-bold text-purple-600 dark:text-purple-400">30%</span>
                 </div>
               </div>
               {/* Goals Checklist */}
-              <div className="space-y-4 mb-6">
-                <label className="flex items-start gap-3 p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
+              <div className="space-y-3 md:space-y-4 mb-6">
+                <label className="flex items-start gap-3 p-2 md:p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
                   <input type="checkbox" className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Read 1 Chapter</p>
+                    <p className="text-sm md:text-base text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Read 1 Chapter</p>
                   </div>
                 </label>
-                <label className="flex items-start gap-3 p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
+                <label className="flex items-start gap-3 p-2 md:p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
                   <input type="checkbox" className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Take a Note</p>
+                    <p className="text-sm md:text-base text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Take a Note</p>
                   </div>
                 </label>
               </div>
               {/* Reward Pill */}
-              <div className="bg-accent-soft border border-accent/20 rounded-xl p-4 text-center">
-                <p className="text-sm text-text2 mb-1">Daily Goal Reward</p>
+              <div className="bg-accent-soft border border-accent/20 rounded-xl p-3 md:p-4 text-center">
+                <p className="text-xs md:text-sm text-text2 mb-1">Daily Goal Reward</p>
                 <div className="flex items-center justify-center gap-2">
-                  <i className="fa-solid fa-star text-yellow-500 text-lg"></i>
-                  <span className="text-xl font-bold gradient-brand bg-clip-text text-transparent">+50 XP</span>
+                  <i className="fa-solid fa-star text-yellow-500 text-base md:text-lg"></i>
+                  <span className="text-lg md:text-xl font-bold gradient-brand bg-clip-text text-transparent">+50 XP</span>
                 </div>
               </div>
             </div>
@@ -261,7 +261,7 @@ const UserDashboard = ({ onNavigate }) => {
           {/* Bottom Section: Your Books & Recent Notes */}
           <section id="bottom-section" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Your Books */}
-            <div className="bg-bg2 rounded-2xl p-6 border border-border shadow-sm">
+            <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
                   <i className="fa-solid fa-books text-purple-600"></i>
@@ -271,42 +271,42 @@ const UserDashboard = ({ onNavigate }) => {
               </div>
               
               {!loading && books && books.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   {books.map((b) => (
                     <div key={b.books.id} className="group cursor-pointer">
                       <div className="w-full aspect-[3/4] rounded-lg shadow-md overflow-hidden mb-3 transform group-hover:scale-105 transition-transform bg-bg">
                         {b.books.cover_url ? (
                           <img src={b.books.cover_url} alt={b.books.title} className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-gray-200 dark:bg-gray-700 text-text3 p-2 text-center text-xs">
+                          <div className="w-full h-full flex items-center justify-center bg-gray-200 dark:bg-gray-700 text-text3 p-2 text-center text-[10px] md:text-xs">
                             {b.books.title}
                           </div>
                         )}
                       </div>
-                      <h4 className="text-sm font-semibold text-text mb-1 line-clamp-2">{b.books.title}</h4>
+                      <h4 className="text-xs md:text-sm font-semibold text-text mb-1 line-clamp-1 md:line-clamp-2">{b.books.title}</h4>
                       <div className="w-full bg-bg3 rounded-full h-1.5">
                         <div className="bg-gradient-to-r from-blue-500 to-cyan-500 h-1.5 rounded-full" style={{ width: `${Math.round((b.completion_pct || 0) * 100)}%` }}></div>
                       </div>
-                      <p className="text-xs text-text3 mt-1">{Math.round((b.completion_pct || 0) * 100)}% complete</p>
+                      <p className="text-[10px] md:text-xs text-text3 mt-1">{Math.round((b.completion_pct || 0) * 100)}% complete</p>
                     </div>
                   ))}
                 </div>
               ) : !loading ? (
                 <div className="text-center py-6 text-text3">
-                  <p>You haven't added any books to your library yet.</p>
-                  <button onClick={() => onNavigate('Library')} className="text-purple-600 mt-2 inline-block hover:underline">Browse Library</button>
+                  <p className="text-sm">You haven't added any books yet.</p>
+                  <button onClick={() => onNavigate('Library')} className="text-purple-600 mt-2 inline-block hover:underline text-sm">Browse Library</button>
                 </div>
               ) : (
-                <div className="animate-pulse grid grid-cols-3 gap-4">
+                <div className="animate-pulse grid grid-cols-2 sm:grid-cols-3 gap-4">
                    <div className="w-full aspect-[3/4] bg-bg3 rounded-lg"></div>
                    <div className="w-full aspect-[3/4] bg-bg3 rounded-lg"></div>
-                   <div className="w-full aspect-[3/4] bg-bg3 rounded-lg"></div>
+                   <div className="w-full aspect-[3/4] bg-bg3 rounded-lg hidden sm:block"></div>
                 </div>
               )}
             </div>
 
             {/* Recent Notes */}
-            <div className="bg-bg2 rounded-2xl p-6 border border-border shadow-sm">
+            <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-poppins font-bold text-text">Recent Notes</h2>
               </div>
@@ -314,15 +314,15 @@ const UserDashboard = ({ onNavigate }) => {
               {!loading && notes && notes.length > 0 ? (
                 <div className="space-y-4">
                   {notes.map((note) => (
-                    <div key={note.id} className="p-4 bg-bg rounded-xl border border-border hover:border-accent/30 hover:bg-accent-soft transition-all cursor-pointer group">
+                    <div key={note.id} className="p-3 md:p-4 bg-bg rounded-xl border border-border hover:border-accent/30 hover:bg-accent-soft transition-all cursor-pointer group">
                       <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-accent-soft flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors">
-                          <i className="fa-solid fa-highlighter text-purple-600 dark:text-purple-400 text-sm"></i>
+                        <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-accent-soft flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors">
+                          <i className="fa-solid fa-highlighter text-purple-600 dark:text-purple-400 text-xs md:text-sm"></i>
                         </div>
-                        <div className="flex-1">
-                          <p className="text-sm text-text font-medium mb-1 line-clamp-2">{getNotePreview(note.content)}</p>
-                          <div className="flex items-center gap-3 text-xs text-text3">
-                            <span className="truncate max-w-[150px]">{note.book_title || "Unknown Book"} {note.chapter_title ? `- ${note.chapter_title}` : ''}</span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs md:text-sm text-text font-medium mb-1 line-clamp-2">{getNotePreview(note.content)}</p>
+                          <div className="flex flex-wrap items-center gap-2 md:gap-3 text-[10px] md:text-xs text-text3">
+                            <span className="truncate max-w-[120px] md:max-w-[150px]">{note.book_title || "Unknown Book"}</span>
                             <span>•</span>
                             <span>{new Date(note.updated_at || note.created_at).toLocaleDateString()}</span>
                           </div>
@@ -333,12 +333,12 @@ const UserDashboard = ({ onNavigate }) => {
                 </div>
               ) : !loading ? (
                 <div className="text-center py-6 text-text3">
-                  <p>No notes taken yet. Start reading and jot down your thoughts!</p>
+                  <p className="text-sm">No notes taken yet.</p>
                 </div>
               ) : (
                 <div className="space-y-4 animate-pulse">
-                  <div className="h-16 bg-bg3 rounded-xl w-full"></div>
-                  <div className="h-16 bg-bg3 rounded-xl w-full"></div>
+                  <div className="h-14 md:h-16 bg-bg3 rounded-xl w-full"></div>
+                  <div className="h-14 md:h-16 bg-bg3 rounded-xl w-full"></div>
                 </div>
               )}
             </div>
