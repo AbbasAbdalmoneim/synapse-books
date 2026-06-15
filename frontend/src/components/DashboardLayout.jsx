@@ -79,7 +79,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
       {/* Sidebar */}
       <aside 
         id="sidebar" 
-        className={`bg-bg2 border-r border-border flex flex-col flex-shrink-0 fixed lg:relative z-[80] transition-all duration-300 ease-in-out h-full
+        className={`bg-bg2 border-r border-border flex flex-col flex-shrink-0 fixed lg:relative z-[80] transition-all duration-300 ease-in-out h-full overflow-visible
           ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
           ${isCollapsed ? 'w-20' : 'w-72'}
         `}
@@ -127,30 +127,33 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
           ))}
         </nav>
 
-        {/* User Menu Popup */}
-        {showUserMenu && (
-          <div className={`absolute bottom-24 bg-bg2 border border-border rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-bottom-2 
-            ${isCollapsed ? 'left-20 w-48' : 'left-4 right-4'}
-            lg:bottom-20
-          `}>
-            <button onClick={(e) => { setShowUserMenu(false); handleNav(e, 'Settings'); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-text hover:bg-bg transition-colors">
-              <Settings className="w-4 h-4" />
-              <span>Settings</span>
-            </button>
-            <button onClick={() => { setShowUserMenu(false); logout(); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-red-500/10 transition-colors">
-              <LogOut className="w-4 h-4" />
-              <span>Log out</span>
-            </button>
-          </div>
-        )}
-
         {/* User Profile */}
         <div className="p-4 border-t border-border">
           <div 
             onClick={() => setShowUserMenu(!showUserMenu)}
-            className={`flex items-center rounded-xl hover:bg-bg transition-all cursor-pointer relative ${isCollapsed ? 'justify-center p-2' : 'gap-3 p-3'}`}
+            className={`flex items-center rounded-xl hover:bg-bg transition-all cursor-pointer relative flex-shrink-0 ${isCollapsed ? 'justify-center p-2' : 'gap-3 p-3'}`}
           >
-            <img src={avatarUrl || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"} alt={user?.full_name || "User"} className={`${isCollapsed ? 'w-10 h-10' : 'w-12 h-12'} rounded-full border-2 border-accent/20 shadow-sm object-cover flex-shrink-0`} />
+            {/* User Menu Popup - Moved inside relative container and positioned bottom-full */}
+            {showUserMenu && (
+              <div className={`absolute bottom-full mb-2 bg-bg2 border border-border rounded-xl shadow-xl z-[90] overflow-hidden animate-in fade-in slide-in-from-bottom-2 w-48
+                ${isCollapsed ? 'left-0' : 'left-0 right-0'}
+              `}>
+                <button onClick={(e) => { setShowUserMenu(false); handleNav(e, 'Settings'); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-text hover:bg-bg transition-colors">
+                  <Settings className="w-4 h-4" />
+                  <span>Settings</span>
+                </button>
+                <button onClick={() => { setShowUserMenu(false); logout(); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-red-500/10 transition-colors">
+                  <LogOut className="w-4 h-4" />
+                  <span>Log out</span>
+                </button>
+              </div>
+            )}
+            
+            <img 
+              src={avatarUrl || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"} 
+              alt={user?.full_name || "User"} 
+              className="border-2 border-accent/20 shadow-sm transition-all duration-300 w-10 h-10 min-w-[40px] min-h-[40px] rounded-full object-cover flex-shrink-0" 
+            />
             {!isCollapsed && (
               <>
                 <div className="flex-1 min-w-0">
