@@ -186,7 +186,10 @@ const UserDashboard = ({ onNavigate }) => {
                       </div>
                     </div>
                   </div>
-                  <button className="w-full py-3 md:py-4 gradient-brand text-white font-bold text-base md:text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all">
+                  <button 
+                    onClick={() => onNavigate('Learning Path', null, null, currentPath.learning_paths?.id)}
+                    className="w-full py-3 md:py-4 gradient-brand text-white font-bold text-base md:text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all"
+                  >
                     Resume Learning
                     <i className="fa-solid fa-arrow-right ml-2"></i>
                   </button>
@@ -273,7 +276,7 @@ const UserDashboard = ({ onNavigate }) => {
               {!loading && books && books.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   {books.map((b) => (
-                    <div key={b.books.id} className="group cursor-pointer">
+                    <div key={b.books.id} onClick={() => onNavigate('Book Info', b.books.id)} className="group cursor-pointer">
                       <div className="w-full aspect-[3/4] rounded-lg shadow-md overflow-hidden mb-3 transform group-hover:scale-105 transition-transform bg-bg">
                         {b.books.cover_url ? (
                           <img src={b.books.cover_url} alt={b.books.title} className="w-full h-full object-cover" />
@@ -314,7 +317,7 @@ const UserDashboard = ({ onNavigate }) => {
               {!loading && notes && notes.length > 0 ? (
                 <div className="space-y-4">
                   {notes.map((note) => (
-                    <div key={note.id} className="p-3 md:p-4 bg-bg rounded-xl border border-border hover:border-accent/30 hover:bg-accent-soft transition-all cursor-pointer group">
+                    <div key={note.id} onClick={() => onNavigate('Note Detail', null, null, null, false, note.id)} className="p-3 md:p-4 bg-bg rounded-xl border border-border hover:border-accent/30 hover:bg-accent-soft transition-all cursor-pointer group">
                       <div className="flex items-start gap-3">
                         <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-accent-soft flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors">
                           <i className="fa-solid fa-highlighter text-purple-600 dark:text-purple-400 text-xs md:text-sm"></i>

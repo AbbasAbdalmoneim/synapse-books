@@ -75,12 +75,12 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
   const [isSearching, setIsSearching] = useState(false);
 
   useEffect(() => {
-    let url = 'http://localhost:4000/api/books?limit=1000';
-    if (topicFilter) url += `&genre=${encodeURIComponent(topicFilter)}`;
-    if (levelFilter) url += `&difficulty=${encodeURIComponent(levelFilter)}`;
+    let path = '/api/books?limit=1000';
+    if (topicFilter) path += `&genre=${encodeURIComponent(topicFilter)}`;
+    if (levelFilter) path += `&difficulty=${encodeURIComponent(levelFilter)}`;
 
     setIsLoading(true);
-    fetch(url)
+    apiFetch(path)
       .then(res => res.json())
       .then(data => {
         setBooks(data.books || []);

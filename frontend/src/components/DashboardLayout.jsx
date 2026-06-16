@@ -37,12 +37,12 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
       onNavigate(pageName);
     } else {
       // Fallback if needed, though we should pass onNavigate
-      window.location.href = '/' + pageName.toLowerCase().replace(' ', '-');
+      window.location.href = '/?page=' + pageName;
     }
   };
 
   const navLinks = [
-    { name: 'Dashboard', icon: 'fa-gauge-high', target: 'Dashboard' },
+    { name: 'Dashboard', icon: 'fa-gauge-high', target: 'UserDashboard' },
     { name: 'Learning Path', icon: 'fa-road', target: 'Learning Paths' },
     { name: 'Library', icon: 'fa-book-open', target: 'Library' },
     { name: 'Notes', icon: 'fa-file-lines', target: 'Notes' },
@@ -54,7 +54,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased relative">
       {/* Mobile Header */}
       <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-bg2 border-b border-border flex items-center justify-between px-4 z-[60]">
-        <div className="flex items-center gap-2" onClick={(e) => handleNav(e, 'Dashboard')}>
+        <div className="flex items-center gap-2" onClick={(e) => handleNav(e, 'UserDashboard')}>
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm">
             <i className="fa-solid fa-brain text-white text-sm"></i>
           </div>
@@ -95,7 +95,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
 
         {/* Logo Section */}
         <div className={`h-20 flex items-center border-b border-border transition-all duration-300 ${isCollapsed ? 'justify-center px-0' : 'px-6'}`}>
-          <div className="flex items-center gap-2 cursor-pointer group" onClick={(e) => handleNav(e, 'Dashboard')}>
+          <div className="flex items-center gap-2 cursor-pointer group" onClick={(e) => handleNav(e, 'UserDashboard')}>
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
               <i className="fa-solid fa-brain text-white text-sm"></i>
             </div>

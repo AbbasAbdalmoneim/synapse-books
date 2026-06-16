@@ -563,7 +563,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
         {/* Modal: Update Avatar URL */}
         {isUrlModalOpen && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="bg-bg2 border border-border w-full max-w-md rounded-3xl p-8 shadow-2xl transform animate-in zoom-in-95 duration-200">
+            <div className="bg-bg2 border border-border w-full max-w-sm rounded-3xl p-8 shadow-2xl transform animate-in zoom-in-95 duration-200">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xl font-display font-bold text-text">Update Avatar URL</h3>
                 <button 

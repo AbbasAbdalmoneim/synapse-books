@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
 
@@ -100,21 +101,25 @@ export function AuthProvider({ children }) {
 
   // ── Logout ───────────────────────────────────────────────────
   const logout = async () => {
-    // Best-effort server-side sign out
-    if (token) {
-      try {
+    try {
+      // 1. Explicitly sign out from Supabase to clear their internal session
+      await supabase.auth.signOut();
+
+      // 2. Best-effort server-side sign out for our custom backend
+      if (token) {
         await fetch(`${API_BASE}/api/auth/logout`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}` },
         });
-      } catch {
-        // Ignore errors — we clear locally regardless
       }
+    } catch (err) {
+      console.error('Logout error:', err);
+    } finally {
+      // 3. Always clear local state regardless of server response
+      localStorage.removeItem('synapse_token');
+      setToken(null);
+      setUser(null);
     }
-
-    localStorage.removeItem('synapse_token');
-    setToken(null);
-    setUser(null);
   };
 
   // ── Derived state ────────────────────────────────────────────

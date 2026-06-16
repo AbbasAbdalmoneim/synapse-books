@@ -461,7 +461,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     >
       
       {/* Left Sidebar: Bookmarks */}
-      <div className={`flex flex-col bg-bg border-r border-border transition-all duration-300 shrink-0 fixed inset-y-0 left-0 z-[60] lg:relative lg:translate-x-0 ${showBookmarksSidebar ? 'w-64 translate-x-0' : 'w-64 -translate-x-full lg:w-0'}`}>
+      <div className={`flex flex-col bg-bg border-r border-border transition-all duration-300 shrink-0 ${showBookmarksSidebar ? 'w-64 opacity-100' : 'w-0 opacity-0 border-none overflow-hidden'}`}>
         <div className="p-6 border-b border-border flex items-center justify-between shrink-0">
           <h2 className="font-bold text-text flex items-center gap-2"><Bookmark className="w-5 h-5 text-accent" /> Bookmarks</h2>
           <button onClick={() => setShowBookmarksSidebar(false)} className="text-text3 hover:text-text"><X className="w-4 h-4" /></button>
@@ -473,7 +473,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
             [...bookmarks].sort((a,b) => a - b).map(page => (
               <button
                 key={page}
-                onClick={() => { setPageNumber(page); if(window.innerWidth < 1024) setShowBookmarksSidebar(false); }}
+                onClick={() => setPageNumber(page)}
                 className={`w-full text-left p-3 rounded-xl transition-all ${pageNumber === page ? 'bg-accent/10 text-accent font-bold' : 'hover:bg-bg2 text-text2'}`}
               >
                 <div className="flex items-center justify-between">
@@ -486,14 +486,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
         </div>
       </div>
 
-      {/* Sidebar Overlay for Mobile */}
-      {(showBookmarksSidebar || (showTutor && window.innerWidth < 1024)) && (
-        <div 
-          className="lg:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[55]"
-          onClick={() => { setShowBookmarksSidebar(false); if(window.innerWidth < 1024) setShowTutor(false); }}
-        />
-      )}
-
       {/* Left Section: Reading Canvas */}
       <div 
         className={`w-full flex-1 flex flex-col bg-bg2 overflow-y-auto border-r border-border ${!isResizing ? 'transition-all duration-500' : ''}`}
@@ -502,115 +494,106 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       >
         
         {/* Top Navigation Bar - Hidden in Focus Mode */}
-        <div className={`sticky top-0 z-40 bg-bg2/80 backdrop-blur-md border-b border-border px-4 md:px-6 lg:px-12 py-3 md:py-4 shadow-sm transition-all duration-500 ${isFocusMode ? '-translate-y-full opacity-0 pointer-events-none absolute w-full' : 'translate-y-0 opacity-100'}`}>
-          <div className="flex items-center justify-between mb-3 md:mb-4">
-            <div className="flex items-center gap-3 md:gap-6">
+        <div className={`sticky top-0 z-40 bg-bg2/80 backdrop-blur-md border-b border-border px-6 lg:px-12 py-4 shadow-sm transition-all duration-500 ${isFocusMode ? '-translate-y-full opacity-0 pointer-events-none absolute w-full' : 'translate-y-0 opacity-100'}`}>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-6">
               <button onClick={onBack} className="flex items-center gap-2 text-text2 hover:text-cyan-500 transition-colors group">
                 <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                <span className="font-medium text-xs md:text-sm">Back</span>
+                <span className="font-medium text-sm">Back</span>
               </button>
               <button onClick={() => setShowBookmarksSidebar(!showBookmarksSidebar)} className={`flex items-center gap-2 transition-colors ${showBookmarksSidebar ? 'text-accent' : 'text-text2 hover:text-accent'}`}>
                 <List className="w-4 h-4" />
-                <span className="font-medium text-xs md:text-sm hidden sm:inline">Bookmarks</span>
+                <span className="font-medium text-sm hidden sm:inline">Bookmarks</span>
               </button>
             </div>
-            <div className="flex items-center gap-2 md:gap-4">
-              <button 
-                onClick={() => setShowTutor(!showTutor)}
-                className="lg:hidden w-9 h-9 rounded-xl bg-bg flex items-center justify-center border border-border text-text2 hover:text-accent"
-                title="AI Tutor & Tools"
-              >
-                <Bot className="w-4.5 h-4.5" />
-              </button>
+            <div className="flex items-center gap-4">
               <button 
                 onClick={toggleFocusMode}
-                className={`w-9 h-9 md:w-10 md:h-10 rounded-xl bg-bg flex items-center justify-center transition-all border border-border text-text2 hover:text-accent ${isFocusMode ? 'text-accent border-accent/50 bg-accent-soft/30' : ''}`}
+                className={`w-10 h-10 rounded-xl bg-bg flex items-center justify-center transition-all border border-border text-text2 hover:text-accent hover:border-accent/30 ${isFocusMode ? 'text-accent border-accent/50 bg-accent-soft/30' : ''}`}
                 title="Immersive Mode"
               >
-                <Eye className="w-4.5 h-4.5 md:w-5 md:h-5" />
+                <Eye className="w-5 h-5" />
               </button>
               <button 
                 onClick={toggleFullscreen}
-                className="hidden sm:flex w-10 h-10 rounded-xl bg-bg items-center justify-center text-text2 hover:text-cyan-500 transition-all border border-border"
+                className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-cyan-500 transition-all border border-border hover:border-cyan-500/30"
               >
                 {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
               </button>
               <button 
                 onClick={toggleBookmark}
-                className={`w-9 h-9 md:w-10 md:h-10 rounded-xl bg-bg flex items-center justify-center transition-all border ${bookmarks.includes(pageNumber) ? 'text-accent border-accent/50' : 'text-text2 hover:text-accent border-border hover:border-accent/30'}`}
+                className={`w-10 h-10 rounded-xl bg-bg flex items-center justify-center transition-all border ${bookmarks.includes(pageNumber) ? 'text-accent border-accent/50' : 'text-text2 hover:text-accent border-border hover:border-accent/30'}`}
               >
-                <Bookmark className="w-4.5 h-4.5 md:w-5 md:h-5" fill={bookmarks.includes(pageNumber) ? 'currentColor' : 'none'} />
+                <Bookmark className="w-5 h-5" fill={bookmarks.includes(pageNumber) ? 'currentColor' : 'none'} />
               </button>
             </div>
           </div>
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 md:gap-4">
-            <div className="min-w-0">
-              <h1 className="font-display text-lg md:text-2xl font-bold text-text truncate">{book ? book.title : 'Book Title'}</h1>
-              <p className="text-text2 text-[10px] md:text-sm mt-0.5 truncate">{book ? book.author : 'Author'}</p>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl font-bold text-text">{book ? book.title : 'Book Title'}</h1>
+              <p className="text-text2 text-sm mt-1">{book ? book.author : 'Author'}</p>
             </div>
             
-            <div className="flex flex-wrap items-center gap-2 md:gap-4">
-              {/* PDF Controls */}
-              <div className="flex items-center gap-1 md:gap-2 bg-bg rounded-xl border border-border p-1">
-                <button 
-                  onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
-                  className="p-1.5 md:p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors"
-                >
-                  <ZoomOut className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                </button>
-                <span className="text-[10px] md:text-xs font-bold text-text3 min-w-[2.5rem] md:min-w-[3rem] text-center">{Math.round(scale * 100)}%</span>
-                <button 
-                  onClick={() => setScale(s => Math.min(3, s + 0.2))}
-                  className="p-1.5 md:p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors"
-                >
-                  <ZoomIn className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                </button>
-                
-                <div className="w-px h-5 md:h-6 bg-border mx-1 md:mx-2"></div>
-                
-                <button 
-                  onClick={() => setPageNumber(p => Math.max(1, p - 1))}
-                  disabled={pageNumber <= 1}
-                  className="p-1.5 md:p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors disabled:opacity-50"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                </button>
-                <form onSubmit={(e) => {
-                  e.preventDefault();
-                  const target = parseInt(e.target.elements.pageInput.value, 10);
-                  if (!isNaN(target) && target >= 1 && (!numPages || target <= numPages)) {
-                    setPageNumber(target);
-                  } else {
-                    e.target.elements.pageInput.value = pageNumber;
-                  }
-                }} className="flex items-center gap-0.5 md:gap-1 min-w-[4rem] md:min-w-[5rem] justify-center">
-                  <input 
-                    name="pageInput"
-                    key={pageNumber}
-                    defaultValue={pageNumber}
-                    className="w-8 md:w-10 text-center bg-transparent border-b border-transparent focus:border-accent outline-none text-[10px] md:text-xs font-bold text-text transition-colors"
-                  />
-                  <span className="text-[10px] md:text-xs font-bold text-text3">/ {numPages || '-'}</span>
-                </form>
-                <button 
-                  onClick={() => setPageNumber(p => Math.min(numPages || p, p + 1))}
-                  disabled={pageNumber >= numPages}
-                  className="p-1.5 md:p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors disabled:opacity-50"
-                >
-                  <ChevronRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                </button>
-              </div>
+            {/* PDF Controls */}
+            <div className="flex items-center gap-2 bg-bg rounded-xl border border-border p-1">
+              <button 
+                onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
+                className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              <span className="text-xs font-bold text-text3 min-w-[3rem] text-center">{Math.round(scale * 100)}%</span>
+              <button 
+                onClick={() => setScale(s => Math.min(3, s + 0.2))}
+                className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              
+              <div className="w-px h-6 bg-border mx-2"></div>
+              
+              <button 
+                onClick={() => setPageNumber(p => Math.max(1, p - 1))}
+                disabled={pageNumber <= 1}
+                className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors disabled:opacity-50"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                const target = parseInt(e.target.elements.pageInput.value, 10);
+                if (!isNaN(target) && target >= 1 && (!numPages || target <= numPages)) {
+                  setPageNumber(target);
+                } else {
+                  e.target.elements.pageInput.value = pageNumber;
+                }
+              }} className="flex items-center gap-1 min-w-[5rem] justify-center">
+                <input 
+                  name="pageInput"
+                  key={pageNumber}
+                  defaultValue={pageNumber}
+                  className="w-10 text-center bg-transparent border-b border-transparent focus:border-accent outline-none text-xs font-bold text-text transition-colors"
+                />
+                <span className="text-xs font-bold text-text3">/ {numPages || '-'}</span>
+              </form>
+              <button 
+                onClick={() => setPageNumber(p => Math.min(numPages || p, p + 1))}
+                disabled={pageNumber >= numPages}
+                className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors disabled:opacity-50"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
 
-              <div className="hidden md:flex items-center gap-4 min-w-[200px] lg:min-w-[280px] flex-1">
-                <div className="flex-1">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[9px] font-medium text-text2 uppercase tracking-wider">Progress</span>
-                    <span className="text-xs font-bold text-accent">{progressPercentage}%</span>
-                  </div>
-                  <div className="w-full bg-bg3 rounded-full h-1.5 overflow-hidden">
-                    <div className="bg-gradient-to-r from-cyan-500 to-accent h-1.5 rounded-full shadow-sm transition-all duration-300" style={{ width: `${progressPercentage}%` }}></div>
-                  </div>
+            <div className="flex items-center gap-4 min-w-[280px]">
+              <div className="flex-1">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-medium text-text2 uppercase tracking-wider">Progress</span>
+                  <span className="text-sm font-bold text-accent">{progressPercentage}%</span>
+                </div>
+                <div className="w-full bg-bg3 rounded-full h-2 overflow-hidden">
+                  <div className="bg-gradient-to-r from-cyan-500 to-accent h-2 rounded-full shadow-sm transition-all duration-300" style={{ width: `${progressPercentage}%` }}></div>
                 </div>
               </div>
             </div>
@@ -619,40 +602,46 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
         {/* Floating Controls for Immersive Mode */}
         {isFocusMode && (
-          <div className={`fixed top-4 right-4 md:top-6 md:right-6 z-50 flex items-center gap-2 md:gap-3 transition-all duration-500 ${isHoveringContent ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
-            <div className="flex items-center gap-0.5 md:gap-1 bg-bg2/80 backdrop-blur-xl border border-border p-1 md:p-1.5 rounded-xl md:rounded-2xl shadow-2xl">
+          <div className={`fixed top-6 right-6 z-50 flex items-center gap-3 transition-all duration-500 ${isHoveringContent ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
+            <div className="flex items-center gap-1 bg-bg2/80 backdrop-blur-xl border border-border p-1.5 rounded-2xl shadow-2xl">
               <button 
                 onClick={() => handleThemeChange('light')}
-                className={`w-7 h-7 md:w-8 md:h-8 rounded-lg md:rounded-xl flex items-center justify-center transition-all ${readerTheme === 'light' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
+                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'light' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
               >
-                <div className="w-3.5 h-3.5 md:w-4 md:h-4 rounded-full bg-white border border-border"></div>
+                <div className="w-4 h-4 rounded-full bg-white border border-border"></div>
               </button>
               <button 
                 onClick={() => handleThemeChange('sepia')}
-                className={`w-7 h-7 md:w-8 md:h-8 rounded-lg md:rounded-xl flex items-center justify-center transition-all ${readerTheme === 'sepia' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
+                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'sepia' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
               >
-                <div className="w-3.5 h-3.5 md:w-4 md:h-4 rounded-full bg-[#f4ecd8] border border-[#d3c6aa]"></div>
+                <div className="w-4 h-4 rounded-full bg-[#f4ecd8] border border-[#d3c6aa]"></div>
               </button>
               <button 
                 onClick={() => handleThemeChange('dark')}
-                className={`w-7 h-7 md:w-8 md:h-8 rounded-lg md:rounded-xl flex items-center justify-center transition-all ${readerTheme === 'dark' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
+                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'dark' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
               >
-                <div className="w-3.5 h-3.5 md:w-4 md:h-4 rounded-full bg-[#0a0a0f] border border-white/20"></div>
+                <div className="w-4 h-4 rounded-full bg-[#0a0a0f] border border-white/20"></div>
               </button>
-              <div className="w-px h-5 md:h-6 bg-border mx-1"></div>
-              <button onClick={() => setScale(s => Math.max(0.5, s - 0.2))} className="p-1.5 md:p-2 text-text3 hover:text-text rounded-lg transition-colors">
+              <div className="w-px h-6 bg-border mx-1"></div>
+              <button 
+                onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
+                className="p-2 text-text3 hover:text-text hover:bg-bg rounded-lg transition-colors"
+              >
                 <ZoomOut className="w-4 h-4" />
               </button>
-              <button onClick={() => setScale(s => Math.min(3, s + 0.2))} className="p-1.5 md:p-2 text-text3 hover:text-text rounded-lg transition-colors">
+              <button 
+                onClick={() => setScale(s => Math.min(3, s + 0.2))}
+                className="p-2 text-text3 hover:text-text hover:bg-bg rounded-lg transition-colors"
+              >
                 <ZoomIn className="w-4 h-4" />
               </button>
-              <div className="w-px h-5 md:h-6 bg-border mx-1"></div>
+              <div className="w-px h-6 bg-border mx-1"></div>
               <button 
                 onClick={toggleFocusMode}
-                className="p-1.5 md:p-2 text-accent hover:bg-accent-soft rounded-lg transition-colors"
+                className="p-2 text-accent hover:bg-accent-soft rounded-lg transition-colors"
                 title="Exit Immersive Mode"
               >
-                <EyeOff className="w-4.5 h-4.5 md:w-5 md:h-5" />
+                <EyeOff className="w-5 h-5" />
               </button>
             </div>
           </div>
@@ -660,38 +649,38 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
         {/* Floating Navigation for Immersive Mode */}
         {isFocusMode && (
-          <div className={`fixed bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4 md:gap-6 transition-all duration-500 ${isHoveringContent ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <div className="flex items-center gap-3 md:gap-4 bg-bg2/80 backdrop-blur-xl border border-border p-1.5 md:p-2 rounded-xl md:rounded-2xl shadow-2xl">
+          <div className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-50 flex items-center gap-6 transition-all duration-500 ${isHoveringContent ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+            <div className="flex items-center gap-4 bg-bg2/80 backdrop-blur-xl border border-border p-2 rounded-2xl shadow-2xl">
               <button 
                 onClick={() => setPageNumber(p => Math.max(1, p - 1))}
                 disabled={pageNumber <= 1}
-                className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent disabled:opacity-30 transition-all border border-border"
+                className="w-12 h-12 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent disabled:opacity-30 transition-all border border-border"
               >
-                <ChevronLeft className="w-5 h-5 md:w-6 md:h-6" />
+                <ChevronLeft className="w-6 h-6" />
               </button>
               
-              <div className="flex flex-col items-center min-w-[80px] md:min-w-[100px]">
-                <span className="text-[8px] md:text-[10px] font-bold text-text3 uppercase tracking-widest mb-0.5">Page</span>
-                <span className="text-xs md:text-sm font-black text-text font-mono tracking-tighter">
-                  {pageNumber} <span className="text-text3 mx-0.5">/</span> {numPages || '-'}
+              <div className="flex flex-col items-center min-w-[100px]">
+                <span className="text-[10px] font-bold text-text3 uppercase tracking-widest mb-0.5">Page</span>
+                <span className="text-sm font-black text-text font-mono tracking-tighter">
+                  {pageNumber} <span className="text-text3 mx-1">/</span> {numPages || '-'}
                 </span>
               </div>
 
               <button 
                 onClick={() => setPageNumber(p => Math.min(numPages || p, p + 1))}
                 disabled={pageNumber >= numPages}
-                className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent disabled:opacity-30 transition-all border border-border"
+                className="w-12 h-12 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent disabled:opacity-30 transition-all border border-border"
               >
-                <ChevronRight className="w-5 h-5 md:w-6 md:h-6" />
+                <ChevronRight className="w-6 h-6" />
               </button>
             </div>
           </div>
         )}
 
         {/* Reading Content Area */}
-        <div className={`flex-1 overflow-y-auto bg-bg flex justify-center transition-all duration-500 ${isFocusMode ? 'py-0' : 'py-4 md:py-8'}`}>
+        <div className={`flex-1 overflow-y-auto bg-bg flex justify-center transition-all duration-500 ${isFocusMode ? 'py-0' : 'py-8'}`}>
           <div 
-            className={`transition-all duration-500 ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white max-w-full overflow-x-auto`} 
+            className={`transition-all duration-500 ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white`} 
             style={{ 
               minWidth: 'min-content',
               filter: readerTheme === 'dark' ? 'invert(0.9) hue-rotate(180deg)' : readerTheme === 'sepia' ? 'sepia(0.3) contrast(1.1) brightness(0.95)' : 'none'
@@ -702,9 +691,9 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 file={`http://localhost:4000/api/books/${book.id}/pdf`}
                 onLoadSuccess={onDocumentLoadSuccess}
                 loading={
-                  <div className="flex flex-col items-center justify-center p-12 md:p-24 text-text2">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-500 mb-4"></div>
-                    <p className="text-sm font-medium">Loading PDF...</p>
+                  <div className="flex items-center justify-center p-24 text-text2">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-500 mr-4"></div>
+                    Loading PDF...
                   </div>
                 }
               >
@@ -718,7 +707,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               </Document>
             )}
             {!book && (
-              <div className="flex items-center justify-center p-12 md:p-24 text-text2 h-full">
+              <div className="flex items-center justify-center p-24 text-text2 h-full">
                 No book loaded.
               </div>
             )}
@@ -728,57 +717,57 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
       {/* Right Section: Interactive Panel */}
       <div 
-        className={`flex flex-col bg-bg2 shadow-2xl overflow-hidden fixed inset-y-0 right-0 z-[70] lg:relative lg:translate-x-0 transition-all duration-500 ease-in-out ${showTutor && !isFocusMode ? 'translate-x-0 opacity-100 border-l border-border' : 'translate-x-full opacity-0 lg:w-0 border-none'}`}
-        style={{ width: showTutor && !isFocusMode ? (window.innerWidth < 1024 ? '85vw' : `${sidebarWidth}vw`) : '0px', flexShrink: 0 }}
+        className={`hidden lg:flex flex-col bg-bg2 shadow-2xl overflow-hidden relative ${!isResizing ? 'transition-all duration-500' : ''} ${showTutor && !isFocusMode ? 'translate-x-0 opacity-100 border-l border-border' : 'w-0 translate-x-full opacity-0 border-none'}`}
+        style={{ width: showTutor && !isFocusMode ? `${sidebarWidth}vw` : '0px', flexShrink: 0 }}
       >
         <div 
-          className="hidden lg:block absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-accent/50 z-50 transition-colors"
+          className="absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-accent/50 z-50 transition-colors"
           onMouseDown={() => setIsResizing(true)}
         />
         
         {/* Audio Player */}
-        <div className="p-4 md:p-6 border-b border-border bg-accent-soft/30 transition-colors duration-300">
-          <div className="bg-bg2/80 backdrop-blur rounded-2xl p-4 md:p-5 border border-accent/10 shadow-sm">
+        <div className="p-6 border-b border-border bg-accent-soft/30 transition-colors duration-300">
+          <div className="bg-bg2/80 backdrop-blur rounded-2xl p-5 border border-accent/10 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-accent-soft flex items-center justify-center text-accent shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-accent-soft flex items-center justify-center text-accent">
                   <Volume2 className="w-5 h-5" />
                 </div>
-                <div className="min-w-0">
-                  <p className="text-xs md:text-sm font-bold text-text truncate">Text-to-Speech</p>
-                  <p className="text-[10px] md:text-xs text-text3 truncate">Listen while you learn</p>
+                <div>
+                  <p className="text-sm font-bold text-text">Text-to-Speech</p>
+                  <p className="text-xs text-text3">Listen while you learn</p>
                 </div>
               </div>
               <button onClick={() => setShowTutor(false)} className="w-8 h-8 rounded-lg hover:bg-bg3 flex items-center justify-center text-text3 transition-all">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex items-center gap-3 md:gap-4 mb-4">
-              <button className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-gradient-to-r from-accent to-cyan-500 flex items-center justify-center text-white hover:shadow-lg transition-all active:scale-95 shrink-0">
-                <Play className="w-4 h-4 md:w-5 md:h-5 fill-current ml-0.5" />
+            <div className="flex items-center gap-4 mb-4">
+              <button className="w-12 h-12 rounded-full bg-gradient-to-r from-accent to-cyan-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95">
+                <Play className="w-5 h-5 fill-current" />
               </button>
-              <button className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:bg-bg2 transition-all border border-border shrink-0">
-                <Pause className="w-4 h-4 md:w-5 md:h-5" />
+              <button className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:bg-bg2 transition-all border border-border">
+                <Pause className="w-5 h-5" />
               </button>
-              <div className="flex-1 h-1 md:h-1.5 bg-bg3 rounded-full overflow-hidden">
+              <div className="flex-1 h-1.5 bg-bg3 rounded-full overflow-hidden">
                 <div className="bg-gradient-to-r from-accent to-cyan-500 h-full" style={{ width: '35%' }}></div>
               </div>
-              <span className="text-[10px] md:text-xs font-bold text-text3">1.0x</span>
+              <span className="text-xs font-bold text-text3">1.0x</span>
             </div>
 
             <button 
               onClick={() => setActiveTab('Quiz')}
-              className="w-full bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl py-2.5 md:py-3 text-white font-bold text-xs md:text-sm flex items-center justify-center gap-2 shadow-lg hover:-translate-y-0.5 transition-all"
+              className="w-full bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl py-3 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40 hover:-translate-y-0.5 transition-all mt-2"
             >
-              <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4" />
+              <Sparkles className="w-4 h-4" />
               Generate Quiz
             </button>
           </div>
         </div>
 
         {/* Tab Navigation */}
-        <div className="px-4 md:px-6 pt-4 md:pt-6 border-b border-border transition-colors duration-300">
-          <div className="flex gap-1 md:gap-2 p-1 bg-bg rounded-2xl border border-border overflow-x-auto scrollbar-none">
+        <div className="px-6 pt-6 border-b border-border transition-colors duration-300">
+          <div className="flex gap-2 p-1 bg-bg rounded-2xl border border-border overflow-x-auto scrollbar-none">
             {[
               { id: 'AI Tutor', icon: Sparkles },
               { id: 'Notes', icon: StickyNote },
@@ -788,11 +777,10 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 flex items-center justify-center gap-1.5 md:gap-2 py-2 md:py-3 px-2 rounded-xl text-[10px] md:text-sm font-bold transition-all whitespace-nowrap ${activeTab === tab.id ? 'bg-bg2 text-accent shadow-sm border border-accent/10' : 'text-text3 hover:text-text'}`}
+                className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === tab.id ? 'bg-bg2 text-accent shadow-sm border border-accent/10' : 'text-text3 hover:text-text'}`}
               >
-                <tab.icon className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                <span className="hidden sm:inline">{tab.id}</span>
-                <span className="sm:hidden">{tab.id.split(' ')[0]}</span>
+                <tab.icon className="w-4 h-4" />
+                {tab.id}
               </button>
             ))}
           </div>
@@ -803,31 +791,31 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           {activeTab === 'Quiz' && <QuizGenerator bookId={bookId} />}
           {activeTab === 'AI Tutor' && (
             <>
-              <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-6 scrollbar-thin">
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin">
                 {chatMessages.length === 0 ? (
-                  <div className="text-center py-6 md:py-8">
-                    <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl md:rounded-3xl mx-auto mb-4 bg-accent-soft flex items-center justify-center shadow-lg border border-accent/10">
-                      <Bot className="w-7 h-7 md:w-8 md:h-8 text-accent" />
+                  <div className="text-center py-8">
+                    <div className="w-16 h-16 rounded-3xl mx-auto mb-4 bg-accent-soft flex items-center justify-center shadow-lg border border-accent/10">
+                      <Bot className="w-8 h-8 text-accent" />
                     </div>
-                    <h3 className="font-display text-base md:text-lg font-bold text-text mb-1">AI Tutor Ready</h3>
-                    <p className="text-text3 text-xs md:text-sm max-w-[240px] mx-auto leading-relaxed">Ask me anything about this chapter.</p>
+                    <h3 className="font-display text-lg font-bold text-text mb-1">AI Tutor Ready</h3>
+                    <p className="text-text3 text-sm max-w-[240px] mx-auto leading-relaxed">Ask me anything about this chapter or highlight text for explanations.</p>
                   </div>
                 ) : (
                   chatMessages.map((msg, idx) => (
-                    <div key={idx} className={`flex gap-2 md:gap-3 max-w-[95%] md:max-w-[90%] ${msg.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
-                      <div className={`w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 shadow-sm ${msg.role === 'user' ? 'bg-bg3 text-text' : 'bg-gradient-to-br from-accent to-cyan-500'}`}>
-                        {msg.role === 'user' ? <div className="text-[10px] font-bold">U</div> : <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4 text-white" />}
+                    <div key={idx} className={`flex gap-3 max-w-[90%] ${msg.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-sm ${msg.role === 'user' ? 'bg-bg3 text-text' : 'bg-gradient-to-br from-accent to-cyan-500'}`}>
+                        {msg.role === 'user' ? <div className="text-xs font-bold">U</div> : <Sparkles className="w-4 h-4 text-white" />}
                       </div>
-                      <div className={`space-y-2 md:space-y-3 min-w-0 ${msg.role === 'user' ? 'text-right' : ''}`}>
-                        <div className={`border border-border rounded-xl md:rounded-2xl p-4 md:p-5 shadow-sm ${msg.role === 'user' ? 'bg-bg3 text-text rounded-tr-none' : 'bg-bg text-text rounded-tl-none'}`}>
-                          <p className="text-xs md:text-sm leading-relaxed whitespace-pre-wrap break-words">{msg.content}</p>
+                      <div className={`space-y-3 ${msg.role === 'user' ? 'text-right' : ''}`}>
+                        <div className={`border border-border rounded-2xl p-5 shadow-sm ${msg.role === 'user' ? 'bg-bg3 text-text rounded-tr-none' : 'bg-bg text-text rounded-tl-none'}`}>
+                          <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                         </div>
                         {msg.role === 'ai' && (
-                          <div className="flex items-center gap-3 md:gap-4">
-                            <span className="text-[9px] font-bold text-text3 uppercase tracking-tighter">AI Tutor</span>
+                          <div className="flex items-center gap-4">
+                            <span className="text-[10px] font-bold text-text3 uppercase tracking-tighter">AI Tutor</span>
                             <div className="flex gap-2">
-                              <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-accent transition-all"><ThumbsUp className="w-3 h-3 md:w-3.5 md:h-3.5" /></button>
-                              <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-cyan-500 transition-all"><Copy className="w-3 h-3 md:w-3.5 md:h-3.5" /></button>
+                              <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-accent transition-all"><ThumbsUp className="w-3.5 h-3.5" /></button>
+                              <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-cyan-500 transition-all"><Copy className="w-3.5 h-3.5" /></button>
                             </div>
                           </div>
                         )}
@@ -841,10 +829,10 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-cyan-500 flex items-center justify-center shrink-0 shadow-sm">
                       <Sparkles className="w-4 h-4 text-white" />
                     </div>
-                    <div className="bg-bg border border-border rounded-2xl rounded-tl-none p-4 md:p-5 shadow-sm flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 rounded-full bg-text3 animate-bounce"></div>
-                      <div className="w-1.5 h-1.5 rounded-full bg-text3 animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                      <div className="w-1.5 h-1.5 rounded-full bg-text3 animate-bounce" style={{ animationDelay: '0.4s' }}></div>
+                    <div className="bg-bg border border-border rounded-2xl rounded-tl-none p-5 shadow-sm flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-text3 animate-bounce"></div>
+                      <div className="w-2 h-2 rounded-full bg-text3 animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                      <div className="w-2 h-2 rounded-full bg-text3 animate-bounce" style={{ animationDelay: '0.4s' }}></div>
                     </div>
                   </div>
                 )}
@@ -852,8 +840,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               </div>
 
               {/* Chat Input */}
-              <div className="p-4 md:p-6 border-t border-border bg-bg2 transition-colors duration-300">
-                <div className="flex gap-2 md:gap-3 mb-3 md:mb-4">
+              <div className="p-6 border-t border-border bg-bg2 transition-colors duration-300">
+                <div className="flex gap-3 mb-4">
                   <div className="flex-1 relative">
                     <textarea 
                       placeholder="Ask a question..." 
@@ -866,32 +854,32 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                           handleSendMessage();
                         }
                       }}
-                      className="w-full bg-bg border border-border rounded-xl md:rounded-2xl px-4 py-3 md:px-5 md:py-4 text-xs md:text-sm focus:outline-none focus:border-accent/30 focus:ring-4 focus:ring-accent/5 transition-all resize-none max-h-24 md:max-h-32 text-text"
+                      className="w-full bg-bg border border-border rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-accent/30 focus:ring-4 focus:ring-accent/5 transition-all resize-none max-h-32 text-text"
                     />
                   </div>
                   <button 
                     onClick={handleSendMessage}
                     disabled={isChatLoading || !chatInput.trim()}
-                    className="w-11 h-11 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-gradient-to-br from-accent to-cyan-500 text-white flex items-center justify-center shadow-lg disabled:opacity-50 shrink-0"
+                    className="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent to-cyan-500 text-white flex items-center justify-center shadow-lg shadow-accent/20 hover:shadow-accent/40 transition-all transform hover:-translate-y-0.5 disabled:opacity-50 disabled:transform-none"
                   >
-                    <Send className="w-4.5 h-4.5 md:w-5 md:h-5" />
+                    <Send className="w-5 h-5" />
                   </button>
                 </div>
-                <div className="flex items-center justify-center gap-1.5 opacity-40">
-                  <Sparkles className="w-2.5 h-2.5 text-accent" />
-                  <span className="text-[8px] md:text-[10px] font-bold text-text3 uppercase tracking-[0.2em]">Synapse AI</span>
+                <div className="flex items-center justify-center gap-1.5 opacity-50">
+                  <Sparkles className="w-3 h-3 text-accent" />
+                  <span className="text-[10px] font-bold text-text3 uppercase tracking-[0.2em]">Powered by Synapse AI</span>
                 </div>
               </div>
             </>
           )}
           
           {activeTab === 'Notes' && (
-            <div className="flex-1 p-4 md:p-6 flex flex-col h-full bg-bg relative">
+            <div className="flex-1 p-6 flex flex-col h-full bg-bg relative">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-display text-base md:text-lg font-bold text-text">Your Notes</h3>
-                {isSavingNote && <span className="text-[10px] md:text-xs text-text3 flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse"></div> Saving...</span>}
+                <h3 className="font-display text-lg font-bold text-text">Your Notes</h3>
+                {isSavingNote && <span className="text-xs text-text3 flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></div> Saving...</span>}
               </div>
-              <div className="flex-1 overflow-y-auto bg-bg border border-border rounded-xl md:rounded-2xl p-1.5 md:p-2 shadow-inner">
+              <div className="flex-1 overflow-y-auto bg-bg border border-border rounded-2xl p-2 shadow-inner">
                 <BlockNoteView 
                   editor={editor} 
                   onChange={handleNotesChange}
@@ -903,12 +891,12 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           )}
 
           {activeTab === 'Code' && (
-            <div className="flex-1 p-3 md:p-4 flex flex-col h-full bg-[#1e1e1e] mt-2 md:mt-4 rounded-t-2xl md:rounded-t-3xl border border-gray-800">
+            <div className="flex-1 p-4 flex flex-col h-full bg-[#1e1e1e] mt-4 rounded-t-3xl border border-gray-800">
               <div className="flex items-center justify-between mb-2 border-b border-gray-700 pb-2">
                 <select 
                   value={codeLanguage} 
                   onChange={(e) => setCodeLanguage(e.target.value)}
-                  className="bg-gray-800 text-gray-300 font-mono text-[10px] md:text-sm border-none outline-none rounded px-1.5 py-0.5"
+                  className="bg-gray-800 text-gray-300 font-mono text-sm border-none outline-none rounded px-2 py-1"
                 >
                   <option value="python">Python</option>
                   <option value="java">Java</option>
@@ -917,21 +905,21 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <button 
                   onClick={handleRunCode}
                   disabled={isExecuting}
-                  className="text-cyan-400 text-[10px] md:text-xs font-bold hover:text-cyan-300 disabled:opacity-50"
+                  className="text-cyan-400 text-xs font-bold hover:text-cyan-300 disabled:opacity-50"
                 >
                   {isExecuting ? 'RUNNING...' : 'RUN'}
                 </button>
               </div>
               <textarea 
-                className="flex-1 w-full bg-transparent text-gray-300 font-mono text-[11px] md:text-sm focus:outline-none resize-none mb-2"
+                className="flex-1 w-full bg-transparent text-gray-300 font-mono text-sm focus:outline-none resize-none mb-2"
                 placeholder="Write your code here..."
                 value={codeContent}
                 onChange={(e) => setCodeContent(e.target.value)}
                 spellCheck="false"
               ></textarea>
               <div className="h-1/3 bg-black rounded border border-gray-700 p-2 overflow-y-auto">
-                <div className="text-gray-500 text-[9px] md:text-xs mb-1 font-mono uppercase tracking-wider">Output</div>
-                <pre className="text-green-400 font-mono text-[10px] md:text-xs whitespace-pre-wrap">{codeOutput}</pre>
+                <div className="text-gray-500 text-xs mb-1 font-mono uppercase tracking-wider">Output</div>
+                <pre className="text-green-400 font-mono text-xs whitespace-pre-wrap">{codeOutput}</pre>
               </div>
             </div>
           )}
@@ -941,7 +929,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       {/* Expand Panel Tab */}
       <button 
         onClick={() => setShowTutor(true)}
-        className={`fixed top-1/2 right-0 -translate-y-1/2 w-8 h-24 rounded-l-2xl bg-bg2 border border-r-0 border-border shadow-[-5px_0_20px_rgba(0,0,0,0.1)] flex items-center justify-center text-text2 hover:text-cyan-500 hover:w-10 z-[50] transition-all duration-500 ease-in-out ${showTutor ? 'translate-x-full opacity-0' : 'translate-x-0 opacity-100'} lg:flex`}
+        className={`fixed top-1/2 right-0 -translate-y-1/2 w-8 h-24 rounded-l-2xl bg-bg2 border border-r-0 border-border shadow-[-5px_0_20px_rgba(0,0,0,0.1)] flex items-center justify-center text-text2 hover:text-cyan-500 hover:w-10 z-50 transition-all duration-500 ease-in-out ${showTutor ? 'translate-x-full opacity-0' : 'translate-x-0 opacity-100'} lg:flex`}
       >
         <ChevronLeft className="w-5 h-5" />
       </button>
@@ -950,3 +938,5 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 };
 
 export default CoreChapterReadingPage;
+
+

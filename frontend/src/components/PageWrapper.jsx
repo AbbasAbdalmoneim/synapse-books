@@ -98,7 +98,8 @@ const PageWrapper = () => {
       
       try {
         const token = localStorage.getItem('synapse_token');
-        await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/auth/profile`, {
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+        await fetch(`${apiUrl}/api/auth/profile`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({ preferences: newPrefs })
@@ -123,7 +124,7 @@ const PageWrapper = () => {
           setCurrentPage('Onboarding');
           setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null);
         } else if (['Login', 'Sign Up', 'Reset Pass', 'Home'].includes(currentPage)) {
-          const target = isAdmin ? 'Admin' : 'Dashboard';
+          const target = isAdmin ? 'Admin' : 'UserDashboard';
           window.history.replaceState({ page: target }, '', `?page=${target}`);
           setCurrentPage(target);
           setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null);
@@ -171,7 +172,7 @@ const PageWrapper = () => {
       bookId = null; topic = null; pathId = null; noteId = null;
     } else if (!loading && isAuthenticated) {
       if (['Login', 'Sign Up', 'Reset Pass'].includes(page) || (isAdmin && page === 'Home')) {
-        finalPage = isAdmin ? 'Admin' : 'Dashboard';
+        finalPage = isAdmin ? 'Admin' : 'UserDashboard';
         bookId = null; topic = null; pathId = null; noteId = null;
       }
     }
@@ -220,14 +221,14 @@ const PageWrapper = () => {
   if (isAuthenticated) {
     pages.push({
       name: 'Onboarding',
-      component: <OnboardingPage onComplete={() => navigateTo('Dashboard')} />
+      component: <OnboardingPage onComplete={() => navigateTo('UserDashboard')} />
     });
 
     if (isAdmin) {
       pages.push({ name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onNavigate={navigate} isDarkMode={isDarkMode} onThemeToggle={toggleGlobalTheme} /> });
     } else {
       pages.push(
-        { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
+        { name: 'UserDashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
         { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onNavigate={navigateTo} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onTopicSelect={(topicId) => navigateTo('Topic', null, topicId)} /> },
         { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
         { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
@@ -274,7 +275,7 @@ const PageWrapper = () => {
     <div className="flex flex-col min-h-screen transition-colors duration-300">
       {/* Page Content */}
       <div className="flex-1">
-        {(['Dashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library'].includes(currentPage) || (isAuthenticated && currentPage === 'Contact')) ? (
+        {(['UserDashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library'].includes(currentPage) || (isAuthenticated && currentPage === 'Contact')) ? (
           <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
             {CurrentComponent}
           </DashboardLayout>

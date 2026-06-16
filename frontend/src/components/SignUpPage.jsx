@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
 
 const SignUpPage = ({ onNavigate }) => {
   const { signup } = useAuth();
@@ -37,6 +38,15 @@ const SignUpPage = ({ onNavigate }) => {
       setStrength({ text: 'Strong', class: 'bg-neon-cyan', textClass: 'text-neon-cyan', width: '100%' });
     }
   }, [password]);
+
+  const handleGoogleLogin = async () => {
+    await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin + "/?page=UserDashboard"
+      }
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -301,7 +311,11 @@ const SignUpPage = ({ onNavigate }) => {
               </div>
             </div>
             <div id="social-buttons" className="grid grid-cols-3 gap-3">
-              <button disabled className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group opacity-60 cursor-not-allowed">
+              <button 
+                type="button" 
+                onClick={handleGoogleLogin}
+                className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group"
+              >
                 <i className="fa-brands fa-google text-xl text-text2 group-hover:text-red-500 transition-colors"></i>
               </button>
               <button disabled className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group opacity-60 cursor-not-allowed">
