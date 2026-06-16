@@ -163,7 +163,7 @@ const PageWrapper = () => {
 
   // Centralized navigation handler
   const navigateTo = (page, bookId = null, topic = null, pathId = null, replace = false, noteId = null) => {
-    window.scrollTo(0, 0);
+    document.getElementById('main-content')?.scrollTo(0, 0);
     let finalPage = page;
     let isReplace = replace;
 
@@ -189,7 +189,7 @@ const PageWrapper = () => {
     setSelectedTopic(topic);
     setSelectedLearningPathId(pathId);
     setSelectedNoteId(noteId);
-    window.scrollTo(0, 0);
+    document.getElementById('main-content')?.scrollTo(0, 0);
   };
 
   const handleBack = (fallbackPage) => {
