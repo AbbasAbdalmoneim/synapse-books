@@ -88,7 +88,7 @@ const ResetPasswordPage = ({ onNavigate }) => {
     try {
       const res = await apiFetch('/api/auth/reset-password-confirm', {
         method: 'POST',
-        body: JSON.stringify({ access_token: recoveryInfo.access_token, password: newPassword }),
+        body: JSON.stringify({ access_token: recoveryInfo.access_token, refresh_token: recoveryInfo.refresh_token, password: newPassword }),
       });
       let data;
       try { data = await res.json(); } catch { data = {}; }

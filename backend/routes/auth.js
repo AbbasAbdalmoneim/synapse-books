@@ -241,10 +241,10 @@ router.post('/forgot-password', async (req, res, next) => {
 
 // ── POST /api/auth/reset-password-confirm ──────────────────────
 // Sets a new password using a recovery access token.
-// Body: { access_token, password }
+// Body: { access_token, refresh_token, password }
 router.post('/reset-password-confirm', async (req, res, next) => {
   try {
-    const { access_token, password } = req.body;
+    const { access_token, refresh_token, password } = req.body;
 
     if (!access_token || !password) {
       return res.status(400).json({ error: 'Access token and new password are required.' });
@@ -254,16 +254,21 @@ router.post('/reset-password-confirm', async (req, res, next) => {
       return res.status(400).json({ error: 'Password must be at least 6 characters.' });
     }
 
-    // Create a temporary client with the recovery token so updateUser works
+    // Create a temporary client and set the recovery session
     const { createClient } = require('@supabase/supabase-js');
     const tempClient = createClient(
       process.env.SUPABASE_URL,
       process.env.SUPABASE_ANON_KEY,
       {
-        global: { headers: { Authorization: `Bearer ${access_token}` } },
         auth: { autoRefreshToken: false, persistSession: false },
       }
     );
+
+    const { error: sessionError } = await tempClient.auth.setSession({
+      access_token,
+      refresh_token: refresh_token || '',
+    });
+    if (sessionError) return res.status(400).json({ error: sessionError.message });
 
     const { error } = await tempClient.auth.updateUser({ password });
 
@@ -271,7 +276,8 @@ router.post('/reset-password-confirm', async (req, res, next) => {
 
     res.json({ message: 'Password has been reset successfully. You can now log in with your new password.' });
   } catch (err) {
-    next(err);
+    console.error('reset-password-confirm error:', err);
+    res.status(500).json({ error: 'Failed to reset password. Please try again.' });
   }
 });
 
