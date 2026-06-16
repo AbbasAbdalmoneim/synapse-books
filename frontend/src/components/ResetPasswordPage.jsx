@@ -1,11 +1,59 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Zap, 
   Mail, 
-  ArrowLeft 
+  ArrowLeft,
+  CheckCircle2,
+  AlertCircle,
+  Loader2
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../lib/api';
 
 const ResetPasswordPage = ({ onNavigate }) => {
+  const { isAuthenticated } = useAuth();
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState('idle');
+  const [message, setMessage] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setStatus('loading');
+    setMessage('');
+    try {
+      const res = await apiFetch('/api/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setStatus('success');
+        setMessage(data.message || 'Check your email for the reset link.');
+      } else {
+        setStatus('error');
+        setMessage(data.error || 'Failed to send reset link. Try again.');
+      }
+    } catch {
+      setStatus('error');
+      setMessage('Network error. Please try again later.');
+    }
+  };
+
+  if (isAuthenticated) {
+    return (
+      <div className="relative min-h-screen flex items-center justify-center bg-bg overflow-hidden font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
+        <div className="bg-bg2/85 backdrop-blur-xl rounded-[32px] p-10 lg:p-12 border border-border shadow-xl shadow-purple-500/10 max-w-md w-full mx-6 text-center">
+          <CheckCircle2 className="w-12 h-12 text-green mx-auto mb-4" />
+          <h2 className="font-display text-2xl font-bold text-text mb-2">You're Already Logged In</h2>
+          <p className="text-text2 mb-6">You can change your password from your account settings.</p>
+          <button onClick={() => onNavigate?.('Settings')} className="bg-gradient-to-r from-cyan-500 to-purple-600 text-white px-6 py-3 rounded-2xl font-bold hover:shadow-lg hover:shadow-purple-500/30 transition-all">
+            Go to Settings
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-bg overflow-hidden font-inter antialiased selection:bg-accent/30 selection:text-accent transition-colors duration-300">
       
@@ -31,7 +79,21 @@ const ResetPasswordPage = ({ onNavigate }) => {
               <p className="text-text2 text-base leading-relaxed">Enter your email address and we will send you a link to reset your password</p>
             </div>
 
-            <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
+            {status === 'success' && (
+              <div className="mb-6 p-4 bg-green/10 border border-green/30 rounded-2xl flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-green shrink-0 mt-0.5" />
+                <p className="text-green text-sm font-medium">{message}</p>
+              </div>
+            )}
+
+            {status === 'error' && (
+              <div className="mb-6 p-4 bg-red/10 border border-red/30 rounded-2xl flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-red shrink-0 mt-0.5" />
+                <p className="text-red text-sm font-medium">{message}</p>
+              </div>
+            )}
+
+            <form className="space-y-6" onSubmit={handleSubmit}>
               
               <div>
                 <label htmlFor="email" className="block text-sm font-semibold text-text2 mb-2">Email</label>
@@ -44,18 +106,27 @@ const ResetPasswordPage = ({ onNavigate }) => {
                     id="email" 
                     name="email" 
                     placeholder="user@email.com" 
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     className="w-full bg-bg2 border border-border rounded-2xl pl-12 pr-4 py-3.5 text-text placeholder:text-text3 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
                     required
+                    disabled={status === 'loading' || status === 'success'}
                   />
                 </div>
               </div>
 
               <button 
                 type="submit" 
-                disabled
-                className="w-full bg-gradient-to-r from-cyan-500 to-purple-600 text-white px-6 py-4 rounded-2xl font-bold text-base hover:shadow-lg hover:shadow-purple-500/30 transition-all transform hover:-translate-y-0.5 opacity-60 cursor-not-allowed"
+                disabled={status === 'loading' || status === 'success'}
+                className="w-full bg-gradient-to-r from-cyan-500 to-purple-600 text-white px-6 py-4 rounded-2xl font-bold text-base hover:shadow-lg hover:shadow-purple-500/30 transition-all transform hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none"
               >
-                Send Reset Link (Coming Soon)
+                {status === 'loading' ? (
+                  <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Sending...</span>
+                ) : status === 'success' ? (
+                  'Link Sent'
+                ) : (
+                  'Send Reset Link'
+                )}
               </button>
 
             </form>

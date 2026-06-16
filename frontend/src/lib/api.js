@@ -13,6 +13,13 @@
 
 export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
+export function toAbsoluteUrl(url) {
+  if (!url) return null;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (url.startsWith('/')) return `${API_BASE}${url}`;
+  return url;
+}
+
 export async function apiFetch(path, options = {}) {
   const token = localStorage.getItem('synapse_token');
 

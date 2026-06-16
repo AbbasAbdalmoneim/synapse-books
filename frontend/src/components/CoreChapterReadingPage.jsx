@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, API_BASE } from '../lib/api';
 import { 
   ArrowLeft, 
   Bookmark, 
@@ -91,10 +91,49 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const messagesEndRef = React.useRef(null);
   const noteSaveTimerRef = React.useRef(null);
   const latestPageRef = React.useRef(pageNumber);
+  const ttsPdfDocRef = React.useRef(null);
+  const ttsUtteranceRef = React.useRef(null);
+  const [ttsState, setTtsState] = useState('idle');
+  const [ttsProgress, setTtsProgress] = useState(0);
+  const [ttsVoice, setTtsVoice] = useState('female');
+  const [ttsVoices, setTtsVoices] = useState([]);
+  const [selectionPopup, setSelectionPopup] = useState(null);
 
   React.useEffect(() => {
     latestPageRef.current = pageNumber;
+    if (ttsState !== 'idle') stopTTS();
   }, [pageNumber]);
+
+  React.useEffect(() => {
+    const loadVoices = () => {
+      const voices = window.speechSynthesis.getVoices();
+      if (voices.length > 0) {
+        setTtsVoices(voices);
+      }
+    };
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+
+    const dismissPopup = (e) => {
+      if (selectionPopup && !e.target.closest('[data-selection-popup]')) {
+        setSelectionPopup(null);
+      }
+    };
+    document.addEventListener('mousedown', dismissPopup);
+    return () => {
+      window.speechSynthesis.onvoiceschanged = null;
+      document.removeEventListener('mousedown', dismissPopup);
+    };
+  }, [selectionPopup]);
+
+  React.useEffect(() => {
+    if (!book) return;
+    const loadingTask = pdfjs.getDocument(`${API_BASE}/api/books/${book.id}/pdf`);
+    loadingTask.promise.then(doc => { ttsPdfDocRef.current = doc; }).catch(() => {});
+    return () => {
+      loadingTask.promise.then(doc => doc.destroy()).catch(() => {});
+    };
+  }, [book]);
 
   // Immersive Mode States
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -102,6 +141,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [readerTheme, setReaderTheme] = useState(localStorage.getItem('reader-theme') || 'light');
   const [isHoveringContent, setIsHoveringContent] = useState(false);
   const readerContainerRef = React.useRef(null);
+  const pdfViewerRef = React.useRef(null);
 
   const editor = useCreateBlockNote();
 
@@ -246,6 +286,110 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   function onDocumentLoadSuccess({ numPages }) {
     setNumPages(numPages);
   }
+
+  const playTTS = async () => {
+    const pdfDoc = ttsPdfDocRef.current;
+    if (!pdfDoc) return;
+
+    window.speechSynthesis.cancel();
+
+    try {
+      const page = await pdfDoc.getPage(pageNumber);
+      const textContent = await page.getTextContent();
+      const text = textContent.items.map(item => item.str).join(' ').trim();
+      if (!text) return;
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      ttsUtteranceRef.current = utterance;
+
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+      utterance.volume = 1.0;
+
+      const enVoices = ttsVoices.filter(v => v.lang && v.lang.startsWith('en'));
+      const selectedVoice = enVoices.find(v => {
+        const name = v.name.toLowerCase();
+        const isFemale = name.includes('female') || name.includes('zira') || name.includes('samantha') || name.includes('google') || name.includes('microsoft') && !name.includes('david') && !name.includes('mark');
+        return ttsVoice === 'female' ? isFemale : !isFemale;
+      }) || enVoices[0];
+      if (selectedVoice) { utterance.voice = selectedVoice; utterance.lang = selectedVoice.lang; }
+      else { utterance.lang = 'en-US'; }
+
+      utterance.onstart = () => setTtsState('playing');
+      utterance.onend = () => { setTtsState('idle'); setTtsProgress(0); };
+      utterance.onpause = () => setTtsState('paused');
+      utterance.onresume = () => setTtsState('playing');
+      utterance.onerror = () => { setTtsState('idle'); setTtsProgress(0); };
+
+      utterance.onboundary = (e) => {
+        if (e.name === 'word') {
+          setTtsProgress(Math.min((e.charIndex / text.length) * 100, 100));
+        }
+      };
+
+      window.speechSynthesis.speak(utterance);
+    } catch (err) {
+      console.error('TTS error:', err);
+    }
+  };
+
+  const pauseTTS = () => {
+    if (ttsState === 'playing') {
+      window.speechSynthesis.pause();
+    } else if (ttsState === 'paused') {
+      window.speechSynthesis.resume();
+    }
+  };
+
+  const stopTTS = () => {
+    window.speechSynthesis.cancel();
+    setTtsState('idle');
+    setTtsProgress(0);
+  };
+
+  const speakSelection = (text) => {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    const enVoices = ttsVoices.filter(v => v.lang && v.lang.startsWith('en'));
+    const selectedVoice = enVoices.find(v => {
+      const name = v.name.toLowerCase();
+      const isFemale = name.includes('female') || name.includes('zira') || name.includes('samantha') || name.includes('google') || name.includes('microsoft') && !name.includes('david') && !name.includes('mark');
+      return ttsVoice === 'female' ? isFemale : !isFemale;
+    }) || enVoices[0];
+    if (selectedVoice) { utterance.voice = selectedVoice; utterance.lang = selectedVoice.lang; }
+    utterance.rate = 1.0;
+    window.speechSynthesis.speak(utterance);
+    setSelectionPopup(null);
+    window.getSelection().removeAllRanges();
+  };
+
+  const handleTextSelection = () => {
+    const sel = window.getSelection();
+    const text = sel.toString().trim();
+    if (!text || text.length < 3) { setSelectionPopup(null); return; }
+
+    const range = sel.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    const viewerEl = pdfViewerRef.current;
+    if (!viewerEl || !viewerEl.contains(range.commonAncestorContainer)) {
+      setSelectionPopup(null);
+      return;
+    }
+
+    setSelectionPopup({
+      text,
+      x: rect.left + rect.width / 2,
+      y: rect.top - 10
+    });
+  };
+
+  const askAIAboutSelection = () => {
+    if (!selectionPopup) return;
+    setChatInput(selectionPopup.text);
+    setActiveTab('AI Tutor');
+    setSelectionPopup(null);
+    window.getSelection().removeAllRanges();
+  };
 
   const fetchBookmarks = async () => {
     try {
@@ -650,16 +794,33 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
         {/* Reading Content Area */}
         <div className={`flex-1 overflow-y-auto bg-bg flex justify-center transition-all duration-500 ${isFocusMode ? 'py-0' : 'py-8'}`}>
-          <div 
-            className={`transition-all duration-500 ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white`} 
+          <div
+            ref={pdfViewerRef}
+            onMouseUp={handleTextSelection}
+            className={`transition-all duration-500 relative ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white`} 
             style={{ 
               minWidth: 'min-content',
               filter: readerTheme === 'dark' ? 'invert(0.9) hue-rotate(180deg)' : readerTheme === 'sepia' ? 'sepia(0.3) contrast(1.1) brightness(0.95)' : 'none'
             }}
           >
+            {selectionPopup && (
+              <div data-selection-popup
+                className="fixed z-50 flex items-center gap-2 bg-bg2 border border-border rounded-2xl shadow-2xl px-4 py-3 animate-in fade-in zoom-in-75 duration-150"
+                style={{ left: selectionPopup.x - 100, top: selectionPopup.y - 60 }}
+              >
+                <button onClick={askAIAboutSelection} className="flex items-center gap-1.5 px-3 py-1.5 bg-accent-soft text-accent rounded-xl text-xs font-bold hover:bg-accent hover:text-white transition-all">
+                  <Bot className="w-3.5 h-3.5" />
+                  Ask AI
+                </button>
+                <button onClick={() => speakSelection(selectionPopup.text)} className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan-500/10 text-cyan-600 rounded-xl text-xs font-bold hover:bg-cyan-500 hover:text-white transition-all">
+                  <Volume2 className="w-3.5 h-3.5" />
+                  Read Aloud
+                </button>
+              </div>
+            )}
             {book && (
               <Document
-                file={`http://localhost:4000/api/books/${book.id}/pdf`}
+                file={`${API_BASE}/api/books/${book.id}/pdf`}
                 onLoadSuccess={onDocumentLoadSuccess}
                 loading={
                   <div className="flex items-center justify-center p-24 text-text2">
@@ -713,17 +874,29 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex items-center gap-4 mb-4">
-              <button className="w-12 h-12 rounded-full bg-gradient-to-r from-accent to-cyan-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95">
-                <Play className="w-5 h-5 fill-current" />
+            <div className="flex items-center gap-3 mb-3">
+              {ttsState === 'idle' ? (
+                <button onClick={playTTS} className="w-12 h-12 rounded-full bg-gradient-to-r from-accent to-cyan-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0">
+                  <Play className="w-5 h-5 fill-current" />
+                </button>
+              ) : (
+                <button onClick={stopTTS} className="w-12 h-12 rounded-full bg-red-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0">
+                  <X className="w-5 h-5" />
+                </button>
+              )}
+              <button onClick={pauseTTS} className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:bg-bg2 transition-all border border-border shrink-0">
+                {ttsState === 'paused' ? <Play className="w-5 h-5 fill-current" /> : <Pause className="w-5 h-5" />}
               </button>
-              <button className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:bg-bg2 transition-all border border-border">
-                <Pause className="w-5 h-5" />
-              </button>
+              <select value={ttsVoice} onChange={e => setTtsVoice(e.target.value)} className="px-3 py-1.5 bg-bg border border-border rounded-xl text-xs font-bold text-text3 focus:outline-none cursor-pointer">
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-3">
               <div className="flex-1 h-1.5 bg-bg3 rounded-full overflow-hidden">
-                <div className="bg-gradient-to-r from-accent to-cyan-500 h-full" style={{ width: '35%' }}></div>
+                <div className="bg-gradient-to-r from-accent to-cyan-500 h-full transition-all duration-200" style={{ width: ttsProgress + '%' }}></div>
               </div>
-              <span className="text-xs font-bold text-text3">1.0x</span>
+              <span className="text-xs font-bold text-text3 shrink-0">{ttsState === 'idle' ? 'Ready' : ttsState === 'paused' ? 'Paused' : 'Playing'}</span>
             </div>
 
             <button 

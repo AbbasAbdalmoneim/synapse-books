@@ -35,22 +35,6 @@ router.post("/add-xp", authenticate, async (req, res) => {
       return res.status(400).json({ error: "positive xpToAdd required" });
     }
 
-    if (source === "complete_quiz" || source === "quiz") {
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-
-      const { count: attemptsToday } = await supabase
-        .from('quiz_attempts')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .gte('created_at', todayStart.toISOString());
-
-      if (attemptsToday <= 1) xpToAdd = 25;
-      else if (attemptsToday === 2) xpToAdd = 15;
-      else if (attemptsToday === 3) xpToAdd = 10;
-      else xpToAdd = 5;
-    }
-
     // Get current user data & streak
     const { data: user, error: userError } = await supabase
       .from("users")
@@ -373,8 +357,14 @@ router.post("/daily-quest/claim", authenticate, async (req, res) => {
 
     // Generate or get today's quest
     const quests = [
-      { action: "read_10_pages", desc: "Read 10 pages", reward: 20 },
-      { action: "complete_quiz", desc: "Complete a quiz", reward: 25 }
+      { action: "read_pages", desc: "Read 10 pages", reward: 20 },
+      { action: "complete_quiz", desc: "Complete a quiz with 80%+", reward: 25 },
+      { action: "take_notes", desc: "Write notes on a chapter", reward: 15 },
+      { action: "daily_streak", desc: "Log in and read today", reward: 10 },
+      { action: "community_post", desc: "Share a thought in Community", reward: 20 },
+      { action: "finish_chapter", desc: "Finish reading a chapter", reward: 30 },
+      { action: "review_notes", desc: "Review your recent notes", reward: 15 },
+      { action: "help_peer", desc: "Reply to a community question", reward: 25 },
     ];
 
     const quest = existing || {

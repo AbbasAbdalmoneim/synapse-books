@@ -45,7 +45,8 @@ import {
   ShieldAlert,
   LogOut,
   Loader2,
-  FileText
+  FileText,
+  Construction
   } from 'lucide-react';
 
 // Pages that anyone can see without logging in
@@ -162,6 +163,7 @@ const PageWrapper = () => {
 
   // Centralized navigation handler
   const navigateTo = (page, bookId = null, topic = null, pathId = null, replace = false, noteId = null) => {
+    window.scrollTo(0, 0);
     let finalPage = page;
     let isReplace = replace;
 
@@ -239,7 +241,7 @@ const PageWrapper = () => {
       { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => handleBack('Library')} /> },
       { name: 'Editor', icon: <Code className="w-4 h-4" />, component: <CodeEditorPage /> },
       { name: 'Settings', icon: <Settings className="w-4 h-4" />, component: <AccountSettingsPage isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} /> },
-      { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <BookInfoPage bookId={selectedBookId} onBack={() => handleBack('Library')} onStartReading={() => navigateTo('Reading', selectedBookId)} /> },
+      { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <BookInfoPage bookId={selectedBookId} onBack={() => handleBack('Library')} onStartReading={() => navigateTo('Reading', selectedBookId)} onNavigate={navigateTo} /> },
       { name: 'Post Detail', icon: <MessageSquare className="w-4 h-4" />, hidden: true, component: <PostDetailsPage /> },
       { name: 'Create Post', icon: <PlusSquare className="w-4 h-4" />, hidden: true, component: <CreatePostPage /> },
       { name: 'Topic', icon: <Library className="w-4 h-4" />, hidden: true, component: <TopicPage topicId={selectedTopic} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onBack={() => handleBack('Library')} /> },
@@ -256,7 +258,26 @@ const PageWrapper = () => {
     );
   }
 
+  const PLACEHOLDER_PAGES = ['Editor', 'Post Detail', 'Create Post'];
+  const isPlaceholder = PLACEHOLDER_PAGES.includes(currentPage);
   const CurrentComponent = pages.find(p => p.name === currentPage)?.component || <HomePage onNavigate={navigate} />;
+  const renderComponent = isPlaceholder ? (
+    <div className="relative">
+      <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-bg/80 backdrop-blur-sm">
+        <div className="bg-bg2/90 backdrop-blur-xl border border-border rounded-[32px] p-12 max-w-md mx-6 text-center shadow-2xl">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center mx-auto mb-6 shadow-lg">
+            <Construction className="w-8 h-8 text-white" />
+          </div>
+          <h2 className="font-display text-2xl font-bold text-text mb-3">Coming Soon</h2>
+          <p className="text-text2 text-base leading-relaxed mb-8">This feature is under construction and will be available in a future update.</p>
+          <button onClick={() => navigateTo('Dashboard')} className="bg-gradient-to-r from-cyan-500 to-purple-600 text-white px-8 py-3 rounded-2xl font-bold hover:shadow-lg hover:shadow-purple-500/30 transition-all">
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+      {CurrentComponent}
+    </div>
+  ) : CurrentComponent;
 
   // ── Loading screen ─────────────────────────────────────────
   if (loading) {
@@ -276,10 +297,10 @@ const PageWrapper = () => {
       <div className="flex-1">
         {(['Dashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library'].includes(currentPage) || (isAuthenticated && currentPage === 'Contact')) ? (
           <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
-            {CurrentComponent}
+            {renderComponent}
           </DashboardLayout>
         ) : (
-          CurrentComponent
+          renderComponent
         )}
       </div>
 

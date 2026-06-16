@@ -114,6 +114,12 @@ router.get('/me', authenticate, async (req, res, next) => {
 
     if (error) return res.status(404).json({ error: 'User not found.' });
 
+    // Fix relative avatar URLs (backwards compat with old relative paths)
+    if (data.avatar_url && data.avatar_url.startsWith('/')) {
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      data.avatar_url = `${baseUrl}${data.avatar_url}`;
+    }
+
     res.json(data);
   } catch (err) {
     next(err);
@@ -125,7 +131,7 @@ router.get('/me', authenticate, async (req, res, next) => {
 // Body: { interests, reading_level, preferences, full_name, bio }
 router.put('/profile', authenticate, async (req, res, next) => {
   try {
-    const { interests, reading_level, preferences, full_name, username, phone, bio } = req.body;
+    const { interests, reading_level, preferences, full_name, username, phone, bio, avatar_url } = req.body;
     
     // Update user_profiles
     const profileUpdates = {};
@@ -148,6 +154,7 @@ router.put('/profile', authenticate, async (req, res, next) => {
     if (username !== undefined) userUpdates.username = username || req.user.user_metadata?.username; // don't set to empty string
     if (phone !== undefined) userUpdates.phone = phone === '' ? null : phone;
     if (bio !== undefined) userUpdates.bio = bio;
+    if (avatar_url !== undefined) userUpdates.avatar_url = avatar_url;
 
     if (Object.keys(userUpdates).length > 0) {
       const { error: userError } = await supabaseAdmin
@@ -159,6 +166,71 @@ router.put('/profile', authenticate, async (req, res, next) => {
     }
 
     res.json({ message: 'Profile updated successfully' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── PUT /api/auth/change-password ─────────────────────────────
+// Changes the logged-in user's password.
+// Body: { current_password, new_password }
+router.put('/change-password', authenticate, async (req, res, next) => {
+  try {
+    const { current_password, new_password } = req.body;
+
+    if (!current_password || !new_password) {
+      return res.status(400).json({ error: 'Current and new password are required.' });
+    }
+
+    if (new_password.length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    }
+
+    const { error } = await supabase.auth.updateUser({ password: new_password });
+
+    if (error) return res.status(400).json({ error: error.message });
+
+    res.json({ message: 'Password updated successfully.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── POST /api/auth/avatar ────────────────────────────────────
+// Uploads an avatar image for the logged-in user.
+// Expects multipart/form-data with a field named "avatar".
+const fs = require('fs');
+const path = require('path');
+
+router.post('/avatar', authenticate, async (req, res, next) => {
+  try {
+    if (!req.files || !req.files.avatar) {
+      return res.status(400).json({ error: 'No avatar file provided.' });
+    }
+
+    const avatar = req.files.avatar;
+    const ext = path.extname(avatar.name) || '.jpg';
+    const filename = `avatar_${req.user.id}${ext}`;
+    const uploadDir = path.join(__dirname, '..', 'uploads', 'avatars');
+
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+
+    const filePath = path.join(uploadDir, filename);
+    await avatar.mv(filePath);
+
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const avatarUrl = `${baseUrl}/uploads/avatars/${filename}`;
+
+    const { error: updateError } = await supabaseAdmin
+      .from('users')
+      .update({ avatar_url: avatarUrl })
+      .eq('id', req.user.id);
+
+    if (updateError) return res.status(400).json({ error: updateError.message });
+
+    res.json({ message: 'Avatar updated successfully', avatar_url: avatarUrl });
   } catch (err) {
     next(err);
   }

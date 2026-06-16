@@ -27,9 +27,7 @@ const QuizGenerator = ({ bookId }) => {
     const token = localStorage.getItem('synapse_token');
     if (!token) return;
     
-    apiFetch(`/api/quizzes/books/${bookId}/chapters`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    })
+    apiFetch(`/api/quizzes/books/${bookId}/chapters`)
     .then(res => res.json())
     .then(data => {
       setChapters(data.chapters || []);
@@ -51,10 +49,6 @@ const QuizGenerator = ({ bookId }) => {
       const token = localStorage.getItem('synapse_token');
       const res = await apiFetch('/api/quizzes/generate', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
         body: JSON.stringify({
           bookId,
           chapterId: selectedChapter,
@@ -101,10 +95,6 @@ const QuizGenerator = ({ bookId }) => {
       const token = localStorage.getItem('synapse_token');
       const res = await apiFetch(`/api/quizzes/${quiz.id}/submit`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
         body: JSON.stringify({ answers })
       });
       const data = await res.json();

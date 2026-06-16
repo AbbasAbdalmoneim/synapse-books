@@ -33,11 +33,66 @@ import {
   MoreHorizontal,
   Award,
   Home,
-  Library
+  Library,
+  BookOpen
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const HomePage = ({ onNavigate }) => {
+  const { isAuthenticated, user } = useAuth();
   const [activeTab, setActiveTab] = useState('Recent');
+
+  if (isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-bg text-text font-inter antialiased">
+        <nav className="flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm"><i className="fa-solid fa-brain text-white text-sm"></i></div>
+            <span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <button onClick={() => onNavigate && onNavigate('Dashboard')} className="bg-gradient-to-r from-cyan-500 to-purple-600 text-white px-6 py-2.5 rounded-full font-bold text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all">
+              Dashboard
+            </button>
+          </div>
+        </nav>
+        <main className="max-w-4xl mx-auto px-6 pt-24 pb-16">
+          <div className="mb-12">
+            <h1 className="text-4xl font-bold font-display text-text mb-2">
+              Welcome back, {user?.full_name?.split(' ')[0] || 'Learner'}
+            </h1>
+            <p className="text-text2 text-lg">Continue where you left off.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-12">
+            <div className="bg-bg2 border border-border rounded-2xl p-6">
+              <p className="text-text3 text-sm font-medium uppercase tracking-wider mb-1">Total XP</p>
+              <p className="text-3xl font-bold text-text">{user?.xp_points || 0}</p>
+            </div>
+            <div className="bg-bg2 border border-border rounded-2xl p-6">
+              <p className="text-text3 text-sm font-medium uppercase tracking-wider mb-1">Streak</p>
+              <p className="text-3xl font-bold text-text">
+                {Array.isArray(user?.streaks) ? user?.streaks[0]?.current_streak : user?.streaks?.current_streak || 0} days
+              </p>
+            </div>
+            <div className="bg-bg2 border border-border rounded-2xl p-6">
+              <p className="text-text3 text-sm font-medium uppercase tracking-wider mb-1">Role</p>
+              <p className="text-3xl font-bold text-text capitalize">{user?.role || 'Student'}</p>
+            </div>
+          </div>
+          <div className="bg-bg2 border border-border rounded-3xl p-8">
+            <div className="flex items-center gap-3 mb-6">
+              <BookOpen className="w-6 h-6 text-accent" />
+              <h2 className="text-2xl font-bold font-display text-text">Continue Reading</h2>
+            </div>
+            <p className="text-text2 mb-6">Pick up where you left off in your learning journey.</p>
+            <button onClick={() => onNavigate && onNavigate('Library')} className="bg-gradient-to-r from-cyan-500 to-purple-600 text-white px-8 py-3 rounded-2xl font-bold hover:shadow-lg hover:shadow-purple-500/30 transition-all">
+              Browse Library
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-bg text-text font-inter selection:bg-accent/30 selection:text-white antialiased">

@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const fileupload = require('express-fileupload');
 
 // استيراد المسارات (تأكد أن الملفات موجودة في مجلد routes)
 const chatRoutes   = require('./routes/chat');
@@ -14,6 +15,7 @@ const learningPathsRoutes = require('./routes/learningPaths');
 const authRoutes = require('./routes/auth');
 const codeRoutes = require('./routes/code');
 const quizzesRoutes = require('./routes/quizzes');
+const communityRoutes = require('./routes/community');
 const { authenticate } = require('./middleware/authenticate');
 const { requireAdmin } = require('./middleware/requireAdmin');
 
@@ -39,6 +41,8 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '50mb' })); // مهم جداً لاستقبال الـ Body من الـ Chatbot
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(fileupload());
+app.use('/uploads', express.static('uploads'));
 
 // ── Welcome Route (للتأكد من عمل السيرفر) ──────────────────────
 app.get('/', (req, res) => {
@@ -66,6 +70,7 @@ app.use('/api/notes', notesRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/code', codeRoutes);
 app.use('/api/quizzes', quizzesRoutes);
+app.use('/api/community/posts', communityRoutes);
 
 // ── Health Check ──────────────────────────────────────────────
 app.get('/api/health', (req, res) => {

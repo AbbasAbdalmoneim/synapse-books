@@ -1,8 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { apiFetch } from '../lib/api';
 
 const AuthContext = createContext(null);
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -12,7 +11,7 @@ export function AuthProvider({ children }) {
   // Fetch the current user profile using the stored token
   const fetchUser = useCallback(async (accessToken) => {
     try {
-      const res = await fetch(`${API_BASE}/api/auth/me`, {
+      const res = await apiFetch('/api/auth/me', {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
 
@@ -47,9 +46,8 @@ export function AuthProvider({ children }) {
 
   // ── Login ────────────────────────────────────────────────────
   const login = async (email, password) => {
-    const res = await fetch(`${API_BASE}/api/auth/login`, {
+    const res = await apiFetch('/api/auth/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
 
@@ -75,9 +73,8 @@ export function AuthProvider({ children }) {
 
   // ── Sign Up ──────────────────────────────────────────────────
   const signup = async (displayName, username, email, password) => {
-    const res = await fetch(`${API_BASE}/api/auth/signup`, {
+    const res = await apiFetch('/api/auth/signup', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password, full_name: displayName, username }),
     });
 
@@ -103,9 +100,8 @@ export function AuthProvider({ children }) {
     // Best-effort server-side sign out
     if (token) {
       try {
-        await fetch(`${API_BASE}/api/auth/logout`, {
+        await apiFetch('/api/auth/logout', {
           method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
         });
       } catch {
         // Ignore errors — we clear locally regardless
@@ -121,6 +117,13 @@ export function AuthProvider({ children }) {
   const isAuthenticated = !!user;
   const isAdmin = user?.role === 'admin';
 
+  const refreshUser = useCallback(async () => {
+    const storedToken = localStorage.getItem('synapse_token');
+    if (storedToken) {
+      await fetchUser(storedToken);
+    }
+  }, [fetchUser]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -132,6 +135,7 @@ export function AuthProvider({ children }) {
         login,
         signup,
         logout,
+        refreshUser,
       }}
     >
       {children}

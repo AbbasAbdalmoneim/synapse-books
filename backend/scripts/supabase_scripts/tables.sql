@@ -56,10 +56,12 @@ CREATE TABLE public.chapters (
   page_start integer NOT NULL,
   page_end integer,
   CONSTRAINT chapters_pkey PRIMARY KEY (id),
-  CONSTRAINT chapters_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.books(id)
+  CONSTRAINT chapters_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.books(id),
+  CONSTRAINT chapters_book_chapter_unique UNIQUE(book_id, chapter_number)
 );
 CREATE TABLE public.learning_paths (
   id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   title text NOT NULL,
   description text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
@@ -94,7 +96,8 @@ CREATE TABLE public.user_book_progress (
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT user_book_progress_pkey PRIMARY KEY (id),
   CONSTRAINT user_book_progress_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id),
-  CONSTRAINT user_book_progress_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.books(id)
+  CONSTRAINT user_book_progress_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.books(id),
+  CONSTRAINT user_book_progress_user_book_unique UNIQUE(user_id, book_id)
 );
 CREATE TABLE public.chat_sessions (
   id uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -230,5 +233,6 @@ CREATE TABLE public.book_ratings (
   created_at timestamp with time zone NOT NULL DEFAULT timezone('utc'::text, now()),
   CONSTRAINT book_ratings_pkey PRIMARY KEY (id),
   CONSTRAINT book_ratings_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.books(id),
-  CONSTRAINT book_ratings_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id)
+  CONSTRAINT book_ratings_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id),
+  CONSTRAINT book_ratings_user_book_unique UNIQUE(user_id, book_id)
 );

@@ -1,19 +1,23 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Settings, LogOut, ChevronRight } from 'lucide-react';
+import { toAbsoluteUrl } from '../lib/api';
 
 const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   const { user, logout } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  // If onNavigate is not provided (e.g. standard a tag fallback), define a fallback
+  const getInitials = (name) => {
+    if (!name) return '?';
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  };
+
   const handleNav = (e, pageName) => {
     e.preventDefault();
     if (onNavigate) {
       onNavigate(pageName);
     } else {
-      // Fallback if needed, though we should pass onNavigate
       window.location.href = '/' + pageName.toLowerCase().replace(' ', '-');
     }
   };
@@ -56,6 +60,10 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
             <i className="fa-solid fa-book-open text-lg"></i>
             {!isCollapsed && <span>Library</span>}
           </a>
+          <a href="#" onClick={(e) => handleNav(e, 'Community')} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Community' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
+            <i className="fa-solid fa-users text-lg"></i>
+            {!isCollapsed && <span>Community</span>}
+          </a>
           <a href="#" onClick={(e) => handleNav(e, 'Notes')} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Notes' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
             <i className="fa-solid fa-file-lines text-lg"></i>
             {!isCollapsed && <span>Notes</span>}
@@ -63,10 +71,6 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
           <a href="#" onClick={(e) => handleNav(e, 'Contact')} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Contact' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
             <i className="fa-solid fa-envelope text-lg"></i>
             {!isCollapsed && <span>Contact</span>}
-          </a>
-          <a href="#" onClick={(e) => e.preventDefault()} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Community' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text cursor-not-allowed opacity-50'}`}>
-            <i className="fa-solid fa-users text-lg"></i>
-            {!isCollapsed && <span>Community</span>}
           </a>
         </nav>
 
@@ -90,7 +94,13 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
             onClick={() => setShowUserMenu(!showUserMenu)}
             className={`flex items-center rounded-xl hover:bg-bg transition-all cursor-pointer relative ${isCollapsed ? 'justify-center p-2' : 'gap-3 p-3'}`}
           >
-            <img src={user?.avatar_url || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"} alt={user?.full_name || "User"} className={`${isCollapsed ? 'w-10 h-10' : 'w-12 h-12'} rounded-full border-2 border-accent/20 shadow-sm object-cover`} />
+            {user?.avatar_url ? (
+              <img src={toAbsoluteUrl(user.avatar_url)} alt={user?.full_name || "User"} className={`${isCollapsed ? 'w-10 h-10' : 'w-12 h-12'} rounded-full border-2 border-accent/20 shadow-sm object-cover`} />
+            ) : (
+              <div className={`${isCollapsed ? 'w-10 h-10' : 'w-12 h-12'} rounded-full border-2 border-accent/20 shadow-sm bg-accent-soft flex items-center justify-center flex-shrink-0`}>
+                <span className="font-bold text-accent text-sm">{getInitials(user?.full_name)}</span>
+              </div>
+            )}
             {!isCollapsed && (
               <>
                 <div className="flex-1 overflow-hidden">

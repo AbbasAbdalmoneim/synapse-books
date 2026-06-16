@@ -3,7 +3,7 @@ import { apiFetch } from '../lib/api';
 import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
+const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
 
@@ -41,16 +41,14 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
       .catch(console.error);
 
     if (token) {
-      apiFetch('/api/books/for-you', { headers: { 'Authorization': `Bearer ${token}` } })
+      apiFetch('/api/books/for-you')
         .then(res => res.json())
         .then(data => setForYouBooks(data.books || []))
         .catch(console.error);
     }
 
     if (token && !isAdmin) {
-      apiFetch(`/api/progress`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      })
+      apiFetch(`/api/progress`)
       .then(res => res.json())
       .then(data => {
         if (data.progress) {
@@ -65,9 +63,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
       })
       .catch(err => console.error('Error fetching progress:', err));
 
-      apiFetch(`/api/books/${bookId}/rating`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      })
+      apiFetch(`/api/books/${bookId}/rating`)
       .then(res => res.json())
       .then(data => {
         if (data.rating) setUserRating(data.rating);
@@ -84,7 +80,6 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
       const token = localStorage.getItem('synapse_token');
       await apiFetch(`/api/books/${bookId}/rate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ rating })
       });
       // Updating average visually could require refetching book, but we'll let it be optimistic
@@ -100,7 +95,6 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
       const token = localStorage.getItem('synapse_token');
       const res = await apiFetch('/api/progress/update', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ book_id: bookId, current_page: 0 })
       });
       if (res.ok) {
@@ -119,8 +113,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
     try {
       const token = localStorage.getItem('synapse_token');
       const res = await apiFetch(`/api/progress/${bookId}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+        method: 'DELETE'
       });
       if (res.ok) {
         setIsAdded(false);
@@ -139,8 +132,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
     try {
       const token = localStorage.getItem('synapse_token');
       const res = await apiFetch(`/api/progress/${bookId}/reset`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` }
+        method: 'POST'
       });
       if (res.ok) {
         setHasStarted(false);
@@ -323,7 +315,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
               <h3 className="text-2xl font-display font-bold text-text mb-6">Similar Books</h3>
               <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-thin">
                 {similarBooks.map(sb => (
-                  <div key={sb.id} onClick={() => window.location.href = `/app?tab=books&book=${sb.id}`} className="w-40 lg:w-48 shrink-0 cursor-pointer group">
+                  <div key={sb.id} onClick={() => onNavigate && onNavigate('Book Info', sb.id)} className="w-40 lg:w-48 shrink-0 cursor-pointer group">
                     <img src={sb.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover:shadow-xl transition-all mb-3 border border-border" />
                     <h4 className="font-bold text-sm text-text line-clamp-2 group-hover:text-cyan-600 transition-colors">{sb.title}</h4>
                   </div>
@@ -337,7 +329,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading }) => {
               <h3 className="text-2xl font-display font-bold text-text mb-6">Recommended For You</h3>
               <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-thin">
                 {forYouBooks.map(sb => (
-                  <div key={sb.id} onClick={() => window.location.href = `/app?tab=books&book=${sb.id}`} className="w-40 lg:w-48 shrink-0 cursor-pointer group">
+                  <div key={sb.id} onClick={() => onNavigate && onNavigate('Book Info', sb.id)} className="w-40 lg:w-48 shrink-0 cursor-pointer group">
                     <img src={sb.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover:shadow-xl transition-all mb-3 border border-border" />
                     <h4 className="font-bold text-sm text-text line-clamp-2 group-hover:text-cyan-600 transition-colors">{sb.title}</h4>
                   </div>

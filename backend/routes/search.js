@@ -5,17 +5,16 @@ const { client, COLLECTIONS, getQdrantClient } = require('../lib/qdrant');
 const ai = require('../lib/ai'); 
 const router = express.Router();
 
-/**
- * وظيفة اختيارية لتنظيف أولي سريع بالـ Regex قبل إرسال النص للـ AI
- */
 function preClean(text) {
     if (!text) return "";
     return text.replace(/\s+/g, ' ').trim();
 }
 
+// ── GET /api/search ───────────────────────────────────────────
+// Semantic search: returns books only (no text passages)
 router.get('/', async (req, res) => {
     try {
-        const { q, limit = 3 } = req.query;
+        const { q, limit = 5 } = req.query;
 
         if (!q) {
             return res.status(400).json({ 
@@ -24,13 +23,9 @@ router.get('/', async (req, res) => {
             });
         }
 
-        console.log(`\n🔍 Searching & Refining: "${q}"`);
-
-        // 1. تحويل السؤال إلى Vector
         const queryVector = await embed(q);
-
-        // 2. الاتصال بـ Qdrant وجلب النتائج
         await getQdrantClient();
+
         const results = await client.search(COLLECTIONS.BOOK_CHUNKS, {
             vector: queryVector,
             limit: parseInt(limit),
@@ -41,88 +36,117 @@ router.get('/', async (req, res) => {
             return res.json({ status: "success", query: q, count: 0, results: [] });
         }
 
-        // 3. تجهيز مصفوفة النتائج الأولية واستخراج IDs الكتب
-        let matches = results.map((point) => ({
-            rawText: preClean(point.payload.text),
-            book_id: point.payload.book_id,
-            chapter: point.payload.chapter_title || "General Content",
-            page: point.payload.page_start || 0,
-            score: point.score.toFixed(3),
-            rawScore: point.score
-        }));
-
-        // Deduplicate by book_id to only return relevant books (highest score first)
-        const uniqueMatchesMap = new Map();
-        matches.forEach(m => {
-            if (!uniqueMatchesMap.has(m.book_id) || uniqueMatchesMap.get(m.book_id).rawScore < m.rawScore) {
-                uniqueMatchesMap.set(m.book_id, m);
+        // Deduplicate by book_id, keep highest score
+        const bestMatches = new Map();
+        results.forEach(point => {
+            const id = point.payload.book_id;
+            if (!bestMatches.has(id) || bestMatches.get(id).rawScore < point.score) {
+                bestMatches.set(id, {
+                    book_id: id,
+                    score: point.score.toFixed(3),
+                    rawScore: point.score
+                });
             }
         });
-        matches = Array.from(uniqueMatchesMap.values()).sort((a, b) => b.rawScore - a.rawScore);
 
+        const matches = Array.from(bestMatches.values()).sort((a, b) => b.rawScore - a.rawScore);
         const bookIds = matches.map(m => m.book_id);
 
-        // 4. جلب بيانات الكتب من Supabase (طلب واحد لجميع الكتب)
         const { data: books, error: fetchErr } = await supabase
             .from('books')
-            .select('id, title, author')
+            .select('id, title, author, cover_url, description, difficulty_level, genres, total_pages')
             .in('id', bookIds);
 
-        if (fetchErr) console.error("⚠️ Supabase Fetch Error:", fetchErr.message);
+        if (fetchErr) {
+            return res.status(500).json({ status: "error", message: fetchErr.message });
+        }
 
-        // 5. استخدام AI لتنظيف النصوص وفك الكلمات الملتصقة (Refinement)
-        // نستخدم Promise.all لمعالجتها بالتوازي لسرعة الأداء
-        const refinedResults = await Promise.all(matches.map(async (m) => {
-            const bookInfo = books ? books.find(b => b.id === m.book_id) : null;
-            
-            try {
-                // طلب التنظيف من AI مع ذكر كلمة JSON لتجنب خطأ 400
-                const aiResponse = await ai.chat(
-                    "You are a text processing expert. Your task is to fix spacing and typos in the provided PDF text. Return the output in JSON format with the key 'cleanedText'.",
-                    `Clean this text: ${m.rawText}`
-                );
+        const bookMap = Object.fromEntries((books || []).map(b => [b.id, b]));
 
-                // التأكد من تحليل النتيجة سواء كانت String أو Object
-                const parsed = typeof aiResponse === 'string' ? JSON.parse(aiResponse) : aiResponse;
-                
-                return {
-                    book_id: m.book_id,
-                    text: parsed.cleanedText || m.rawText,
-                    book_title: bookInfo ? bookInfo.title : "Unknown Book",
-                    author: bookInfo ? bookInfo.author : "Unknown Author",
-                    chapter: m.chapter,
-                    page: m.page,
-                    score: m.score
-                };
-            } catch (err) {
-                console.error("⚠️ AI Refinement failed for a result, using raw text.");
-                return {
-                    book_id: m.book_id,
-                    text: m.rawText,
-                    book_title: bookInfo ? bookInfo.title : "Unknown Book",
-                    author: bookInfo ? bookInfo.author : "Unknown Author",
-                    chapter: m.chapter,
-                    page: m.page,
-                    score: m.score
-                };
-            }
-        }));
+        const refinedResults = matches.map(m => {
+            const book = bookMap[m.book_id];
+            return {
+                book_id: m.book_id,
+                book_title: book?.title || "Unknown Book",
+                author: book?.author || "Unknown Author",
+                cover_url: book?.cover_url || null,
+                description: book?.description || null,
+                difficulty_level: book?.difficulty_level || null,
+                genres: book?.genres || [],
+                total_pages: book?.total_pages || 0,
+                score: m.score
+            };
+        });
 
-        // 6. الإرسال النهائي
         res.json({
             status: "success",
             query: q,
+            type: "semantic",
             count: refinedResults.length,
             results: refinedResults
         });
 
     } catch (err) { 
-        console.error("💥 Search Error:", err.stack);
+        console.error("Search Error:", err.stack);
         res.status(500).json({ 
             status: "error", 
             message: "Internal Server Error",
             details: err.message 
         }); 
+    }
+});
+
+// ── GET /api/search/titles ────────────────────────────────────
+// Book name search: searches books by title using ILIKE
+router.get('/titles', async (req, res) => {
+    try {
+        const { q, limit = 20 } = req.query;
+
+        if (!q) {
+            return res.status(400).json({ 
+                status: "error", 
+                message: "Query parameter 'q' is required" 
+            });
+        }
+
+        const { data: books, error } = await supabase
+            .from('books')
+            .select('id, title, author, cover_url, description, difficulty_level, genres, total_pages')
+            .ilike('title', `%${q}%`)
+            .order('title', { ascending: true })
+            .limit(parseInt(limit));
+
+        if (error) {
+            return res.status(500).json({ status: "error", message: error.message });
+        }
+
+        const results = (books || []).map(b => ({
+            book_id: b.id,
+            book_title: b.title,
+            author: b.author,
+            cover_url: b.cover_url,
+            description: b.description,
+            difficulty_level: b.difficulty_level,
+            genres: b.genres,
+            total_pages: b.total_pages,
+            score: null
+        }));
+
+        res.json({
+            status: "success",
+            query: q,
+            type: "title",
+            count: results.length,
+            results
+        });
+
+    } catch (err) {
+        console.error("Title Search Error:", err.stack);
+        res.status(500).json({ 
+            status: "error", 
+            message: "Internal Server Error",
+            details: err.message 
+        });
     }
 });
 

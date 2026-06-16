@@ -225,6 +225,10 @@ router.post('/:id/submit', authenticate, async (req, res, next) => {
         else xpEarned = 5;
     }
 
+    if (xpEarned > 0) {
+      await supabaseAdmin.rpc('increment_xp', { user_id: req.user.id, amount: xpEarned });
+    }
+
     res.json({
         score: scorePct,
         correctCount,

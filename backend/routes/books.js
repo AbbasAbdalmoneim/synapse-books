@@ -236,18 +236,14 @@ router.get('/:id/text', async (req, res, next) => {
 });
 
 // ── GET /api/books/:id/bookmarks ───────────────────────────────
-router.get('/:id/bookmarks', async (req, res, next) => {
+router.get('/:id/bookmarks', authenticate, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { data: users } = await supabase.from('users').select('id').limit(1);
-    const userId = users?.[0]?.id;
-    if (!userId) return res.json({ bookmarks: [] });
-
     const { data, error } = await supabase
       .from('bookmarks')
       .select('*')
       .eq('book_id', id)
-      .eq('user_id', userId);
+      .eq('user_id', req.user.id);
       
     if (error) return res.status(500).json({ error: error.message });
     res.json({ bookmarks: data });
@@ -257,20 +253,16 @@ router.get('/:id/bookmarks', async (req, res, next) => {
 });
 
 // ── POST /api/books/:id/bookmarks ──────────────────────────────
-router.post('/:id/bookmarks', async (req, res, next) => {
+router.post('/:id/bookmarks', authenticate, async (req, res, next) => {
   try {
     const { id } = req.params;
     const { page_number, note } = req.body;
     
-    const { data: users } = await supabase.from('users').select('id').limit(1);
-    const userId = users?.[0]?.id;
-    if (!userId) return res.status(400).json({ error: 'No mock user found' });
-
     const { data: existing } = await supabase
       .from('bookmarks')
       .select('id')
       .eq('book_id', id)
-      .eq('user_id', userId)
+      .eq('user_id', req.user.id)
       .eq('page_number', page_number)
       .maybeSingle();
       
@@ -287,7 +279,7 @@ router.post('/:id/bookmarks', async (req, res, next) => {
       .from('bookmarks')
       .insert({
         book_id: id,
-        user_id: userId,
+        user_id: req.user.id,
         page_number,
         note
       })
@@ -302,19 +294,15 @@ router.post('/:id/bookmarks', async (req, res, next) => {
 });
 
 // ── DELETE /api/books/:id/bookmarks/:page ──────────────────────
-router.delete('/:id/bookmarks/:page', async (req, res, next) => {
+router.delete('/:id/bookmarks/:page', authenticate, async (req, res, next) => {
   try {
     const { id, page } = req.params;
     
-    const { data: users } = await supabase.from('users').select('id').limit(1);
-    const userId = users?.[0]?.id;
-    if (!userId) return res.status(400).json({ error: 'No mock user found' });
-
     const { error } = await supabase
       .from('bookmarks')
       .delete()
       .eq('book_id', id)
-      .eq('user_id', userId)
+      .eq('user_id', req.user.id)
       .eq('page_number', page);
       
     if (error) return res.status(500).json({ error: error.message });

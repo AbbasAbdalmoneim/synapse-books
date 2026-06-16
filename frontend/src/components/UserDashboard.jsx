@@ -7,10 +7,15 @@ const UserDashboard = ({ onNavigate }) => {
   const [dashboardData, setDashboardData] = useState({
     books: [],
     paths: [],
+    streak: { current: 0, longest: 0 },
     notes: []
   });
   const [loading, setLoading] = useState(true);
   const [greeting, setGreeting] = useState('');
+  const [dailyQuest, setDailyQuest] = useState(null);
+  const [questCompleted, setQuestCompleted] = useState(false);
+  const [questLoading, setQuestLoading] = useState(false);
+  const [questsCompleted, setQuestsCompleted] = useState(0);
 
   const greetings = [
     "Welcome back",
@@ -22,12 +27,20 @@ const UserDashboard = ({ onNavigate }) => {
 
   useEffect(() => {
     setGreeting(greetings[Math.floor(Math.random() * greetings.length)]);
-    const fetchDashboard = async () => {
+    const fetchAll = async () => {
       try {
-        const res = await apiFetch('/api/progress/dashboard');
-        if (res.ok) {
-          const data = await res.json();
+        const [dashRes, questRes] = await Promise.all([
+          apiFetch('/api/progress/dashboard'),
+          apiFetch('/api/gamification/daily-quest/claim').catch(() => null)
+        ]);
+        if (dashRes.ok) {
+          const data = await dashRes.json();
           setDashboardData(data);
+        }
+        if (questRes && questRes.ok) {
+          const qData = await questRes.json();
+          setDailyQuest(qData.quest);
+          setQuestCompleted(qData.completed || false);
         }
       } catch (err) {
         console.error("Failed to fetch dashboard data:", err);
@@ -35,10 +48,32 @@ const UserDashboard = ({ onNavigate }) => {
         setLoading(false);
       }
     };
-    fetchDashboard();
+    fetchAll();
   }, []);
 
-  const { books: rawBooks, paths: rawPaths, notes } = dashboardData;
+  const handleCompleteQuest = async () => {
+    if (questLoading || questCompleted) return;
+    setQuestLoading(true);
+    try {
+      const res = await apiFetch('/api/gamification/daily-quest/complete', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        setQuestCompleted(true);
+        setQuestsCompleted(prev => prev + 1);
+        // Award XP for completing the quest
+        await apiFetch('/api/gamification/add-xp', {
+          method: 'POST',
+          body: JSON.stringify({ xpToAdd: data.reward || dailyQuest?.reward || dailyQuest?.reward_xp || 25, source: 'daily_quest' })
+        });
+      }
+    } catch (err) {
+      console.error('Failed to complete quest:', err);
+    } finally {
+      setQuestLoading(false);
+    }
+  };
+
+  const { books: rawBooks, paths: rawPaths, streak, notes } = dashboardData;
   const books = rawBooks ? rawBooks.filter(b => b && b.books) : [];
   const paths = rawPaths ? rawPaths.filter(p => p && p.learning_paths) : [];
   const currentPath = paths.length > 0 ? paths[0] : null;
@@ -144,7 +179,7 @@ const UserDashboard = ({ onNavigate }) => {
                 </div>
                 <span className="text-xs font-semibold text-text3 uppercase tracking-wider">Day Streak</span>
               </div>
-              <h3 className="text-3xl font-bold text-text mb-1">{Array.isArray(user?.streaks) ? user?.streaks[0]?.current_streak : user?.streaks?.current_streak || 0} Days</h3>
+              <h3 className="text-3xl font-bold text-text mb-1">{streak.current} Days</h3>
               <p className="text-sm text-text3">Keep it going! 🔥</p>
             </div>
           </section>
@@ -155,7 +190,11 @@ const UserDashboard = ({ onNavigate }) => {
             <div className="lg:col-span-2 bg-bg2 rounded-2xl p-8 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl font-poppins font-bold text-text">Current Learning Path{currentPath ? `: ${currentPath.learning_paths?.title}` : ''}</h2>
-                {currentPath && <span className="px-3 py-1 bg-accent-soft text-purple-700 dark:text-purple-400 rounded-full text-xs font-semibold border border-accent/10">In Progress</span>}
+                {currentPath && (
+                  <span className="px-3 py-1 bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-full text-xs font-semibold border border-blue-500/20">
+                    {currentPath.completed_count || 0}/{currentPath.total_count || 0} books
+                  </span>
+                )}
               </div>
 
               {!loading && currentPath ? (
@@ -178,15 +217,15 @@ const UserDashboard = ({ onNavigate }) => {
                       <div>
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-sm font-semibold text-text2">Overall Progress</span>
-                          <span className="text-2xl font-bold gradient-brand bg-clip-text text-transparent">In Progress</span>
+                          <span className="text-lg font-bold text-blue-600 dark:text-blue-400">{Math.round(currentPath.overall_progress || 0)}%</span>
                         </div>
                         <div className="w-full bg-bg3 rounded-full h-3 overflow-hidden">
-                          <div className="h-full gradient-brand rounded-full shadow-lg transition-all w-[30%]"></div>
+                          <div className="h-full bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full shadow-lg transition-all" style={{ width: `${Math.round(currentPath.overall_progress || 0)}%` }}></div>
                         </div>
                       </div>
                     </div>
                   </div>
-                  <button className="w-full py-4 gradient-brand text-white font-bold text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all">
+                  <button onClick={() => onNavigate('Learning Path')} className="w-full py-4 gradient-brand text-white font-bold text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all">
                     Resume Learning
                     <i className="fa-solid fa-arrow-right ml-2"></i>
                   </button>
@@ -221,7 +260,7 @@ const UserDashboard = ({ onNavigate }) => {
                 <div className="relative w-16 h-16">
                   <svg className="w-16 h-16 transform -rotate-90">
                     <circle cx="32" cy="32" r="28" stroke="currentColor" className="text-border" strokeWidth="5" fill="none"></circle>
-                    <circle cx="32" cy="32" r="28" stroke="url(#goal-gradient)" strokeWidth="5" fill="none" strokeDasharray="175.84" strokeDashoffset="123" strokeLinecap="round"></circle>
+                    <circle cx="32" cy="32" r="28" stroke="url(#goal-gradient)" strokeWidth="5" fill="none" strokeDasharray="175.84" strokeDashoffset={questCompleted ? "0" : "123"} strokeLinecap="round"></circle>
                     <defs>
                       <linearGradient id="goal-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stopColor="#667eea" />
@@ -229,30 +268,30 @@ const UserDashboard = ({ onNavigate }) => {
                       </linearGradient>
                     </defs>
                   </svg>
-                  <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-purple-600 dark:text-purple-400">30%</span>
+                  <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-purple-600 dark:text-purple-400">{questCompleted ? '100%' : '0%'}</span>
                 </div>
               </div>
               {/* Goals Checklist */}
               <div className="space-y-4 mb-6">
-                <label className="flex items-start gap-3 p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
-                  <input type="checkbox" className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Read 1 Chapter</p>
-                  </div>
-                </label>
-                <label className="flex items-start gap-3 p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
-                  <input type="checkbox" className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Take a Note</p>
-                  </div>
-                </label>
+                {dailyQuest ? (
+                  <label className="flex items-start gap-3 p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group" onClick={handleCompleteQuest}>
+                    <input type="checkbox" checked={questCompleted} readOnly className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
+                    <div className="flex-1">
+                      <p className={`text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors ${questCompleted ? 'line-through text-text3' : ''}`}>
+                        {dailyQuest.desc || dailyQuest.description || dailyQuest.action?.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'Complete today\'s goal'}
+                      </p>
+                    </div>
+                  </label>
+                ) : (
+                  <p className="text-text3 text-sm text-center py-4">No quest available today</p>
+                )}
               </div>
               {/* Reward Pill */}
-              <div className="bg-accent-soft border border-accent/20 rounded-xl p-4 text-center">
-                <p className="text-sm text-text2 mb-1">Daily Goal Reward</p>
+              <div className={`border rounded-xl p-4 text-center ${questCompleted ? 'bg-green-500/10 border-green-500/20' : 'bg-accent-soft border-accent/20'}`}>
+                <p className="text-sm text-text2 mb-1">{questCompleted ? 'Completed!' : 'Daily Goal Reward'}</p>
                 <div className="flex items-center justify-center gap-2">
-                  <i className="fa-solid fa-star text-yellow-500 text-lg"></i>
-                  <span className="text-xl font-bold gradient-brand bg-clip-text text-transparent">+50 XP</span>
+                  <i className={`fa-solid fa-star text-lg ${questCompleted ? 'text-green-500' : 'text-yellow-500'}`}></i>
+                  <span className="text-xl font-bold text-yellow-500">+{dailyQuest?.reward || dailyQuest?.reward_xp || 25} XP</span>
                 </div>
               </div>
             </div>
@@ -273,7 +312,7 @@ const UserDashboard = ({ onNavigate }) => {
               {!loading && books && books.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {books.map((b) => (
-                    <div key={b.books.id} className="group cursor-pointer">
+                    <div key={b.books.id} onClick={() => onNavigate('Book Info', b.books.id)} className="group cursor-pointer">
                       <div className="w-full aspect-[3/4] rounded-lg shadow-md overflow-hidden mb-3 transform group-hover:scale-105 transition-transform bg-bg">
                         {b.books.cover_url ? (
                           <img src={b.books.cover_url} alt={b.books.title} className="w-full h-full object-cover" />
@@ -285,9 +324,13 @@ const UserDashboard = ({ onNavigate }) => {
                       </div>
                       <h4 className="text-sm font-semibold text-text mb-1 line-clamp-2">{b.books.title}</h4>
                       <div className="w-full bg-bg3 rounded-full h-1.5">
-                        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 h-1.5 rounded-full" style={{ width: `${Math.round((b.completion_pct || 0) * 100)}%` }}></div>
+                        <div className={`h-1.5 rounded-full ${b.status === 'completed' ? 'bg-green-500' : 'bg-gradient-to-r from-blue-500 to-cyan-500'}`} style={{ width: `${Math.round((b.completion_pct || 0) * 100)}%` }}></div>
                       </div>
-                      <p className="text-xs text-text3 mt-1">{Math.round((b.completion_pct || 0) * 100)}% complete</p>
+                      <p className="text-xs mt-1">{b.status === 'completed' ? (
+                        <span className="text-green-600 font-medium">Completed</span>
+                      ) : (
+                        <span className="text-text3">{Math.round((b.completion_pct || 0) * 100)}% complete</span>
+                      )}</p>
                     </div>
                   ))}
                 </div>
