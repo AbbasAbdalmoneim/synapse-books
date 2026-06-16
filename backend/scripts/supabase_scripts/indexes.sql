@@ -1,0 +1,1 @@
+CREATE INDEX idx_learning_path_sections_path_id ON public.learning_path_sections(path_id);
