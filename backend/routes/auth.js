@@ -186,11 +186,86 @@ router.put('/change-password', authenticate, async (req, res, next) => {
       return res.status(400).json({ error: 'New password must be at least 6 characters.' });
     }
 
-    const { error } = await supabase.auth.updateUser({ password: new_password });
+    // Verify current password by attempting to sign in
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: req.user.email,
+      password: current_password,
+    });
+
+    if (signInError) {
+      return res.status(400).json({ error: 'Current password is incorrect.' });
+    }
+
+    // Update password via admin API (bypasses session requirement)
+    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
+      req.user.id,
+      { password: new_password }
+    );
+
+    if (updateError) return res.status(400).json({ error: updateError.message });
+
+    res.json({ message: 'Password updated successfully.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── POST /api/auth/forgot-password ─────────────────────────────
+// Sends a password reset email to the user.
+// Body: { email }
+router.post('/forgot-password', async (req, res, next) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required.' });
+    }
+
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${frontendUrl}/?page=ResetPassword`,
+    });
 
     if (error) return res.status(400).json({ error: error.message });
 
-    res.json({ message: 'Password updated successfully.' });
+    res.json({ message: 'Check your email for the password reset link.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── POST /api/auth/reset-password-confirm ──────────────────────
+// Sets a new password using a recovery access token.
+// Body: { access_token, password }
+router.post('/reset-password-confirm', async (req, res, next) => {
+  try {
+    const { access_token, password } = req.body;
+
+    if (!access_token || !password) {
+      return res.status(400).json({ error: 'Access token and new password are required.' });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    }
+
+    // Create a temporary client with the recovery token so updateUser works
+    const { createClient } = require('@supabase/supabase-js');
+    const tempClient = createClient(
+      process.env.SUPABASE_URL,
+      process.env.SUPABASE_ANON_KEY,
+      {
+        global: { headers: { Authorization: `Bearer ${access_token}` } },
+        auth: { autoRefreshToken: false, persistSession: false },
+      }
+    );
+
+    const { error } = await tempClient.auth.updateUser({ password });
+
+    if (error) return res.status(400).json({ error: error.message });
+
+    res.json({ message: 'Password has been reset successfully. You can now log in with your new password.' });
   } catch (err) {
     next(err);
   }
