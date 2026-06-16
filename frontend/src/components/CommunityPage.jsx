@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import ConfirmModal from './ConfirmModal';
 import {
   ArrowUp, ArrowDown, MessageSquare, Share2, Bookmark, Flame,
   Plus, X, Loader2, AlertCircle, Send, Hash, Trash2, ChevronDown, ChevronUp,
-  BookmarkCheck
+  BookmarkCheck, Search
 } from 'lucide-react';
 
 function formatTag(tag) {
@@ -63,6 +63,19 @@ const CommunityPage = () => {
   const [shareFeedback, setShareFeedback] = useState(null);
   const [deletingPosts, setDeletingPosts] = useState({});
   const [confirmDelete, setConfirmDelete] = useState(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredPosts = useMemo(() => {
+    if (!searchQuery.trim()) return posts;
+    const q = searchQuery.toLowerCase().trim();
+    return posts.filter(p =>
+      p.title?.toLowerCase().includes(q) ||
+      p.content?.toLowerCase().includes(q) ||
+      (p.tags || []).some(t => t.toLowerCase().includes(q)) ||
+      p.author_name?.toLowerCase().includes(q)
+    );
+  }, [posts, searchQuery]);
 
   const [newTitle, setNewTitle] = useState('');
   const [newContent, setNewContent] = useState('');
@@ -495,6 +508,24 @@ const CommunityPage = () => {
             </button>
           ))}
         </div>
+        <div className="relative mt-3">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text3" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder="Search posts by title, content, tags, or author..."
+            className="w-full bg-bg border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-text placeholder:text-text3 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent/30 transition-all"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-text3 hover:text-text transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </section>
 
       <div className="grid grid-cols-12 gap-6 p-8">
@@ -514,16 +545,16 @@ const CommunityPage = () => {
             </div>
           )}
 
-          {!loading && !error && posts.length === 0 && (
+          {!loading && !error && filteredPosts.length === 0 && (
             <div className="flex flex-col items-center justify-center py-20 text-text2">
               <MessageSquare className="w-12 h-12 mb-4 opacity-50" />
               <p className="text-lg font-semibold text-text mb-1">
-                {sort === 'mine' ? "You haven't posted yet" : sort === 'saved' ? "You haven't saved any posts yet" : 'No posts yet'}
+                {searchQuery ? 'No posts match your search' : sort === 'mine' ? "You haven't posted yet" : sort === 'saved' ? "You haven't saved any posts yet" : 'No posts yet'}
               </p>
               <p className="text-sm mb-4">
-                {sort === 'mine' ? 'Share your thoughts with the community!' : sort === 'saved' ? 'Save posts you find interesting to read later' : 'Be the first to start a discussion!'}
+                {searchQuery ? 'Try different keywords or clear the search' : sort === 'mine' ? 'Share your thoughts with the community!' : sort === 'saved' ? 'Save posts you find interesting to read later' : 'Be the first to start a discussion!'}
               </p>
-              {sort !== 'mine' && sort !== 'saved' && (
+              {!searchQuery && sort !== 'mine' && sort !== 'saved' && (
                 <button onClick={() => setShowCreateModal(true)} className="px-6 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl font-bold text-white text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all cursor-pointer">
                   Create First Post
                 </button>
@@ -531,7 +562,7 @@ const CommunityPage = () => {
             </div>
           )}
 
-          {!loading && !error && posts.map(renderPost)}
+          {!loading && !error && filteredPosts.map(renderPost)}
         </div>
 
         <aside className="hidden lg:block lg:col-span-4 space-y-6">
