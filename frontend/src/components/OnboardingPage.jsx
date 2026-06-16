@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, Code, Brain, Shield, Database, Smartphone, BookOpen, Video, Terminal, ArrowRight, Check } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 
-const OnboardingPage = ({ onComplete }) => {
+const OnboardingPage = ({ onComplete, onThemeChange }) => {
   const [step, setStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -158,7 +158,10 @@ const OnboardingPage = ({ onComplete }) => {
           {themeOptions.map((opt) => (
             <button
               key={opt.id}
-              onClick={() => setFormData(prev => ({ ...prev, theme: opt.id }))}
+              onClick={() => {
+                setFormData(prev => ({ ...prev, theme: opt.id }));
+                if (onThemeChange) onThemeChange(opt.id === 'dark');
+              }}
               className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-3 transition-all ${
                 formData.theme === opt.id
                   ? 'border-orange-500 bg-orange-500/10 text-orange-600'

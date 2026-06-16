@@ -222,7 +222,7 @@ const PageWrapper = () => {
   if (isAuthenticated) {
     pages.push({
       name: 'Onboarding',
-      component: <OnboardingPage onComplete={() => navigateTo('Dashboard')} />
+      component: <OnboardingPage onComplete={() => navigateTo('Dashboard')} onThemeChange={setIsDarkMode} />
     });
 
     if (isAdmin) {
