@@ -62,10 +62,7 @@ const PageWrapper = () => {
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [selectedLearningPathId, setSelectedLearningPathId] = useState(null);
   const [selectedNoteId, setSelectedNoteId] = useState(null);
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    const savedTheme = localStorage.getItem('theme');
-    return savedTheme ? savedTheme === 'dark' : false;
-  });
+  const [isDarkMode, setIsDarkMode] = useState(false);
 
   useEffect(() => {
     if (isDarkMode) {

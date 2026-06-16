@@ -184,6 +184,79 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
               </div>
             </div>
 
+            {/* Search Results Section */}
+            {searchQuery && (
+            <div className="mb-8">
+              <div className="flex items-center justify-between mb-8">
+                <h3 className="text-xl font-display font-bold text-text flex items-center gap-2">
+                  <Search className="w-5 h-5 text-cyan-600" />
+                  AI Results for: <span className="text-purple-700 italic">"{searchQuery}"</span>
+                </h3>
+                <span className="text-xs font-bold text-text3 uppercase tracking-widest">{searchResults.length} results found</span>
+              </div>
+
+              <div className="space-y-6">
+                {isSearching ? (
+                  <div className="text-center py-12">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+                    <p className="text-text2">Analyzing semantic vectors...</p>
+                  </div>
+                ) : searchResults.length === 0 ? (
+                  <div className="text-center py-12">
+                    <p className="text-text2">No relevant semantic results found.</p>
+                  </div>
+                ) : searchResults.map((result, idx) => (
+                  <div key={idx} onClick={() => onBookSelect && onBookSelect(result.book_id)} className="bg-bg2 rounded-3xl p-8 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer">
+                    <div className="flex flex-col md:flex-row gap-8">
+                      {/* Thumbnail */}
+                      <div className="shrink-0 flex justify-center">
+                        <div className={`w-32 h-44 rounded-2xl overflow-hidden shadow-xl bg-gradient-to-br from-purple-500/10 to-cyan-500/5 flex items-center justify-center border border-border group-hover:scale-105 transition-transform duration-500`}>
+                          <div className="text-center p-4">
+                            <BookOpen className="w-12 h-12 text-purple-600 mb-2 mx-auto" />
+                            <p className="text-[10px] font-bold text-text2 uppercase leading-tight line-clamp-2">{result.book_title}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Content */}
+                      <div className="flex-1">
+                        <div className="mb-6">
+                          <div className="flex flex-wrap items-center gap-3 mb-2">
+                            <h4 className="text-2xl font-display font-bold text-text break-words line-clamp-2" title={result.book_title}>{result.book_title}</h4>
+                            <span className={`px-2.5 py-1 bg-accent-soft text-purple-700 border-accent/20 rounded-lg text-[10px] font-bold border uppercase tracking-wider`}>
+                              {result.score} Score
+                            </span>
+                          </div>
+                          <p className="text-cyan-600 font-bold text-sm mb-3 uppercase tracking-tight">{result.chapter || 'Content Match'}</p>
+                          <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-text3 uppercase tracking-tighter">
+                            <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {result.author || 'Unknown Author'}</span>
+                          </div>
+                        </div>
+
+                        <div className="bg-bg rounded-2xl p-6 border border-border mb-6 relative">
+                          <Sparkles className="w-4 h-4 text-purple-600 absolute -top-2 -left-2 bg-bg2 rounded-full p-0.5" />
+                          <p className="text-text2 leading-relaxed text-base italic">
+                            {result.text}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="flex items-center gap-6 text-[10px] font-bold text-text3 uppercase tracking-widest">
+                            <span className="flex items-center gap-2"><BookOpen className="w-3.5 h-3.5" /> Page {result.page || '?'}</span>
+                          </div>
+                          <button className="px-6 py-3 bg-text text-bg rounded-xl font-bold text-sm hover:bg-purple-700 hover:text-white transition-all flex items-center gap-2 shadow-lg">
+                            Open Chapter
+                            <ArrowRight className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            )}
+
             {/* User Books Section */}
             <div className="mb-8">
               <div className="flex items-center justify-between mb-6">
@@ -263,81 +336,6 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
             </div>
           </div>
         </section>
-
-        {/* Search Results Section */}
-        {searchQuery && (
-        <section className="px-6 lg:px-12 pb-12">
-          <div className="max-w-5xl mx-auto">
-            <div className="flex items-center justify-between mb-8">
-              <h3 className="text-xl font-display font-bold text-text flex items-center gap-2">
-                <Search className="w-5 h-5 text-cyan-600" />
-                AI Results for: <span className="text-purple-700 italic">"{searchQuery}"</span>
-              </h3>
-              <span className="text-xs font-bold text-text3 uppercase tracking-widest">{searchResults.length} results found</span>
-            </div>
-
-            <div className="space-y-6">
-              {isSearching ? (
-                <div className="text-center py-12">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-                  <p className="text-text2">Analyzing semantic vectors...</p>
-                </div>
-              ) : searchResults.length === 0 ? (
-                <div className="text-center py-12">
-                  <p className="text-text2">No relevant semantic results found.</p>
-                </div>
-              ) : searchResults.map((result, idx) => (
-                <div key={idx} onClick={() => onBookSelect && onBookSelect(result.book_id)} className="bg-bg2 rounded-3xl p-8 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer">
-                  <div className="flex flex-col md:flex-row gap-8">
-                    {/* Thumbnail */}
-                    <div className="shrink-0 flex justify-center">
-                      <div className={`w-32 h-44 rounded-2xl overflow-hidden shadow-xl bg-gradient-to-br from-purple-500/10 to-cyan-500/5 flex items-center justify-center border border-border group-hover:scale-105 transition-transform duration-500`}>
-                        <div className="text-center p-4">
-                          <BookOpen className="w-12 h-12 text-purple-600 mb-2 mx-auto" />
-                          <p className="text-[10px] font-bold text-text2 uppercase leading-tight line-clamp-2">{result.book_title}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1">
-                      <div className="mb-6">
-                        <div className="flex flex-wrap items-center gap-3 mb-2">
-                          <h4 className="text-2xl font-display font-bold text-text break-words line-clamp-2" title={result.book_title}>{result.book_title}</h4>
-                          <span className={`px-2.5 py-1 bg-accent-soft text-purple-700 border-accent/20 rounded-lg text-[10px] font-bold border uppercase tracking-wider`}>
-                            {result.score} Score
-                          </span>
-                        </div>
-                        <p className="text-cyan-600 font-bold text-sm mb-3 uppercase tracking-tight">{result.chapter || 'Content Match'}</p>
-                        <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-text3 uppercase tracking-tighter">
-                          <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {result.author || 'Unknown Author'}</span>
-                        </div>
-                      </div>
-
-                      <div className="bg-bg rounded-2xl p-6 border border-border mb-6 relative">
-                        <Sparkles className="w-4 h-4 text-purple-600 absolute -top-2 -left-2 bg-bg2 rounded-full p-0.5" />
-                        <p className="text-text2 leading-relaxed text-base italic">
-                          {result.text}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-6 text-[10px] font-bold text-text3 uppercase tracking-widest">
-                          <span className="flex items-center gap-2"><BookOpen className="w-3.5 h-3.5" /> Page {result.page || '?'}</span>
-                        </div>
-                        <button className="px-6 py-3 bg-text text-bg rounded-xl font-bold text-sm hover:bg-purple-700 hover:text-white transition-all flex items-center gap-2 shadow-lg">
-                          Open Chapter
-                          <ArrowRight className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-        )}
 
         {/* Library Section */}
         <section className="px-6 lg:px-12 pb-12">
