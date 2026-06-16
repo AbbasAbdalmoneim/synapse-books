@@ -22,7 +22,9 @@ import {
   Globe,
   Monitor,
   Sun,
-  Moon
+  Moon,
+  CheckCircle,
+  AlertCircle
 } from 'lucide-react';
 
 const getInitials = (name) => {
@@ -72,6 +74,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
     confirm_password: ''
   });
   const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState(null); // { type: 'success'|'error', text }
 
   const [notifications, setNotifications] = useState({
     email: true,
@@ -210,11 +213,12 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
       return;
     }
     if (passwordData.new_password !== passwordData.confirm_password) {
-      alert('New passwords do not match.');
+      setPasswordMessage({ type: 'error', text: 'New passwords do not match.' });
       return;
     }
 
     setChangingPassword(true);
+    setPasswordMessage(null);
     try {
       const res = await apiFetch('/api/auth/change-password', {
         method: 'PUT',
@@ -229,11 +233,11 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
         throw new Error(errData.error || 'Failed to update password');
       }
 
-      alert('Password updated successfully.');
+      setPasswordMessage({ type: 'success', text: 'Password updated successfully.' });
       setPasswordData({ current_password: '', new_password: '', confirm_password: '' });
     } catch (err) {
       console.error(err);
-      alert('Failed to update password: ' + err.message);
+      setPasswordMessage({ type: 'error', text: 'Failed to update password: ' + err.message });
     } finally {
       setChangingPassword(false);
     }
@@ -460,6 +464,16 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
                 </div>
               </div>
               
+              {passwordMessage && (
+                <div className={`px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2 ${
+                  passwordMessage.type === 'success'
+                    ? 'bg-green-500/10 text-green-500 border border-green-500/20'
+                    : 'bg-red-500/10 text-red-500 border border-red-500/20'
+                }`}>
+                  {passwordMessage.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+                  {passwordMessage.text}
+                </div>
+              )}
               <div className="flex justify-between items-center pt-2">
                 <a href="#" className="text-sm text-accent hover:text-cyan-500 transition-colors font-medium underline underline-offset-4">Forgot Password?</a>
                 <button 

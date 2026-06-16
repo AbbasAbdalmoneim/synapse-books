@@ -223,15 +223,19 @@ router.post('/forgot-password', async (req, res, next) => {
 
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${frontendUrl}/?page=ResetPassword`,
     });
 
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      console.error('Supabase resetPasswordForEmail error:', error);
+      return res.status(400).json({ error: error.message });
+    }
 
     res.json({ message: 'Check your email for the password reset link.' });
   } catch (err) {
-    next(err);
+    console.error('Forgot-password catch error:', err);
+    res.status(500).json({ error: 'Failed to send reset email. Please try again later.' });
   }
 });
 
