@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import ConfirmModal from './ConfirmModal';
 import {
@@ -308,11 +308,11 @@ const CommunityPage = () => {
 
             {!isLoading && postComments.map(comment => (
               <div key={comment.id} className="flex gap-3 bg-bg rounded-xl p-3 border border-border">
-                <img
-                  src={`https://ui-avatars.com/api/?name=${encodeURIComponent(comment.author_name)}&background=7c6dfa&color=fff&bold=true&size=32`}
-                  alt={comment.author_name}
-                  className="w-8 h-8 rounded-full shrink-0"
-                />
+                {comment.author_avatar ? (
+                  <img src={toAbsoluteUrl(comment.author_avatar)} alt={comment.author_name} className="w-8 h-8 rounded-full shrink-0 object-cover" />
+                ) : (
+                  <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(comment.author_name)}&background=7c6dfa&color=fff&bold=true&size=32`} alt={comment.author_name} className="w-8 h-8 rounded-full shrink-0" />
+                )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <span className="font-semibold text-text text-sm">{comment.author_name}</span>
@@ -389,11 +389,11 @@ const CommunityPage = () => {
 
           <div className="flex-1 min-w-0">
             <div className="flex items-start gap-4 mb-4">
-              <img
-                src={`https://ui-avatars.com/api/?name=${encodeURIComponent(post.author_name)}&background=7c6dfa&color=fff&bold=true`}
-                alt={post.author_name}
-                className="w-12 h-12 rounded-full shadow-sm shrink-0"
-              />
+              {post.author_avatar ? (
+                <img src={toAbsoluteUrl(post.author_avatar)} alt={post.author_name} className="w-12 h-12 rounded-full shadow-sm shrink-0 object-cover" />
+              ) : (
+                <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(post.author_name)}&background=7c6dfa&color=fff&bold=true`} alt={post.author_name} className="w-12 h-12 rounded-full shadow-sm shrink-0" />
+              )}
               <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 mb-2 flex-wrap">
                     <span className="font-bold text-text truncate max-w-[200px]">{post.author_name}</span>

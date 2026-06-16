@@ -3,24 +3,31 @@ const { supabaseAdmin } = require('../lib/supabase');
 const { authenticate } = require('../middleware/authenticate');
 const router = express.Router();
 
-// ── Helper: attach user votes + saves ─────────────────────────
+// ── Helper: attach user votes + saves + avatars ──────────────
 async function attachUserData(posts, userId) {
   if (!posts?.length) return;
   const postIds = posts.map(p => p.id);
 
   const voteMap = {};
   const saveSet = new Set();
+  const userIds = [...new Set(posts.map(p => p.user_id))];
+  let avatarMap = {};
 
   await Promise.allSettled([
     supabaseAdmin.from('community_votes').select('post_id, vote_type').eq('user_id', userId).in('post_id', postIds)
       .then(({ data }) => { if (data) data.forEach(v => { voteMap[v.post_id] = v.vote_type; }); }),
     supabaseAdmin.from('community_saves').select('post_id').eq('user_id', userId).in('post_id', postIds)
       .then(({ data }) => { if (data) data.forEach(s => saveSet.add(s.post_id)); }),
+    userIds.length > 0
+      ? supabaseAdmin.from('users').select('id, avatar_url').in('id', userIds)
+          .then(({ data }) => { if (data) data.forEach(u => { avatarMap[u.id] = u.avatar_url; }); })
+      : Promise.resolve(),
   ]);
 
   posts.forEach(p => {
     p.userVote = voteMap[p.id] || 0;
     p.isSaved = saveSet.has(p.id);
+    p.author_avatar = avatarMap[p.user_id] || '';
   });
 }
 
@@ -147,12 +154,13 @@ router.post('/', authenticate, async (req, res, next) => {
 
     const { data: userData } = await supabaseAdmin
       .from('users')
-      .select('full_name, role')
+      .select('full_name, role, avatar_url')
       .eq('id', userId)
       .single();
 
     const authorName = userData?.full_name || 'Anonymous';
     const authorRole = userData?.role || '';
+    const authorAvatar = userData?.avatar_url || '';
 
     const tagArray = typeof tags === 'string'
       ? tags.split(',').map(t => t.trim().replace(/^#/, '')).filter(Boolean)
@@ -174,6 +182,7 @@ router.post('/', authenticate, async (req, res, next) => {
     if (error) throw error;
     data.userVote = 0;
     data.isSaved = false;
+    data.author_avatar = authorAvatar;
 
     res.status(201).json({ post: data });
   } catch (err) {
@@ -333,8 +342,21 @@ router.get('/:id/comments', authenticate, async (req, res, next) => {
 
     if (error) throw error;
 
-    // Mark user's own comments
-    if (comments) comments.forEach(c => { c.isOwn = c.user_id === userId; });
+    // Mark user's own comments + attach avatar_url
+    if (comments?.length) {
+      const commentUserIds = [...new Set(comments.map(c => c.user_id))];
+      const { data: commentUsers } = await supabaseAdmin
+        .from('users')
+        .select('id, avatar_url')
+        .in('id', commentUserIds);
+      const commentAvatarMap = {};
+      if (commentUsers) commentUsers.forEach(u => { commentAvatarMap[u.id] = u.avatar_url; });
+
+      comments.forEach(c => {
+        c.isOwn = c.user_id === userId;
+        c.author_avatar = commentAvatarMap[c.user_id] || '';
+      });
+    }
 
     res.json({ comments: comments || [] });
   } catch (err) {
@@ -357,12 +379,13 @@ router.post('/:id/comments', authenticate, async (req, res, next) => {
     // Get author info
     const { data: userData } = await supabaseAdmin
       .from('users')
-      .select('full_name, role')
+      .select('full_name, role, avatar_url')
       .eq('id', userId)
       .single();
 
     const authorName = userData?.full_name || 'Anonymous';
     const authorRole = userData?.role || '';
+    const authorAvatar = userData?.avatar_url || '';
 
     // Insert comment
     const { data: comment, error } = await supabaseAdmin
@@ -379,6 +402,7 @@ router.post('/:id/comments', authenticate, async (req, res, next) => {
 
     if (error) throw error;
     comment.isOwn = true;
+    comment.author_avatar = authorAvatar;
 
     // Increment comments_count on post
     await supabaseAdmin.rpc('inc_comm_count', { pid: postId });
