@@ -56,17 +56,18 @@ const ResetPasswordPage = ({ onNavigate }) => {
         method: 'POST',
         body: JSON.stringify({ email }),
       });
-      const data = await res.json();
+      let data;
+      try { data = await res.json(); } catch { data = {}; }
       if (res.ok) {
         setStatus('success');
         setMessage(data.message || 'Check your email for the reset link.');
       } else {
         setStatus('error');
-        setMessage(data.error || 'Failed to send reset link. Try again.');
+        setMessage(data.error || `Server error (${res.status}). Please try again.`);
       }
-    } catch {
+    } catch (err) {
       setStatus('error');
-      setMessage('Network error. Please try again later.');
+      setMessage(err?.message || 'Network error. Please try again later.');
     }
   };
 
@@ -89,17 +90,18 @@ const ResetPasswordPage = ({ onNavigate }) => {
         method: 'POST',
         body: JSON.stringify({ access_token: recoveryInfo.access_token, password: newPassword }),
       });
-      const data = await res.json();
+      let data;
+      try { data = await res.json(); } catch { data = {}; }
       if (res.ok) {
         setResetStatus('success');
         setMessage(data.message || 'Password reset successfully!');
       } else {
         setResetStatus('error');
-        setMessage(data.error || 'Failed to reset password. The link may have expired.');
+        setMessage(data.error || `Server error (${res.status}). Please try again.`);
       }
-    } catch {
+    } catch (err) {
       setResetStatus('error');
-      setMessage('Network error. Please try again later.');
+      setMessage(err?.message || 'Network error. Please try again later.');
     }
   };
 
