@@ -14,6 +14,7 @@ import PostDetailsPage from './PostDetailsPage';
 import ResetPasswordPage from './ResetPasswordPage';
 import SignUpPage from './SignUpPage';
 import UserDashboard from './UserDashboard';
+import AchievementsPage from './AchievementsPage';
 import NotesPage from './NotesPage';
 import AdminPage from './AdminPage';
 import BookInfoPage from './BookInfoPage';
@@ -45,7 +46,8 @@ import {
   ShieldAlert,
   LogOut,
   Loader2,
-  FileText
+  FileText,
+  Trophy
   } from 'lucide-react';
 
 // Pages that anyone can see without logging in
@@ -225,6 +227,7 @@ const PageWrapper = () => {
     } else {
       pages.push(
         { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
+        { name: 'Achievements', icon: <Trophy className="w-4 h-4" />, component: <AchievementsPage /> },
         { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onNavigate={navigateTo} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onTopicSelect={(topicId) => navigateTo('Topic', null, topicId)} /> },
         { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
         { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
@@ -271,7 +274,7 @@ const PageWrapper = () => {
     <div className="flex flex-col min-h-screen transition-colors duration-300">
       {/* Page Content */}
       <div className="flex-1">
-        {(['Dashboard', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library'].includes(currentPage) || (isAuthenticated && currentPage === 'Contact')) ? (
+        {(['Dashboard', 'Achievements', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library'].includes(currentPage) || (isAuthenticated && currentPage === 'Contact')) ? (
           <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
             {CurrentComponent}
           </DashboardLayout>

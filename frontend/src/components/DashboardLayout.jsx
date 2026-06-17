@@ -60,6 +60,10 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
             <i className="fa-solid fa-file-lines text-lg"></i>
             {!isCollapsed && <span>Notes</span>}
           </a>
+          <a href="#" onClick={(e) => handleNav(e, 'Achievements')} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Achievements' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
+            <i className="fa-solid fa-trophy text-lg"></i>
+            {!isCollapsed && <span>Achievements</span>}
+          </a>
           <a href="#" onClick={(e) => handleNav(e, 'Contact')} className={`flex items-center gap-3 py-3 rounded-xl font-semibold transition-all ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${currentPage === 'Contact' ? 'bg-accent-soft text-purple-700 dark:text-purple-400' : 'text-text2 hover:bg-bg hover:text-text'}`}>
             <i className="fa-solid fa-envelope text-lg"></i>
             {!isCollapsed && <span>Contact</span>}
