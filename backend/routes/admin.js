@@ -787,4 +787,53 @@ async function checkQdrant() {
     return { status: 'Healthy', latency: `${Date.now() - start}ms` };
 }
 
+// GET /api/admin/logs
+router.get('/logs', async (req, res) => {
+    try {
+        const [users, books, quizzes] = await Promise.all([
+            supabaseAdmin.from('users').select('id, email, created_at').order('created_at', { ascending: false }).limit(50),
+            supabaseAdmin.from('books').select('id, title, created_at').order('created_at', { ascending: false }).limit(50),
+            supabaseAdmin.from('quiz_attempts').select('id, user_id, score, created_at').order('created_at', { ascending: false }).limit(50)
+        ]);
+
+        const logs = [];
+
+        (users.data || []).forEach(u => {
+            logs.push({ event: 'New user registered', service: 'Auth', time: u.created_at, type: 'success' });
+        });
+
+        (books.data || []).forEach(b => {
+            logs.push({ event: `Book added: ${b.title}`, service: 'Database', time: b.created_at, type: 'success' });
+        });
+
+        (quizzes.data || []).forEach(q => {
+            logs.push({ event: `Quiz completed (score: ${q.score}%)`, service: 'AI Engine', time: q.created_at, type: 'success' });
+        });
+
+        logs.sort((a, b) => new Date(b.time) - new Date(a.time));
+
+        res.json(logs.slice(0, 100).map((l, i) => ({
+            id: i + 1,
+            event: l.event,
+            service: l.service,
+            time: formatRelativeTime(l.time),
+            type: l.type
+        })));
+    } catch (err) {
+        console.error('Logs Error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+function formatRelativeTime(dateStr) {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    return `${days}d ago`;
+}
+
 module.exports = router;

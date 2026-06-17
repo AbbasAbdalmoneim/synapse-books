@@ -241,6 +241,8 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
   const [allLearningPathsData, setAllLearningPathsData] = useState([]);
   const [healthStats, setHealthStats] = useState({ database: 'Healthy', databaseLatency: '—', aiEngine: 'Healthy', aiEngineLatency: '—', storage: 'Healthy', storageLatency: '—', qdrant: 'Healthy', qdrantLatency: '—' });
   const [traffic, setTraffic] = useState({ requestsPerMin: 0 });
+  const [logs, setLogs] = useState([]);
+  const [visibleLogs, setVisibleLogs] = useState(10);
 
   useEffect(() => {
     apiFetch('/api/admin/stats')
@@ -272,6 +274,11 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
     apiFetch('/api/admin/traffic')
       .then(res => res.json())
       .then(data => setTraffic(data))
+      .catch(() => {});
+
+    apiFetch('/api/admin/logs')
+      .then(res => res.json())
+      .then(data => { setLogs(data); setVisibleLogs(10); })
       .catch(() => {});
 
     apiFetch('/api/admin/books')
@@ -576,13 +583,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
       { name: 'Cloud Storage (R2)', status: healthStats.storage, latency: healthStats.storageLatency, usage: '—', icon: HardDrive, color: 'text-orange-500', bg: 'bg-orange-500/10' },
       { name: 'Vector DB (Qdrant)', status: healthStats.qdrant, latency: healthStats.qdrantLatency, usage: '—', icon: Activity, color: 'text-purple-500', bg: 'bg-purple-500/10' },
     ],
-    logs: [
-      { id: 1, event: 'Book Ingestion Completed', service: 'AI Engine', time: '2 mins ago', type: 'success' },
-      { id: 2, event: 'High Memory Usage Warning', service: 'Storage', time: '15 mins ago', type: 'warning' },
-      { id: 3, event: 'Database Backup Successful', service: 'Database', time: '1 hour ago', type: 'success' },
-      { id: 4, event: 'Failed Login Attempt (Admin)', service: 'Auth', time: '2 hours ago', type: 'error' },
-      { id: 5, event: 'New Vector Index Created', service: 'Qdrant', time: '3 hours ago', type: 'success' },
-    ]
+    logs: logs.length > 0 ? logs : []
   };
 
   return (
@@ -1435,10 +1436,6 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                     </div>
                     <h4 className="text-lg font-bold text-text mb-4">{service.name}</h4>
                     <div className="space-y-3">
-                      <div className="flex justify-between text-xs font-bold text-text3">
-                        <span>Latency</span>
-                        <span className="text-text font-mono">{service.latency}</span>
-                      </div>
                       {service.usage !== '—' && (
                         <>
                           <div className="flex justify-between text-xs font-bold text-text3">
@@ -1466,13 +1463,21 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                       <Clock className="w-6 h-6 text-purple-600" />
                       <h3 className="text-xl font-display font-bold text-text">Recent System Events</h3>
                     </div>
-                    <button className="text-xs font-bold text-purple-600 border border-purple-500/20 px-4 py-2 rounded-xl hover:bg-purple-500/10 transition-all">
+                    <button onClick={() => {
+                      const blob = new Blob([JSON.stringify(logs, null, 2)], { type: 'application/json' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = 'system-logs.json';
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }} className="text-xs font-bold text-purple-600 border border-purple-500/20 px-4 py-2 rounded-xl hover:bg-purple-500/10 transition-all">
                       Export Logs
                     </button>
                   </div>
                   <div className="p-6">
                     <div className="space-y-2">
-                      {healthData.logs.map((log) => (
+                      {healthData.logs.slice(0, visibleLogs).map((log) => (
                         <div key={log.id} className="flex items-center gap-4 p-4 hover:bg-bg/50 rounded-2xl transition-all border border-transparent hover:border-border group">
                           <div className={`w-2 h-2 rounded-full shrink-0 ${
                             log.type === 'success' ? 'bg-green-500' : log.type === 'warning' ? 'bg-orange-500' : 'bg-red-500'
@@ -1486,6 +1491,11 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                         </div>
                       ))}
                     </div>
+                    {visibleLogs < healthData.logs.length && (
+                      <button onClick={() => setVisibleLogs(v => v + 20)} className="w-full mt-4 py-3 text-sm font-bold text-purple-600 border border-purple-500/20 rounded-xl hover:bg-purple-500/10 transition-all">
+                        Load More ({healthData.logs.length - visibleLogs} remaining)
+                      </button>
+                    )}
                   </div>
                 </div>
 
