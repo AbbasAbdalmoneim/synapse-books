@@ -3,11 +3,11 @@ import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { 
   Users, 
-  BookOpen, 
   LayoutDashboard, 
   BarChart3, 
   Settings, 
   Plus, 
+  Search,
   Sun,
   Moon,
   MoreVertical,
@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   TrendingUp,
   BookMarked,
+  BookOpen,
   Activity,
   Database,
   Cpu,
@@ -48,6 +49,17 @@ const SidebarItem = ({ id, label, icon: Icon, activeTab, setActiveTab }) => (
     <span>{label}</span>
   </button>
 );
+
+function formatUptime(seconds) {
+  const d = Math.floor(seconds / 86400);
+  const h = Math.floor((seconds % 86400) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const parts = [];
+  if (d > 0) parts.push(`${d}d`);
+  if (h > 0) parts.push(`${h}h`);
+  parts.push(`${m}m`);
+  return parts.join(' ');
+}
 
 const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
   const { user, logout } = useAuth();
@@ -214,6 +226,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterLevel, setFilterLevel] = useState('');
   const [filterYear, setFilterYear] = useState('');
+  const [bookSearchQuery, setBookSearchQuery] = useState('');
 
   const [dashboardStats, setDashboardStats] = useState({
     users: 0,
@@ -227,6 +240,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
   const [allBooksData, setAllBooksData] = useState([]);
   const [allLearningPathsData, setAllLearningPathsData] = useState([]);
   const [healthStats, setHealthStats] = useState({ database: 'Healthy', databaseLatency: '—', aiEngine: 'Healthy', aiEngineLatency: '—', storage: 'Healthy', storageLatency: '—', qdrant: 'Healthy', qdrantLatency: '—' });
+  const [traffic, setTraffic] = useState({ requestsPerMin: 0 });
 
   useEffect(() => {
     apiFetch('/api/admin/stats')
@@ -254,6 +268,11 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
       .then(res => res.json())
       .then(data => setHealthStats(data))
       .catch(err => console.error('Error fetching admin health:', err));
+
+    apiFetch('/api/admin/traffic')
+      .then(res => res.json())
+      .then(data => setTraffic(data))
+      .catch(() => {});
 
     apiFetch('/api/admin/books')
       .then(res => res.json())
@@ -538,7 +557,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
     author: b.author,
     category: Array.isArray(b.genres) && b.genres.length > 0 ? b.genres[0] : 'General',
     date: b.created_at ? new Date(b.created_at).toLocaleDateString() : 'N/A',
-    cover: b.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png',
+    cover: b.cover_url,
     cover_url: b.cover_url
   }));
 
@@ -872,16 +891,40 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                       <h3 className="text-2xl font-display font-bold text-text">Library Catalog</h3>
                       <p className="text-text3 text-sm mt-1">Manage and organize available learning resources</p>
                     </div>
-                    <button onClick={() => setIsAddingBook(true)} className="px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all flex items-center gap-2 shadow-lg shadow-purple-500/20">
-                      <Plus className="w-5 h-5" /> Add New Book
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text3" />
+                        <input
+                          type="text"
+                          placeholder="Search books..."
+                          value={bookSearchQuery}
+                          onChange={e => setBookSearchQuery(e.target.value)}
+                          className="w-56 bg-bg border border-border rounded-xl pl-10 pr-4 py-3 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all"
+                        />
+                      </div>
+                      <button onClick={() => setIsAddingBook(true)} className="px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all flex items-center gap-2 shadow-lg shadow-purple-500/20">
+                        <Plus className="w-5 h-5" /> Add New Book
+                      </button>
+                    </div>
                   </div>
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {allBooks.map((book) => (
+                    {(bookSearchQuery
+                      ? allBooks.filter(b =>
+                          b.title.toLowerCase().includes(bookSearchQuery.toLowerCase()) ||
+                          b.author.toLowerCase().includes(bookSearchQuery.toLowerCase())
+                        )
+                      : allBooks
+                    ).map((book) => (
                       <div key={book.id} className="bg-bg2 rounded-3xl border border-border overflow-hidden group hover:border-purple-500/30 transition-all shadow-sm cursor-pointer" onClick={() => setPreviewBookId(book.id)}>
                         <div className="aspect-[3/4] relative overflow-hidden">
-                          <img src={book.cover} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" alt="" />
+                          {book.cover ? (
+                            <img src={book.cover} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" alt="" />
+                          ) : (
+                            <div className="w-full h-full bg-bg flex items-center justify-center group-hover:scale-110 transition-transform duration-500">
+                              <BookOpen className="w-16 h-16 text-text3" />
+                            </div>
+                          )}
                           <div className="absolute top-4 left-4">
                             <span className="px-2.5 py-1 bg-black/50 backdrop-blur-md text-white text-[10px] font-bold rounded-lg uppercase tracking-wider">
                               {book.category}
@@ -1453,7 +1496,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                     <div className="space-y-6">
                       <div className="flex items-center justify-between">
                         <div className="space-y-1">
-                          <p className="text-2xl font-black text-text">24.5k</p>
+                          <p className="text-2xl font-black text-text">{(traffic.requestsPerMin || 0).toLocaleString()}</p>
                           <p className="text-[10px] text-text3 uppercase font-bold tracking-widest">Requests/min</p>
                         </div>
                         <Activity className="w-10 h-10 text-blue-500/20" />
@@ -1469,8 +1512,8 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                   <div className="bg-gradient-to-br from-purple-600 to-accent p-8 rounded-[40px] text-white shadow-lg shadow-purple-500/20 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-2xl" />
                     <h4 className="text-lg font-bold mb-2 relative z-10">Uptime Score</h4>
-                    <p className="text-4xl font-black mb-4 relative z-10">99.98%</p>
-                    <p className="text-xs font-medium text-white/80 relative z-10">System has been operational for 42 days without incident.</p>
+                    <p className="text-4xl font-black mb-4 relative z-10">{healthStats.uptime ? formatUptime(healthStats.uptime) : '—'}</p>
+                    <p className="text-xs font-medium text-white/80 relative z-10">Since last server start.</p>
                   </div>
                 </div>
               </div>

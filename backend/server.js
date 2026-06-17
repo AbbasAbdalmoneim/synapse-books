@@ -45,6 +45,19 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(fileupload());
 app.use('/uploads', express.static('uploads'));
 
+// ── Request counter for traffic metric ─────────────────────
+let requestCount = 0;
+let windowStart = Date.now();
+app.use((req, res, next) => {
+  requestCount++;
+  next();
+});
+app.get('/api/admin/traffic', (req, res) => {
+  const elapsed = (Date.now() - windowStart) / 1000;
+  const rps = elapsed > 0 ? requestCount / elapsed : 0;
+  res.json({ requestsPerMin: Math.round(rps * 60) });
+});
+
 // ── Welcome Route (للتأكد من عمل السيرفر) ──────────────────────
 app.get('/', (req, res) => {
     res.send(`

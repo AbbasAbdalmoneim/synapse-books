@@ -745,7 +745,8 @@ router.get('/health', async (req, res) => {
             storage: r2.status,
             storageLatency: r2.latency,
             qdrant: qdrant.status,
-            qdrantLatency: qdrant.latency
+            qdrantLatency: qdrant.latency,
+            uptime: process.uptime()
         });
     } catch (err) {
         res.status(500).json({ error: err.message });
