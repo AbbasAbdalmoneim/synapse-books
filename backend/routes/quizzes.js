@@ -2,6 +2,8 @@ const express = require('express');
 const { supabase, supabaseAdmin } = require('../lib/supabase');
 const { authenticate } = require('../middleware/authenticate');
 const { getQdrantClient, COLLECTIONS } = require('../lib/qdrant');
+const { checkDailyQuestCompletion, getStreakBonus } = require('../lib/quest');
+const { checkBadges } = require('../lib/badges');
 
 const router = express.Router();
 
@@ -223,6 +225,31 @@ router.post('/:id/submit', authenticate, async (req, res, next) => {
         else if (attemptsToday === 2) xpEarned = 15;
         else if (attemptsToday === 3) xpEarned = 10;
         else xpEarned = 5;
+    }
+
+    // Auto-award XP server-side (no client dance needed)
+    if (xpEarned > 0) {
+        const quizBonus = await getStreakBonus(req.user.id, xpEarned);
+        const totalXP = xpEarned + quizBonus;
+        await supabaseAdmin.rpc('increment_xp', { user_id: req.user.id, amount: totalXP });
+        await supabaseAdmin.from('xp_transactions').insert({
+            user_id: req.user.id,
+            amount: xpEarned,
+            source: 'quiz',
+            streak_bonus: quizBonus,
+            total: totalXP
+        }).maybeSingle();
+    }
+
+    // Check daily quest completion
+    if (isSuccess) {
+        await checkDailyQuestCompletion(req.user.id, 'complete_quiz', 1);
+    }
+    if (scorePct >= 1.0) {
+        await checkDailyQuestCompletion(req.user.id, 'perfect_quiz', 1);
+    }
+    if (xpEarned > 0) {
+        await checkBadges(req.user.id);
     }
 
     res.json({

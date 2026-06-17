@@ -1,0 +1,82 @@
+const { supabaseAdmin } = require('./supabase');
+
+// Returns streak XP bonus for a given base amount.
+// 3-6 day streak: +20%. 7+ day streak: +50%.
+async function getStreakBonus(userId, baseAmount) {
+  if (baseAmount <= 0) return 0;
+
+  const { data: streak } = await supabaseAdmin
+    .from('streaks')
+    .select('current_streak')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  const days = streak?.current_streak || 0;
+  if (days >= 7) return Math.floor(baseAmount * 0.5);
+  if (days >= 3) return Math.floor(baseAmount * 0.2);
+  return 0;
+}
+
+// Called after a tracked action (reading pages, completing quiz).
+// Increments daily tracker, then auto-completes quest if threshold met.
+async function checkDailyQuestCompletion(userId, actionToTrack, incrementBy) {
+  const today = new Date().toISOString().split('T')[0];
+
+  // Read current count
+  const { data: existing } = await supabaseAdmin
+    .from('daily_tracker')
+    .select('count')
+    .eq('user_id', userId)
+    .eq('date', today)
+    .eq('action', actionToTrack)
+    .maybeSingle();
+
+  const newCount = (existing?.count || 0) + incrementBy;
+
+  // Upsert with incremented total
+  await supabaseAdmin
+    .from('daily_tracker')
+    .upsert({
+      user_id: userId,
+      date: today,
+      action: actionToTrack,
+      count: newCount,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id,date,action' });
+
+  // Check if user has active quest matching this action
+  const { data: questRow } = await supabaseAdmin
+    .from('daily_quests')
+    .select('id, quest_definitions!inner(*)')
+    .eq('user_id', userId)
+    .eq('date', today)
+    .eq('completed', false)
+    .maybeSingle();
+
+  if (!questRow) return;
+
+  const def = questRow.quest_definitions;
+  if (newCount < def.target) return;
+
+  // Threshold met — auto-complete and award XP
+  const { error: rpcError } = await supabaseAdmin.rpc('increment_xp', {
+    user_id: userId,
+    amount: def.reward
+  });
+  if (rpcError) throw rpcError;
+
+  await supabaseAdmin.from('xp_transactions').insert({
+    user_id: userId,
+    amount: def.reward,
+    source: 'daily_quest',
+    streak_bonus: 0,
+    total: def.reward
+  }).maybeSingle();
+
+  await supabaseAdmin
+    .from('daily_quests')
+    .update({ completed: true, claimed: true })
+    .eq('id', questRow.id);
+}
+
+module.exports = { checkDailyQuestCompletion, getStreakBonus };

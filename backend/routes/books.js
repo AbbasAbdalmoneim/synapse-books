@@ -1,6 +1,7 @@
 const express = require('express');
 const { supabase } = require('../lib/supabase');
 const { authenticate } = require('../middleware/authenticate');
+const { checkDailyQuestCompletion } = require('../lib/quest');
 const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
 const pdfParse = require('pdf-parse');
 const { getQdrantClient, COLLECTIONS } = require('../lib/qdrant');
@@ -369,6 +370,8 @@ router.post('/:id/rate', authenticate, async (req, res, next) => {
       .single();
 
     if (error) return res.status(500).json({ error: error.message });
+
+    await checkDailyQuestCompletion(req.user.id, 'rate_book', 1);
 
     res.json({ message: 'Rating saved', rating: data });
   } catch (err) {

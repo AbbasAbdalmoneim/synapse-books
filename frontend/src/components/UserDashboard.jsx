@@ -9,6 +9,8 @@ const UserDashboard = ({ onNavigate }) => {
     paths: [],
     notes: []
   });
+  const [gamification, setGamification] = useState(null);
+  const [dailyQuest, setDailyQuest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [greeting, setGreeting] = useState('');
 
@@ -22,12 +24,24 @@ const UserDashboard = ({ onNavigate }) => {
 
   useEffect(() => {
     setGreeting(greetings[Math.floor(Math.random() * greetings.length)]);
-    const fetchDashboard = async () => {
+    const fetchData = async () => {
       try {
-        const res = await apiFetch('/api/progress/dashboard');
-        if (res.ok) {
-          const data = await res.json();
+        const [dashboardRes, profileRes, questRes] = await Promise.all([
+          apiFetch('/api/progress/dashboard'),
+          apiFetch(`/api/gamification/profile/${user?.id}`),
+          apiFetch('/api/gamification/daily-quest/today')
+        ]);
+        if (dashboardRes.ok) {
+          const data = await dashboardRes.json();
           setDashboardData(data);
+        }
+        if (profileRes.ok) {
+          const data = await profileRes.json();
+          setGamification(data.profile);
+        }
+        if (questRes.ok) {
+          const data = await questRes.json();
+          setDailyQuest(data);
         }
       } catch (err) {
         console.error("Failed to fetch dashboard data:", err);
@@ -35,8 +49,8 @@ const UserDashboard = ({ onNavigate }) => {
         setLoading(false);
       }
     };
-    fetchDashboard();
-  }, []);
+    if (user?.id) fetchData();
+  }, [user?.id]);
 
   const { books: rawBooks, paths: rawPaths, notes } = dashboardData;
   const books = rawBooks ? rawBooks.filter(b => b && b.books) : [];
@@ -111,7 +125,17 @@ const UserDashboard = ({ onNavigate }) => {
                 <span className="text-xs font-semibold text-text3 uppercase tracking-wider">Total XP</span>
               </div>
               <h3 className="text-3xl font-bold text-text mb-1">{user?.xp_points || 0}</h3>
-              <p className="text-sm text-text3">Keep it up!</p>
+              {gamification?.progress && (
+                <div className="mt-2">
+                  <div className="flex justify-between text-xs text-text3 mb-1">
+                    <span>{gamification.progress.currentXp} / {gamification.progress.nextLevelXp}</span>
+                    <span>{gamification.progress.remaining} to next level</span>
+                  </div>
+                  <div className="w-full bg-bg3 rounded-full h-2 overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full transition-all" style={{ width: `${gamification.progress.percentage}%` }}></div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Current Level Card */}
@@ -132,8 +156,13 @@ const UserDashboard = ({ onNavigate }) => {
                 </div>
                 <span className="text-xs font-semibold text-text3 uppercase tracking-wider">Current Level</span>
               </div>
-              <h3 className="text-3xl font-bold text-text mb-1">Level {user?.level || 1}</h3>
-              <p className="text-sm text-text3">Journey continues</p>
+              <h3 className="text-3xl font-bold text-text mb-1">
+                Level {user?.level || 1}
+                {gamification?.tier && <span className="text-lg ml-2 text-text3">{gamification.tier.icon} {gamification.tier.name}</span>}
+              </h3>
+              {gamification?.rank && (
+                <p className="text-sm text-text3">#{gamification.rank.position} of {gamification.rank.total} learners</p>
+              )}
             </div>
 
             {/* Day Streak Card */}
@@ -145,7 +174,11 @@ const UserDashboard = ({ onNavigate }) => {
                 <span className="text-xs font-semibold text-text3 uppercase tracking-wider">Day Streak</span>
               </div>
               <h3 className="text-3xl font-bold text-text mb-1">{Array.isArray(user?.streaks) ? user?.streaks[0]?.current_streak : user?.streaks?.current_streak || 0} Days</h3>
-              <p className="text-sm text-text3">Keep it going! 🔥</p>
+              {gamification?.streak_days >= 3 && (
+                <p className="text-sm text-orange-500 font-semibold">
+                  {gamification.streak_days >= 7 ? '1.5x XP bonus active!' : '1.2x XP bonus active!'}
+                </p>
+              )}
             </div>
           </section>
 
@@ -214,47 +247,60 @@ const UserDashboard = ({ onNavigate }) => {
               )}
             </div>
 
-            {/* Right: Daily Goals (1 col) */}
+            {/* Right: Daily Quest (1 col) */}
             <div className="bg-bg2 rounded-2xl p-6 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-poppins font-bold text-text">Today's Goals</h2>
-                <div className="relative w-16 h-16">
-                  <svg className="w-16 h-16 transform -rotate-90">
-                    <circle cx="32" cy="32" r="28" stroke="currentColor" className="text-border" strokeWidth="5" fill="none"></circle>
-                    <circle cx="32" cy="32" r="28" stroke="url(#goal-gradient)" strokeWidth="5" fill="none" strokeDasharray="175.84" strokeDashoffset="123" strokeLinecap="round"></circle>
-                    <defs>
-                      <linearGradient id="goal-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#667eea" />
-                        <stop offset="100%" stopColor="#764ba2" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                  <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-purple-600 dark:text-purple-400">30%</span>
-                </div>
-              </div>
-              {/* Goals Checklist */}
-              <div className="space-y-4 mb-6">
-                <label className="flex items-start gap-3 p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
-                  <input type="checkbox" className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Read 1 Chapter</p>
+                <h2 className="text-lg font-poppins font-bold text-text">Today's Quest</h2>
+                {dailyQuest && (
+                  <div className="relative w-16 h-16">
+                    <svg className="w-16 h-16 transform -rotate-90">
+                      <circle cx="32" cy="32" r="28" stroke="currentColor" className="text-border" strokeWidth="5" fill="none"></circle>
+                      <circle cx="32" cy="32" r="28" stroke="url(#goal-gradient)" strokeWidth="5" fill="none" strokeDasharray="175.84" strokeDashoffset={175.84 - (175.84 * (dailyQuest.progress.current / dailyQuest.progress.target))} strokeLinecap="round"></circle>
+                      <defs>
+                        <linearGradient id="goal-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#667eea" />
+                          <stop offset="100%" stopColor="#764ba2" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                    <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-purple-600 dark:text-purple-400">{Math.round((dailyQuest.progress.current / dailyQuest.progress.target) * 100)}%</span>
                   </div>
-                </label>
-                <label className="flex items-start gap-3 p-3 rounded-lg hover:bg-bg transition-all cursor-pointer group">
-                  <input type="checkbox" className="w-5 h-5 rounded border-border bg-bg text-purple-600 focus:ring-purple-500 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-text font-medium group-hover:text-purple-700 dark:group-hover:text-purple-400 transition-colors">Take a Note</p>
+                )}
+              </div>
+
+              {dailyQuest ? (
+                <>
+                  <div className="p-4 bg-bg rounded-xl border border-border mb-4">
+                    <div className="flex items-center gap-3 mb-3">
+                      <span className="text-2xl">{dailyQuest.quest.icon || '🎯'}</span>
+                      <div>
+                        <p className="text-text font-semibold">{dailyQuest.quest.description}</p>
+                        <p className="text-xs text-text3">
+                          {dailyQuest.completed ? 'Completed!' : `${dailyQuest.progress.current} / ${dailyQuest.progress.target}`}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="w-full bg-bg3 rounded-full h-2.5 overflow-hidden">
+                      <div className={`h-full rounded-full transition-all duration-500 ${dailyQuest.completed ? 'bg-green-500' : 'bg-gradient-to-r from-purple-500 to-indigo-500'}`}
+                        style={{ width: `${Math.min(100, (dailyQuest.progress.current / dailyQuest.progress.target) * 100)}%` }}>
+                      </div>
+                    </div>
                   </div>
-                </label>
-              </div>
-              {/* Reward Pill */}
-              <div className="bg-accent-soft border border-accent/20 rounded-xl p-4 text-center">
-                <p className="text-sm text-text2 mb-1">Daily Goal Reward</p>
-                <div className="flex items-center justify-center gap-2">
-                  <i className="fa-solid fa-star text-yellow-500 text-lg"></i>
-                  <span className="text-xl font-bold gradient-brand bg-clip-text text-transparent">+50 XP</span>
+
+                  {/* Reward Pill */}
+                  <div className="bg-accent-soft border border-accent/20 rounded-xl p-4 text-center">
+                    <p className="text-sm text-text2 mb-1">Quest Reward</p>
+                    <div className="flex items-center justify-center gap-2">
+                      <i className="fa-solid fa-star text-yellow-500 text-lg"></i>
+                      <span className="text-xl font-bold gradient-brand bg-clip-text text-transparent">+{dailyQuest.quest.reward} XP</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="text-center py-6 text-text3">
+                  <p>Loading today's quest...</p>
                 </div>
-              </div>
+              )}
             </div>
           </section>
 

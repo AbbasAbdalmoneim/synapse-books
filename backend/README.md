@@ -122,7 +122,7 @@ backend/
 │
 ├── scripts/
 │   ├── ingestFromR2.js            # CLI script — ingest a book directly from terminal
-│   └── increment_xp_function.sql  # Supabase SQL function for atomic XP updates
+│       └── supabase_scripts/functions.sql  # Supabase SQL functions for atomic XP updates
 │
 ├── qdrant_operations/
 │   ├── check_qdrant.js            # Inspect what's stored in Qdrant
@@ -164,7 +164,7 @@ npm install
 1. Create a free project at [supabase.com](https://supabase.com)
 2. Go to **SQL Editor → New Query**
 3. Run `elearning_schema.sql` to create all tables, enums, indexes, RLS policies, and triggers
-4. Run `scripts/increment_xp_function.sql` to create the atomic XP helper function
+4. Run `scripts/supabase_scripts/functions.sql` to create the atomic XP helper function
 5. Go to **Settings → API** and copy your Project URL and keys
 
 ### 3. Configure environment variables
@@ -362,21 +362,12 @@ Auth is manually extracted from the `Authorization` header on each endpoint.
 ### Gamification — `/api/gamification`
 
 | Method | Endpoint | Auth | Description |
-|---|---|---|---|
-| `POST` | `/add-xp` | ✅ | Add XP. Body: `{ xpToAdd, source }`. Applies streak bonus (20% at 3 days, 50% at 7 days). Checks and awards badges automatically. |
+|---|---|---|---|---|
 | `GET` | `/badges/:userId` | — | All earned badges for a user, with full badge metadata. |
 | `GET` | `/leaderboard` | — | Top users by XP. Query: `?limit=10`. Includes streak and rank tier. |
 | `GET` | `/profile/:userId` | — | Full gamification profile: XP, level, tier, rank, badge count, level progress %. |
 | `GET` | `/streak-info/:userId` | — | Streak status, longest streak, next milestone, and bonus multiplier. |
-| `POST` | `/daily-quest/claim` | ✅ | Get or initialize today's daily quest. |
-| `POST` | `/daily-quest/complete` | ✅ | Mark today's quest as completed. Returns XP reward amount. |
-
-**XP sources accepted by `/add-xp`:**
-
-| `source` value | Notes |
-|---|---|
-| `general` | No special treatment |
-| `complete_quiz` / `quiz` | Applies diminishing returns: 25→15→10→5 XP per quiz per day |
+| `GET` | `/daily-quest/today` | ✅ | Today's daily quest (auto-assigned, auto-tracked server-side). |
 
 ---
 

@@ -1,6 +1,8 @@
 const express = require('express');
 const { supabase, supabaseAdmin } = require('../lib/supabase');
 const { authenticate } = require('../middleware/authenticate');
+const { checkDailyQuestCompletion, getStreakBonus } = require('../lib/quest');
+const { checkBadges } = require('../lib/badges');
 
 const router = express.Router();
 
@@ -28,7 +30,7 @@ router.post('/update', authenticate, async (req, res, next) => {
     // Check existing progress to ensure user moved forward
     const { data: existingProgress } = await supabaseAdmin
       .from('user_book_progress')
-      .select('current_page')
+      .select('current_page, last_read_at')
       .eq('user_id', req.user.id)
       .eq('book_id', book_id)
       .single();
@@ -39,6 +41,15 @@ router.post('/update', authenticate, async (req, res, next) => {
     }
 
     const pagesRead = existingProgress ? current_page - existingProgress.current_page : current_page;
+
+    // Anti-abuse: reject if pages claimed too fast (max 2 pages/sec)
+    // Grace: allow if only 1-3 pages or > 5 seconds elapsed (avoids flagging normal skimming)
+    if (existingProgress?.last_read_at && pagesRead > 3) {
+      const elapsed = (new Date() - new Date(existingProgress.last_read_at)) / 1000;
+      if (pagesRead / elapsed > 2) {
+        return res.json({ progress: existingProgress, xp_awarded: 0, message: 'Reading too fast' });
+      }
+    }
 
     const completion_pct = book.total_pages > 0
       ? Math.min(current_page / book.total_pages, 1.0)
@@ -63,18 +74,45 @@ router.post('/update', authenticate, async (req, res, next) => {
 
     if (error) return res.status(500).json({ error: error.message });
 
-    // Award XP: 5 XP per page read
-    await awardXP(req.user.id, pagesRead * 5);
+    // Award XP: 5 XP per page read (capped daily)
+    const pageXP = pagesRead * 5;
+    const DAILY_READING_CAP = 500;
 
-    // Award bonus XP for completing a book
+    const today = new Date().toISOString().split('T')[0];
+    const { data: todayLogs } = await supabaseAdmin
+      .from('xp_transactions')
+      .select('total')
+      .eq('user_id', req.user.id)
+      .eq('source', 'reading')
+      .gte('created_at', today);
+
+    const todayReadingXP = (todayLogs || []).reduce((sum, t) => sum + t.total, 0);
+    const cappedPageXP = Math.max(0, Math.min(pageXP, DAILY_READING_CAP - todayReadingXP));
+
+    if (cappedPageXP > 0) {
+      const readingBonus = await getStreakBonus(req.user.id, cappedPageXP);
+      await awardXP(req.user.id, cappedPageXP, 'reading', readingBonus);
+      await checkDailyQuestCompletion(req.user.id, 'read_10_pages', pagesRead);
+      await checkDailyQuestCompletion(req.user.id, 'read_30_pages', pagesRead);
+      await checkBadges(req.user.id);
+    }
+
+    // Award bonus XP for completing a book (not capped)
     if (isCompleted && (!existingProgress || existingProgress.status !== 'completed')) {
-      await awardXP(req.user.id, 200);
+      const bookBonus = await getStreakBonus(req.user.id, 200);
+      await awardXP(req.user.id, 200, 'book_completion', bookBonus);
+      await checkDailyQuestCompletion(req.user.id, 'complete_book', 1);
+      await checkBadges(req.user.id);
     }
 
     // Update streak
     await updateStreak(req.user.id);
 
-    res.json({ progress, xp_awarded: isCompleted ? (pagesRead * 5) + 200 : pagesRead * 5 });
+    let totalAwarded = cappedPageXP;
+    if (isCompleted && (!existingProgress || existingProgress.status !== 'completed')) {
+      totalAwarded += 200;
+    }
+    res.json({ progress, xp_awarded: totalAwarded });
   } catch (err) {
     next(err);
   }
@@ -154,10 +192,21 @@ router.post('/:bookId/reset', authenticate, async (req, res, next) => {
 
 // ── Helper: Award XP to a user ────────────────────────────────
 // Uses supabaseAdmin to bypass RLS (XP is updated server-side only).
-async function awardXP(userId, amount) {
+async function awardXP(userId, amount, source = 'reading', streakBonus = 0) {
+  const total = amount + streakBonus;
+
   // Postgres RPC call — runs a server-side function to safely increment XP
   // without a race condition (two requests incrementing at the same time)
-  await supabaseAdmin.rpc('increment_xp', { user_id: userId, amount });
+  await supabaseAdmin.rpc('increment_xp', { user_id: userId, amount: total });
+
+  // Log transaction for audit trail
+  await supabaseAdmin.from('xp_transactions').insert({
+    user_id: userId,
+    amount,
+    source,
+    streak_bonus: streakBonus,
+    total
+  }).maybeSingle();
 }
 
 // ── Helper: Update user's daily streak ───────────────────────

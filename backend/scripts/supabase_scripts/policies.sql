@@ -25,6 +25,10 @@ ALTER TABLE public.user_badges        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.streaks            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bookmarks          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notes              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.xp_transactions    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.daily_quests       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quest_definitions    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.daily_tracker        ENABLE ROW LEVEL SECURITY;
 
 -- ═══════════════════════════════════════════════════════════
 -- USERS

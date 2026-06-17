@@ -1,5 +1,6 @@
 const express = require('express');
 const { supabase, supabaseAdmin } = require('../lib/supabase');
+const { checkDailyQuestCompletion } = require('../lib/quest');
 const router = express.Router();
 
 // GET /api/notes
@@ -91,6 +92,7 @@ router.post('/', async (req, res) => {
                 .single();
             if (error) throw error;
             result = data;
+            await checkDailyQuestCompletion(user.id, 'take_note', 1);
         }
 
         res.json({ success: true, note: result });

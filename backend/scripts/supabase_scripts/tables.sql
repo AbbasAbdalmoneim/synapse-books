@@ -146,25 +146,47 @@ CREATE TABLE public.quiz_attempts (
   CONSTRAINT quiz_attempts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id),
   CONSTRAINT quiz_attempts_quiz_id_fkey FOREIGN KEY (quiz_id) REFERENCES public.quizzes(id)
 );
+DROP TABLE IF EXISTS public.user_badges CASCADE;
+DROP TABLE IF EXISTS public.badges CASCADE;
+
 CREATE TABLE public.badges (
-  id uuid NOT NULL DEFAULT gen_random_uuid(),
-  name text NOT NULL UNIQUE,
-  description text,
-  icon_url text,
-  criteria_type USER-DEFINED NOT NULL,
-  criteria_value jsonb NOT NULL DEFAULT '{}'::jsonb,
-  created_at timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT badges_pkey PRIMARY KEY (id)
+  id text NOT NULL PRIMARY KEY,
+  name text NOT NULL,
+  description text NOT NULL,
+  icon text NOT NULL DEFAULT '🏅',
+  condition jsonb NOT NULL
 );
+
 CREATE TABLE public.user_badges (
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL,
-  badge_id uuid NOT NULL,
-  earned_at timestamp with time zone NOT NULL DEFAULT now(),
+  badge_id text NOT NULL REFERENCES public.badges(id),
+  earned_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT user_badges_pkey PRIMARY KEY (id),
-  CONSTRAINT user_badges_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id),
-  CONSTRAINT user_badges_badge_id_fkey FOREIGN KEY (badge_id) REFERENCES public.badges(id)
+  CONSTRAINT user_badges_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id)
 );
+
+INSERT INTO public.badges (id, name, description, icon, condition) VALUES
+  ('first_steps',    'First Steps',    'Earn your first 10 XP',             '👟', '{"type":"xp_total","op":">=","value":10}'),
+  ('xp_1000',        'Century Club',   'Earn 1000 XP',                      '⭐', '{"type":"xp_total","op":">=","value":1000}'),
+  ('xp_5000',        'XP Master',      'Earn 5000 XP',                      '🌟', '{"type":"xp_total","op":">=","value":5000}'),
+  ('rookie_reader',  'Rookie Reader',  'Reach Level 2',                     '📖', '{"type":"level","op":">=","value":2}'),
+  ('avid_reader',    'Avid Reader',    'Reach Level 5',                     '📚', '{"type":"level","op":">=","value":5}'),
+  ('book_worm',      'Book Worm',      'Reach Level 10',                    '🐛', '{"type":"level","op":">=","value":10}'),
+  ('master_scholar', 'Master Scholar', 'Reach Level 15',                    '🎓', '{"type":"level","op":">=","value":15}'),
+  ('legend',         'Legend',         'Reach Level 20',                    '👑', '{"type":"level","op":">=","value":20}'),
+  ('streak_3',       'On Fire',        '3-day streak',                      '🔥', '{"type":"streak","op":">=","value":3}'),
+  ('streak_7',       'Unstoppable',    '7-day streak',                      '⚡', '{"type":"streak","op":">=","value":7}'),
+  ('streak_30',      'Dedicated',      '30-day streak',                     '💪', '{"type":"streak","op":">=","value":30}'),
+  ('book_5',         'Bookworm',       'Finish 5 books',                    '📚', '{"type":"books_completed","op":">=","value":5}'),
+  ('book_20',        'Bibliophile',    'Finish 20 books',                   '📚', '{"type":"books_completed","op":">=","value":20}'),
+  ('explorer',       'Explorer',       'Start 5 different books',           '🗺️', '{"type":"books_started","op":">=","value":5}'),
+  ('quiz_10',        'Quiz Taker',     'Pass 10 quizzes',                   '🧠', '{"type":"quizzes_passed","op":">=","value":10}'),
+  ('perfectionist',  'Perfectionist',  'Get 100% on 5 quizzes',            '🎯', '{"type":"perfect_quizzes","op":">=","value":5}'),
+  ('notes_5',        'Note Taker',     'Write 5 notes',                    '📝', '{"type":"notes_taken","op":">=","value":5}'),
+  ('critic',         'Critic',         'Rate 10 books',                     '⭐', '{"type":"books_rated","op":">=","value":10}'),
+  ('dedicated',      'Dedicated',      'Complete 10 daily quests',          '🎖️', '{"type":"quests_completed","op":">=","value":10}')
+ON CONFLICT (id) DO NOTHING;
 CREATE TABLE public.streaks (
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL UNIQUE,
@@ -231,4 +253,65 @@ CREATE TABLE public.book_ratings (
   CONSTRAINT book_ratings_pkey PRIMARY KEY (id),
   CONSTRAINT book_ratings_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.books(id),
   CONSTRAINT book_ratings_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id)
+);
+
+CREATE TABLE public.xp_transactions (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  amount integer NOT NULL,
+  source text NOT NULL,
+  streak_bonus integer NOT NULL DEFAULT 0,
+  total integer NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT xp_transactions_pkey PRIMARY KEY (id),
+  CONSTRAINT xp_transactions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id)
+);
+
+CREATE INDEX idx_xp_transactions_user_source_date
+  ON public.xp_transactions (user_id, source, created_at);
+
+CREATE TABLE public.quest_definitions (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  action text NOT NULL UNIQUE,
+  description text NOT NULL,
+  reward integer NOT NULL,
+  target integer NOT NULL DEFAULT 1,
+  icon text DEFAULT '🎯',
+  CONSTRAINT quest_definitions_pkey PRIMARY KEY (id)
+);
+
+INSERT INTO public.quest_definitions (action, description, reward, target, icon) VALUES
+  ('read_10_pages', 'Read 10 pages', 20, 10, '📖'),
+  ('read_30_pages', 'Read 30 pages', 40, 30, '📚'),
+  ('complete_quiz', 'Complete a quiz', 25, 1, '🧠'),
+  ('perfect_quiz', 'Get 100% on a quiz', 30, 1, '🌟'),
+  ('take_note', 'Take a note', 15, 1, '📝'),
+  ('chat_session', 'Chat with the tutor', 15, 1, '💬'),
+  ('rate_book', 'Rate a book', 10, 1, '⭐'),
+  ('complete_book', 'Finish a book', 50, 1, '✅')
+ON CONFLICT (action) DO NOTHING;
+
+DROP TABLE IF EXISTS public.daily_quests CASCADE;
+
+CREATE TABLE public.daily_quests (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  date date NOT NULL,
+  quest_id uuid NOT NULL,
+  completed boolean NOT NULL DEFAULT false,
+  claimed boolean NOT NULL DEFAULT false,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT daily_quests_pkey PRIMARY KEY (id),
+  CONSTRAINT daily_quests_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id),
+  CONSTRAINT daily_quests_quest_id_fkey FOREIGN KEY (quest_id) REFERENCES public.quest_definitions(id)
+);
+
+CREATE TABLE public.daily_tracker (
+  user_id uuid NOT NULL,
+  date date NOT NULL,
+  action text NOT NULL,
+  count integer NOT NULL DEFAULT 0,
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, date, action),
+  CONSTRAINT daily_tracker_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id)
 );

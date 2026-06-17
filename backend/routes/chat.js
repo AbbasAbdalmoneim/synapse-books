@@ -4,6 +4,7 @@ const { client, COLLECTIONS, getQdrantClient } = require('../lib/qdrant');
 const ai = require('../lib/ai');
 const { supabaseAdmin } = require('../lib/supabase');
 const { authenticate } = require('../middleware/authenticate');
+const { checkDailyQuestCompletion } = require('../lib/quest');
 const router = express.Router();
 
 // Normalize question for cache matching
@@ -209,6 +210,8 @@ router.post('/', authenticate, async (req, res) => {
             role: 'assistant',
             content: answer
         });
+
+        await checkDailyQuestCompletion(req.user.id, 'chat_session', 1);
 
         res.json({
             status: "success",
