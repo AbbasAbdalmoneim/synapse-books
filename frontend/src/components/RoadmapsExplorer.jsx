@@ -89,10 +89,10 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
                   <div className="mb-6">
                     <div className="flex justify-between text-sm mb-2 text-text3 font-medium">
                       <span>Progress</span>
-                      <span className="text-purple-600">In Progress</span>
+                      <span className="text-purple-600">{userPath.completed_count || 0}/{userPath.total_count || 0} books</span>
                     </div>
                     <div className="w-full bg-bg3 rounded-full h-2">
-                      <div className="bg-gradient-to-r from-purple-500 to-cyan-500 h-2 rounded-full" style={{ width: '30%' }}></div>
+                      <div className="bg-gradient-to-r from-purple-500 to-cyan-500 h-2 rounded-full" style={{ width: `${Math.round(userPath.overall_progress || 0)}%` }}></div>
                     </div>
                   </div>
                   <button 

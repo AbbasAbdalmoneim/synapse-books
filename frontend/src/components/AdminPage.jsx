@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { 
   Users, 
@@ -590,7 +590,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
         <div className="p-4 border-t border-border">
           <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-bg transition-all cursor-pointer">
             {user?.avatar_url ? (
-              <img src={user.avatar_url} alt={user?.full_name || user?.email} className="w-10 h-10 rounded-full border-2 border-purple-500/20 object-cover" />
+              <img src={toAbsoluteUrl(user.avatar_url)} alt={user?.full_name || user?.email} className="w-10 h-10 rounded-full border-2 border-purple-500/20 object-cover" />
             ) : (
               <div className="w-10 h-10 rounded-full border-2 border-purple-500/20 bg-purple-500/10 flex items-center justify-center">
                 <span className="text-purple-600 font-bold text-lg uppercase">{user?.full_name?.[0] || user?.email?.[0] || 'A'}</span>

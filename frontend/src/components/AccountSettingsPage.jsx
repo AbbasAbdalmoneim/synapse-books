@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { 
   Zap, 
   Home, 
@@ -21,11 +22,18 @@ import {
   Globe,
   Monitor,
   Sun,
-  Moon
+  Moon,
+  CheckCircle,
+  AlertCircle
 } from 'lucide-react';
 
-const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
-  const { user } = useAuth();
+const getInitials = (name) => {
+  if (!name) return '?';
+  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+};
+
+const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
+  const { user, refreshUser } = useAuth();
   
   const [activeTab, setActiveTab] = useState('Profile');
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -57,6 +65,16 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
 
   const [originalData, setOriginalData] = useState({});
   const [isSaving, setIsSaving] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  const [passwordData, setPasswordData] = useState({
+    current_password: '',
+    new_password: '',
+    confirm_password: ''
+  });
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState(null); // { type: 'success'|'error', text }
 
   const [notifications, setNotifications] = useState({
     email: true,
@@ -64,6 +82,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
     push: false,
     community: true
   });
+
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (user) {
@@ -79,6 +99,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
       };
       setProfileData(initial);
       setOriginalData(initial);
+      setAvatarUrl(user.avatar_url || null);
       
       if (profile?.preferences?.notifications) {
         setNotifications(profile.preferences.notifications);
@@ -99,15 +120,10 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const token = localStorage.getItem('synapse_token');
       const interestsArray = profileData.interests.split(',').map(s => s.trim()).filter(Boolean);
-      
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/auth/profile`, {
+
+      const res = await apiFetch('/api/auth/profile', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
         body: JSON.stringify({
           full_name: profileData.full_name,
           username: profileData.username,
@@ -127,6 +143,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
         throw new Error(errData.error || 'Failed to save profile');
       }
       setOriginalData(profileData);
+      await refreshUser();
     } catch (err) {
       console.error(err);
       alert('Failed to save changes: ' + err.message);
@@ -135,18 +152,104 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
     }
   };
 
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append('avatar', file);
+
+      const res = await apiFetch('/api/auth/avatar', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.error || 'Failed to upload avatar');
+      }
+
+      const data = await res.json();
+      setAvatarUrl(data.avatar_url);
+      await refreshUser();
+    } catch (err) {
+      console.error(err);
+      alert('Failed to upload avatar: ' + err.message);
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    try {
+      const res = await apiFetch('/api/auth/profile', {
+        method: 'PUT',
+        body: JSON.stringify({ avatar_url: null })
+      });
+
+      if (!res.ok) throw new Error('Failed to remove avatar');
+
+      setAvatarUrl(null);
+      await refreshUser();
+    } catch (err) {
+      console.error(err);
+      alert('Failed to remove avatar: ' + err.message);
+    }
+  };
+
+  const handleUpdatePassword = async () => {
+    if (!passwordData.current_password || !passwordData.new_password) {
+      alert('Please fill in all password fields.');
+      return;
+    }
+    if (passwordData.new_password.length < 6) {
+      alert('New password must be at least 6 characters.');
+      return;
+    }
+    if (passwordData.new_password !== passwordData.confirm_password) {
+      setPasswordMessage({ type: 'error', text: 'New passwords do not match.' });
+      return;
+    }
+
+    setChangingPassword(true);
+    setPasswordMessage(null);
+    try {
+      const res = await apiFetch('/api/auth/change-password', {
+        method: 'PUT',
+        body: JSON.stringify({
+          current_password: passwordData.current_password,
+          new_password: passwordData.new_password
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.error || 'Failed to update password');
+      }
+
+      setPasswordMessage({ type: 'success', text: 'Password updated successfully.' });
+      setPasswordData({ current_password: '', new_password: '', confirm_password: '' });
+    } catch (err) {
+      console.error(err);
+      setPasswordMessage({ type: 'error', text: 'Failed to update password: ' + err.message });
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
   const handleThemeToggle = async () => {
     const newTheme = !isDarkMode;
     setIsDarkMode(newTheme);
 
     try {
-      const token = localStorage.getItem('synapse_token');
-      await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/auth/profile`, {
+      await apiFetch('/api/auth/profile', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
         body: JSON.stringify({
           preferences: {
             theme: newTheme ? 'dark' : 'light',
@@ -211,19 +314,26 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
             {/* Avatar Section */}
             <div className="flex flex-col sm:flex-row items-start gap-6 mb-8 pb-8 border-b border-border">
               <div className="relative group">
-                <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg" alt="Profile" className="w-24 h-24 rounded-full shadow-md object-cover" />
-                <button className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white shadow-lg hover:shadow-purple-500/30 transition-all transform group-hover:scale-110">
+                {avatarUrl || user?.avatar_url ? (
+                  <img src={toAbsoluteUrl(avatarUrl || user?.avatar_url)} alt="Profile" className="w-24 h-24 rounded-full shadow-md object-cover" />
+                ) : (
+                  <div className="w-24 h-24 rounded-full shadow-md bg-accent-soft flex items-center justify-center">
+                    <span className="font-bold text-accent text-3xl">{getInitials(user?.full_name)}</span>
+                  </div>
+                )}
+                <button onClick={handleAvatarClick} className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white shadow-lg hover:shadow-purple-500/30 transition-all transform group-hover:scale-110">
                   <Camera className="w-4 h-4" />
                 </button>
               </div>
+              <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
               <div className="flex-1">
                 <p className="text-text font-semibold mb-2">Profile Photo</p>
                 <p className="text-text3 text-sm mb-4">Upload a new photo or remove the current one. Recommended: 400x400px.</p>
                 <div className="flex gap-3">
-                  <button className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-semibold text-sm hover:shadow-lg transition-all">
-                    Upload new photo
+                  <button onClick={handleAvatarClick} disabled={uploadingAvatar} className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-semibold text-sm hover:shadow-lg transition-all disabled:opacity-50">
+                    {uploadingAvatar ? 'Uploading...' : 'Upload new photo'}
                   </button>
-                  <button className="px-6 py-2.5 bg-bg3 hover:bg-border text-text2 rounded-xl font-medium text-sm transition-all">
+                  <button onClick={handleRemoveAvatar} className="px-6 py-2.5 bg-bg3 hover:bg-border text-text2 rounded-xl font-medium text-sm transition-all">
                     Remove
                   </button>
                 </div>
@@ -302,6 +412,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
                   <input 
                     type={showCurrentPassword ? 'text' : 'password'}
                     placeholder="Enter current password"
+                    value={passwordData.current_password}
+                    onChange={(e) => setPasswordData(prev => ({ ...prev, current_password: e.target.value }))}
                     className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all pr-12"
                   />
                   <button 
@@ -320,6 +432,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
                     <input 
                       type={showNewPassword ? 'text' : 'password'}
                       placeholder="Enter new password"
+                      value={passwordData.new_password}
+                      onChange={(e) => setPasswordData(prev => ({ ...prev, new_password: e.target.value }))}
                       className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all pr-12"
                     />
                     <button 
@@ -336,6 +450,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
                     <input 
                       type={showConfirmPassword ? 'text' : 'password'}
                       placeholder="Confirm new password"
+                      value={passwordData.confirm_password}
+                      onChange={(e) => setPasswordData(prev => ({ ...prev, confirm_password: e.target.value }))}
                       className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all pr-12"
                     />
                     <button 
@@ -348,10 +464,24 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
                 </div>
               </div>
               
+              {passwordMessage && (
+                <div className={`px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2 ${
+                  passwordMessage.type === 'success'
+                    ? 'bg-green-500/10 text-green-500 border border-green-500/20'
+                    : 'bg-red-500/10 text-red-500 border border-red-500/20'
+                }`}>
+                  {passwordMessage.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+                  {passwordMessage.text}
+                </div>
+              )}
               <div className="flex justify-between items-center pt-2">
-                <a href="#" className="text-sm text-accent hover:text-cyan-500 transition-colors font-medium underline underline-offset-4">Forgot Password?</a>
-                <button className="px-6 py-2.5 bg-bg3 hover:bg-border text-text2 rounded-xl font-semibold text-sm transition-all border border-border">
-                  Update Password
+                <button onClick={() => onNavigate?.('ResetPassword')} className="text-sm text-accent hover:text-cyan-500 transition-colors font-medium underline underline-offset-4">Forgot Password?</button>
+                <button 
+                  onClick={handleUpdatePassword}
+                  disabled={changingPassword}
+                  className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-semibold text-sm transition-all hover:shadow-lg disabled:opacity-50"
+                >
+                  {changingPassword ? 'Updating...' : 'Update Password'}
                 </button>
               </div>
             </div>
@@ -491,5 +621,3 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
 };
 
 export default AccountSettingsPage;
-
-

@@ -38,7 +38,21 @@ const CurriculumSection = ({ secNum, books, onBookSelect, defaultExpanded = true
                 </div>
               )}
               <div className="flex-1">
-                <h3 className="text-xl font-bold text-text group-hover:text-purple-500 transition-colors">{b.books.title}</h3>
+                <div className="flex items-center gap-3">
+                  <h3 className="text-xl font-bold text-text group-hover:text-purple-500 transition-colors">{b.books.title}</h3>
+                  {b.progress && (
+                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                      b.progress.status === 'completed'
+                        ? 'bg-green-500/10 text-green-600 border border-green-500/20'
+                        : 'bg-blue-500/10 text-blue-600 border border-blue-500/20'
+                    }`}>
+                      {b.progress.status === 'completed' ? 'Completed' : `${Math.round((b.progress.completion_pct || 0) * 100)}%`}
+                    </span>
+                  )}
+                  {!b.progress && (
+                    <span className="text-xs text-text3 px-2 py-0.5 rounded-full bg-bg border border-border">Not started</span>
+                  )}
+                </div>
                 <p className="text-text3 text-sm mt-1">{b.books.author}</p>
               </div>
             </div>

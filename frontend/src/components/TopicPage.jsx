@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { apiFetch } from '../lib/api';
 import { 
   ArrowLeft,
   BookOpen,
@@ -39,8 +40,8 @@ const TopicPage = ({ topicId, onBookSelect, onBack }) => {
 
   useEffect(() => {
     setIsLoading(true);
-    let url = `http://localhost:4000/api/books?limit=1000&genre=${encodeURIComponent(topicId)}`;
-    fetch(url)
+    let url = `/api/books?limit=1000&genre=${encodeURIComponent(topicId)}`;
+    apiFetch(url)
       .then(res => res.json())
       .then(data => {
         setBooks(data.books || []);

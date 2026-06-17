@@ -1,5 +1,6 @@
 const express = require('express');
 const { supabase, supabaseAdmin } = require('../lib/supabase');
+const { authenticate } = require('../middleware/authenticate');
 
 const router = express.Router();
 
@@ -18,7 +19,7 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-router.get('/:id', async (req, res, next) => {
+router.get('/:id', authenticate, async (req, res, next) => {
   try {
     const { id } = req.params;
     const { data: path, error: pathError } = await supabase
@@ -51,47 +52,71 @@ router.get('/:id', async (req, res, next) => {
       
     if (sectionsError) throw sectionsError;
 
+    const bookIds = pathBooks.map(pb => pb.books.id);
+
     let isEnrolled = false;
-    const authHeader = req.headers.authorization;
-    if (authHeader) {
-      const token = authHeader.split(' ')[1];
-      const { data: { user } } = await supabase.auth.getUser(token);
-      if (user) {
-        const { data: enrollment } = await supabaseAdmin
-          .from('user_learning_paths')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('path_id', id)
-          .single();
-        if (enrollment) isEnrolled = true;
+    const { data: enrollment } = await supabaseAdmin
+      .from('user_learning_paths')
+      .select('id')
+      .eq('user_id', req.user.id)
+      .eq('path_id', id)
+      .single();
+    if (enrollment) isEnrolled = true;
+
+    let progressMap = {};
+    if (isEnrolled && bookIds.length > 0) {
+      const { data: progressData } = await supabaseAdmin
+        .from('user_book_progress')
+        .select('book_id, completion_pct, status, current_page')
+        .eq('user_id', req.user.id)
+        .in('book_id', bookIds);
+
+      if (progressData) {
+        for (const p of progressData) {
+          progressMap[p.book_id] = {
+            completion_pct: p.completion_pct,
+            status: p.status,
+            current_page: p.current_page
+          };
+        }
       }
     }
+
+    const books = pathBooks.map(pb => ({
+      books: pb.books,
+      section: pb.section,
+      progress: progressMap[pb.books.id] || null
+    }));
+
+    const total_count = books.length;
+    const completed_count = books.filter(b => b.progress && b.progress.status === 'completed').length;
+    const overall_progress = total_count > 0
+      ? Math.round((books.reduce((sum, b) => sum + (b.progress?.completion_pct || 0), 0) / total_count) * 10000) / 100
+      : 0;
+    const current_book_index = books.findIndex(b => !b.progress || b.progress.status !== 'completed');
 
     res.json({
       path: path,
       sections: pathSections,
-      books: pathBooks,
-      isEnrolled
+      books,
+      isEnrolled,
+      overall_progress,
+      current_book_index,
+      completed_count,
+      total_count
     });
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/:id/enroll', async (req, res, next) => {
+router.post('/:id/enroll', authenticate, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const authHeader = req.headers.authorization;
-    if (!authHeader) return res.status(401).json({ error: 'Unauthorized' });
-
-    const token = authHeader.split(' ')[1];
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) return res.status(401).json({ error: 'Unauthorized' });
-
     const { data, error } = await supabaseAdmin
       .from('user_learning_paths')
       .insert({
-        user_id: user.id,
+        user_id: req.user.id,
         path_id: id,
         status: 'active'
       })
@@ -110,20 +135,13 @@ router.post('/:id/enroll', async (req, res, next) => {
     next(err);
   }
 });
-router.delete('/:id/unenroll', async (req, res, next) => {
+router.delete('/:id/unenroll', authenticate, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const authHeader = req.headers.authorization;
-    if (!authHeader) return res.status(401).json({ error: 'Unauthorized' });
-
-    const token = authHeader.split(' ')[1];
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) return res.status(401).json({ error: 'Unauthorized' });
-
     const { error } = await supabaseAdmin
       .from('user_learning_paths')
       .delete()
-      .eq('user_id', user.id)
+      .eq('user_id', req.user.id)
       .eq('path_id', id);
 
     if (error) throw error;

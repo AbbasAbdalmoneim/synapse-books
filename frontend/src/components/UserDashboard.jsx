@@ -7,12 +7,17 @@ const UserDashboard = ({ onNavigate }) => {
   const [dashboardData, setDashboardData] = useState({
     books: [],
     paths: [],
+    streak: { current: 0, longest: 0 },
     notes: []
   });
   const [gamification, setGamification] = useState(null);
   const [dailyQuest, setDailyQuest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [greeting, setGreeting] = useState('');
+  const [dailyQuest, setDailyQuest] = useState(null);
+  const [questCompleted, setQuestCompleted] = useState(false);
+  const [questLoading, setQuestLoading] = useState(false);
+  const [questsCompleted, setQuestsCompleted] = useState(0);
 
   const greetings = [
     "Welcome back",
@@ -52,7 +57,29 @@ const UserDashboard = ({ onNavigate }) => {
     if (user?.id) fetchData();
   }, [user?.id]);
 
-  const { books: rawBooks, paths: rawPaths, notes } = dashboardData;
+  const handleCompleteQuest = async () => {
+    if (questLoading || questCompleted) return;
+    setQuestLoading(true);
+    try {
+      const res = await apiFetch('/api/gamification/daily-quest/complete', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        setQuestCompleted(true);
+        setQuestsCompleted(prev => prev + 1);
+        // Award XP for completing the quest
+        await apiFetch('/api/gamification/add-xp', {
+          method: 'POST',
+          body: JSON.stringify({ xpToAdd: data.reward || dailyQuest?.reward || dailyQuest?.reward_xp || 25, source: 'daily_quest' })
+        });
+      }
+    } catch (err) {
+      console.error('Failed to complete quest:', err);
+    } finally {
+      setQuestLoading(false);
+    }
+  };
+
+  const { books: rawBooks, paths: rawPaths, streak, notes } = dashboardData;
   const books = rawBooks ? rawBooks.filter(b => b && b.books) : [];
   const paths = rawPaths ? rawPaths.filter(p => p && p.learning_paths) : [];
   const currentPath = paths.length > 0 ? paths[0] : null;
@@ -188,7 +215,11 @@ const UserDashboard = ({ onNavigate }) => {
             <div className="lg:col-span-2 bg-bg2 rounded-2xl p-8 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl font-poppins font-bold text-text">Current Learning Path{currentPath ? `: ${currentPath.learning_paths?.title}` : ''}</h2>
-                {currentPath && <span className="px-3 py-1 bg-accent-soft text-purple-700 dark:text-purple-400 rounded-full text-xs font-semibold border border-accent/10">In Progress</span>}
+                {currentPath && (
+                  <span className="px-3 py-1 bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-full text-xs font-semibold border border-blue-500/20">
+                    {currentPath.completed_count || 0}/{currentPath.total_count || 0} books
+                  </span>
+                )}
               </div>
 
               {!loading && currentPath ? (
@@ -211,15 +242,15 @@ const UserDashboard = ({ onNavigate }) => {
                       <div>
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-sm font-semibold text-text2">Overall Progress</span>
-                          <span className="text-2xl font-bold gradient-brand bg-clip-text text-transparent">In Progress</span>
+                          <span className="text-lg font-bold text-blue-600 dark:text-blue-400">{Math.round(currentPath.overall_progress || 0)}%</span>
                         </div>
                         <div className="w-full bg-bg3 rounded-full h-3 overflow-hidden">
-                          <div className="h-full gradient-brand rounded-full shadow-lg transition-all w-[30%]"></div>
+                          <div className="h-full bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full shadow-lg transition-all" style={{ width: `${Math.round(currentPath.overall_progress || 0)}%` }}></div>
                         </div>
                       </div>
                     </div>
                   </div>
-                  <button className="w-full py-4 gradient-brand text-white font-bold text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all">
+                  <button onClick={() => onNavigate('Learning Path')} className="w-full py-4 gradient-brand text-white font-bold text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all">
                     Resume Learning
                     <i className="fa-solid fa-arrow-right ml-2"></i>
                   </button>
@@ -301,6 +332,8 @@ const UserDashboard = ({ onNavigate }) => {
                   <p>Loading today's quest...</p>
                 </div>
               )}
+                </div>
+              )}
             </div>
           </section>
 
@@ -319,7 +352,7 @@ const UserDashboard = ({ onNavigate }) => {
               {!loading && books && books.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {books.map((b) => (
-                    <div key={b.books.id} className="group cursor-pointer">
+                    <div key={b.books.id} onClick={() => onNavigate('Book Info', b.books.id)} className="group cursor-pointer">
                       <div className="w-full aspect-[3/4] rounded-lg shadow-md overflow-hidden mb-3 transform group-hover:scale-105 transition-transform bg-bg">
                         {b.books.cover_url ? (
                           <img src={b.books.cover_url} alt={b.books.title} className="w-full h-full object-cover" />
@@ -331,9 +364,13 @@ const UserDashboard = ({ onNavigate }) => {
                       </div>
                       <h4 className="text-sm font-semibold text-text mb-1 line-clamp-2">{b.books.title}</h4>
                       <div className="w-full bg-bg3 rounded-full h-1.5">
-                        <div className="bg-gradient-to-r from-blue-500 to-cyan-500 h-1.5 rounded-full" style={{ width: `${Math.round((b.completion_pct || 0) * 100)}%` }}></div>
+                        <div className={`h-1.5 rounded-full ${b.status === 'completed' ? 'bg-green-500' : 'bg-gradient-to-r from-blue-500 to-cyan-500'}`} style={{ width: `${Math.round((b.completion_pct || 0) * 100)}%` }}></div>
                       </div>
-                      <p className="text-xs text-text3 mt-1">{Math.round((b.completion_pct || 0) * 100)}% complete</p>
+                      <p className="text-xs mt-1">{b.status === 'completed' ? (
+                        <span className="text-green-600 font-medium">Completed</span>
+                      ) : (
+                        <span className="text-text3">{Math.round((b.completion_pct || 0) * 100)}% complete</span>
+                      )}</p>
                     </div>
                   ))}
                 </div>

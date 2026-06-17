@@ -94,6 +94,12 @@ USING (auth.uid() = user_id);
 -- LEARNING PATHS
 -- ═══════════════════════════════════════════════════════════
 
+-- NOTE: The learning_paths table currently does NOT have a user_id column.
+-- The RLS policies below assume user_id exists. Either:
+--   1. Add user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE to learning_paths, or
+--   2. Change these policies to use a different ownership model (e.g., created_by).
+-- See tables.sql for the current table definition.
+
 CREATE POLICY "paths_select_own" ON public.learning_paths
     FOR SELECT USING (auth.uid() = user_id);
 

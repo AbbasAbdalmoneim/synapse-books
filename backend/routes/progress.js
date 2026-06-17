@@ -282,7 +282,44 @@ router.get('/dashboard', authenticate, async (req, res, next) => {
 
     if (pathsError) return res.status(500).json({ error: pathsError.message });
 
-    // 3. Get recent notes
+    // Enrich paths with per-book progress
+    for (const p of paths || []) {
+      const { data: pathBooks } = await supabaseAdmin
+        .from('learning_path_books')
+        .select('book_id')
+        .eq('path_id', p.path_id);
+
+      const bookIds = (pathBooks || []).map(pb => pb.book_id);
+      const total_count = bookIds.length;
+
+      let completed_count = 0;
+      let pctSum = 0;
+      if (total_count > 0) {
+        const { data: progressData } = await supabaseAdmin
+          .from('user_book_progress')
+          .select('book_id, status, completion_pct')
+          .eq('user_id', req.user.id)
+          .in('book_id', bookIds);
+
+        const pctMap = Object.fromEntries((progressData || []).map(pr => [pr.book_id, pr.completion_pct || 0]));
+        const statusMap = Object.fromEntries((progressData || []).map(pr => [pr.book_id, pr.status]));
+        completed_count = bookIds.filter(id => statusMap[id] === 'completed').length;
+        pctSum = bookIds.reduce((sum, id) => sum + (pctMap[id] || 0), 0);
+      }
+
+      p.total_count = total_count;
+      p.completed_count = completed_count;
+      p.overall_progress = total_count > 0 ? Math.round((pctSum / total_count) * 10000) / 100 : 0;
+    }
+
+    // 3. Get streak info
+    const { data: streak } = await supabaseAdmin
+      .from('streaks')
+      .select('current_streak, longest_streak, last_activity_date')
+      .eq('user_id', req.user.id)
+      .single();
+
+    // 4. Get recent notes
     const { data: notes, error: notesError } = await supabaseAdmin
       .from('notes')
       .select('id, content, book_title, chapter_title, updated_at, created_at')
@@ -292,7 +329,16 @@ router.get('/dashboard', authenticate, async (req, res, next) => {
 
     if (notesError) return res.status(500).json({ error: notesError.message });
 
-    res.json({ books, paths, notes });
+    res.json({
+      books,
+      paths,
+      streak: streak ? {
+        current: streak.current_streak || 0,
+        longest: streak.longest_streak || 0,
+        lastActivity: streak.last_activity_date
+      } : { current: 0, longest: 0, lastActivity: null },
+      notes
+    });
   } catch (err) {
     next(err);
   }

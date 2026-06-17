@@ -1,22 +1,16 @@
 const express = require('express');
 const { supabase, supabaseAdmin } = require('../lib/supabase');
+const { authenticate } = require('../middleware/authenticate');
 const { checkDailyQuestCompletion } = require('../lib/quest');
 const router = express.Router();
 
 // GET /api/notes
-router.get('/', async (req, res) => {
+router.get('/', authenticate, async (req, res) => {
     try {
-        const authHeader = req.headers.authorization;
-        if (!authHeader) return res.status(401).json({ error: 'Unauthorized' });
-
-        const token = authHeader.split(' ')[1];
-        const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-        if (authError || !user) return res.status(401).json({ error: 'Unauthorized' });
-
         const { data, error } = await supabase
             .from('notes')
             .select('*')
-            .eq('user_id', user.id)
+            .eq('user_id', req.user.id)
             .order('updated_at', { ascending: false });
 
         if (error) throw error;
@@ -28,20 +22,13 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/notes/:bookId
-router.get('/:bookId', async (req, res) => {
+router.get('/:bookId', authenticate, async (req, res) => {
     try {
         const { bookId } = req.params;
-        const authHeader = req.headers.authorization;
-        if (!authHeader) return res.status(401).json({ error: 'Unauthorized' });
-
-        const token = authHeader.split(' ')[1];
-        const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-        if (authError || !user) return res.status(401).json({ error: 'Unauthorized' });
-
         const { data, error } = await supabase
             .from('notes')
             .select('*')
-            .eq('user_id', user.id)
+            .eq('user_id', req.user.id)
             .eq('book_id', bookId);
 
         if (error) throw error;
@@ -53,19 +40,12 @@ router.get('/:bookId', async (req, res) => {
 });
 
 // POST /api/notes
-router.post('/', async (req, res) => {
+router.post('/', authenticate, async (req, res) => {
     try {
         const { bookId, bookTitle, chapterId, chapterTitle, content } = req.body;
-        const authHeader = req.headers.authorization;
-        if (!authHeader) return res.status(401).json({ error: 'Unauthorized' });
-
-        const token = authHeader.split(' ')[1];
-        const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-        if (authError || !user) return res.status(401).json({ error: 'Unauthorized' });
-
         const { data: existing } = await supabase.from('notes')
             .select('id')
-            .eq('user_id', user.id)
+            .eq('user_id', req.user.id)
             .eq('book_id', bookId)
             .single();
 
@@ -81,7 +61,7 @@ router.post('/', async (req, res) => {
         } else {
             const { data, error } = await supabaseAdmin.from('notes')
                 .insert({
-                    user_id: user.id,
+                    user_id: req.user.id,
                     book_id: bookId,
                     book_title: bookTitle,
                     chapter_id: chapterId,
@@ -92,7 +72,7 @@ router.post('/', async (req, res) => {
                 .single();
             if (error) throw error;
             result = data;
-            await checkDailyQuestCompletion(user.id, 'take_note', 1);
+            await checkDailyQuestCompletion(req.user.id, 'take_note', 1);
         }
 
         res.json({ success: true, note: result });
@@ -103,20 +83,13 @@ router.post('/', async (req, res) => {
 });
 
 // DELETE /api/notes/:noteId
-router.delete('/:noteId', async (req, res) => {
+router.delete('/:noteId', authenticate, async (req, res) => {
     try {
         const { noteId } = req.params;
-        const authHeader = req.headers.authorization;
-        if (!authHeader) return res.status(401).json({ error: 'Unauthorized' });
-
-        const token = authHeader.split(' ')[1];
-        const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-        if (authError || !user) return res.status(401).json({ error: 'Unauthorized' });
-
         const { error } = await supabaseAdmin.from('notes')
             .delete()
             .eq('id', noteId)
-            .eq('user_id', user.id);
+            .eq('user_id', req.user.id);
 
         if (error) throw error;
         res.json({ success: true });

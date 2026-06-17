@@ -27,8 +27,6 @@ CREATE TRIGGER on_user_enroll
 
 -- 4. Updates the average rating of a book each time a rating is submitted
 CREATE TRIGGER on_rating_change
-    AFTER INSERT ON public.book_ratings
-    AFTER DELETE ON public.book_ratings
-    AFTER UPDATE ON public.book_ratings
+    AFTER INSERT OR DELETE OR UPDATE OF rating ON public.book_ratings
     FOR EACH ROW
-    EXECUTE FUNCTION public.update_book_rating_stats;
+    EXECUTE FUNCTION public.update_book_rating_stats();

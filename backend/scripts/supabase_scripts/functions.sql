@@ -94,6 +94,7 @@ BEGIN
     WHERE id = NEW.path_id;
     RETURN NEW;
 END;
+$$;
 
 
 -- 5. Updates the book rating
@@ -134,3 +135,4 @@ BEGIN
   END IF;
   RETURN NULL;
 END;
+$$;

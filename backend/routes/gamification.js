@@ -26,6 +26,7 @@ function getRankTier(level) {
   return { name: "Rookie", color: "#8B4513", icon: "🌱" };
 }
 
+
 // ── Badge System ──────────────────────────────────────────────
 
 // ── GET /api/gamification/badges/:userId ─────────────────────────────────

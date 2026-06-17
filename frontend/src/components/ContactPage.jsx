@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../lib/api';
 import { 
   Send, 
   Mail, 
@@ -10,6 +11,7 @@ import {
   Disc, 
   Play,
   CheckCircle2,
+  AlertCircle,
   HelpCircle,
   Plus,
   Minus,
@@ -21,11 +23,41 @@ import {
   Library,
   Users,
   MapPin,
-  ArrowRight
+  ArrowRight,
+  Loader2
 } from 'lucide-react';
 
 const ContactPage = ({ onNavigate }) => {
   const { isAuthenticated } = useAuth();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [status, setStatus] = useState('idle');
+  const [feedback, setFeedback] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setStatus('loading');
+    setFeedback('');
+    try {
+      const res = await apiFetch('/api/contact', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, message }),
+      });
+      if (res.ok) {
+        setStatus('success');
+        setFeedback('Thanks for reaching out! We\'ll get back to you within 24 hours.');
+        setName(''); setEmail(''); setMessage('');
+      } else {
+        const data = await res.json();
+        setStatus('error');
+        setFeedback(data.error || 'Failed to send message. Please try again.');
+      }
+    } catch {
+      setStatus('error');
+      setFeedback('Network error. Please try again later.');
+    }
+  };
 
   return (
     <div className="min-h-screen bg-bg text-text font-inter selection:bg-accent/30 transition-colors duration-300">
@@ -107,12 +139,27 @@ const ContactPage = ({ onNavigate }) => {
 
               {/* Contact Form */}
               <div className="bg-bg2/50 backdrop-blur-xl border border-border p-8 rounded-3xl shadow-xl shadow-accent/5">
-                <form className="space-y-6">
+                {status === 'success' && (
+                  <div className="mb-6 p-4 bg-green/10 border border-green/30 rounded-2xl flex items-start gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-green shrink-0 mt-0.5" />
+                    <p className="text-green text-sm font-medium">{feedback}</p>
+                  </div>
+                )}
+                {status === 'error' && (
+                  <div className="mb-6 p-4 bg-red/10 border border-red/30 rounded-2xl flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-red shrink-0 mt-0.5" />
+                    <p className="text-red text-sm font-medium">{feedback}</p>
+                  </div>
+                )}
+                <form className="space-y-6" onSubmit={handleSubmit}>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-text2 ml-1">Your Name</label>
                     <input 
                       type="text" 
                       placeholder="What should we call you?"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
                       className="w-full bg-bg border border-border rounded-2xl px-5 py-4 focus:outline-none focus:border-accent/50 transition-colors placeholder:text-text3 text-text"
                     />
                   </div>
@@ -121,6 +168,9 @@ const ContactPage = ({ onNavigate }) => {
                     <input 
                       type="email" 
                       placeholder="Where do we send the good stuff?"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
                       className="w-full bg-bg border border-border rounded-2xl px-5 py-4 focus:outline-none focus:border-accent/50 transition-colors placeholder:text-text3 text-text"
                     />
                   </div>
@@ -129,12 +179,18 @@ const ContactPage = ({ onNavigate }) => {
                     <textarea 
                       placeholder="Tell us what's on your mind..."
                       rows={4}
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                      required
                       className="w-full bg-bg border border-border rounded-2xl px-5 py-4 focus:outline-none focus:border-accent/50 transition-colors placeholder:text-text3 resize-none text-text"
                     />
                   </div>
-                  <button className="w-full bg-gradient-to-r from-cyan-500 to-purple-600 hover:shadow-lg hover:shadow-accent/20 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-all group">
-                    Launch Message
-                    <Send className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+                  <button type="submit" disabled={status === 'loading'} className="w-full bg-gradient-to-r from-cyan-500 to-purple-600 hover:shadow-lg hover:shadow-accent/20 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-all group disabled:opacity-60 disabled:cursor-not-allowed">
+                    {status === 'loading' ? (
+                      <><Loader2 className="w-5 h-5 animate-spin" /> Sending...</>
+                    ) : (
+                      <>Launch Message <Send className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" /></>
+                    )}
                   </button>
                 </form>
               </div>

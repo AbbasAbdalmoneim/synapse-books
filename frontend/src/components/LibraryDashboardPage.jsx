@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, toAbsoluteUrl } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import { 
   Zap, 
   Search, 
@@ -29,6 +30,7 @@ import {
 } from 'lucide-react';
 
 const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
+  const { user } = useAuth();
   const [genreCounts, setGenreCounts] = useState({ 'UI/UX': 0, 'Cyber Security': 0, 'Data': 0, 'Web': 0, 'Math': 0 });
 
   useEffect(() => {
@@ -74,13 +76,19 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
 
+  const [librarySearch, setLibrarySearch] = useState('');
+
+  const filteredBooks = books.filter(b =>
+    !librarySearch.trim() || b.title.toLowerCase().includes(librarySearch.toLowerCase())
+  );
+
   useEffect(() => {
-    let url = 'http://localhost:4000/api/books?limit=1000';
+    let url = '/api/books?limit=1000';
     if (topicFilter) url += `&genre=${encodeURIComponent(topicFilter)}`;
     if (levelFilter) url += `&difficulty=${encodeURIComponent(levelFilter)}`;
 
     setIsLoading(true);
-    fetch(url)
+    apiFetch(url)
       .then(res => res.json())
       .then(data => {
         setBooks(data.books || []);
@@ -109,7 +117,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
     }
     setSearchQuery(searchInput);
     setIsSearching(true);
-    apiFetch(`/api/search?q=${encodeURIComponent(searchInput)}`)
+    apiFetch(`/api/search?q=${encodeURIComponent(searchInput)}&limit=20`)
       .then(res => res.json())
       .then(data => {
         setSearchResults(data.results || []);
@@ -142,7 +150,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
                 <Bell className="w-5 h-5" />
                 <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-orange-500 rounded-full border-2 border-bg2"></span>
               </button>
-              <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg" alt="User" className="w-10 h-10 rounded-full shadow-sm lg:hidden" />
+              <img src={toAbsoluteUrl(user?.avatar_url) || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg"} alt="User" className="w-10 h-10 rounded-full shadow-sm lg:hidden" />
             </div>
           </div>
         </header>
@@ -337,16 +345,91 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
           </div>
         </section>
 
+        {/* Search Results Section */}
+        {searchQuery && (
+        <section className="px-6 lg:px-12 pb-12">
+          <div className="max-w-5xl mx-auto">
+            <div className="flex items-center justify-between mb-8">
+              <h3 className="text-xl font-display font-bold text-text flex items-center gap-2">
+                <Search className="w-5 h-5 text-cyan-600" />
+                AI Semantic Results for: <span className="text-purple-700 italic">"{searchQuery}"</span>
+              </h3>
+              <span className="text-xs font-bold text-text3 uppercase tracking-widest">{searchResults.length} results found</span>
+              <button onClick={() => { setSearchQuery(''); setSearchResults([]); setSearchInput(''); }} className="ml-4 text-text3 hover:text-red-500 transition-colors" title="Clear results">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+
+            <div className={searchResults.length > 0 ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" : ""}>
+              {isSearching ? (
+                <div className="text-center py-12 col-span-full">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+                  <p className="text-text2">Loading...</p>
+                </div>
+              ) : searchResults.length === 0 ? (
+                <div className="text-center py-12 col-span-full">
+                  <p className="text-text2">No results found.</p>
+                </div>
+              ) : searchResults.map((result, idx) => (
+                <div key={idx} onClick={() => onBookSelect && onBookSelect(result.book_id)} className="bg-bg2 rounded-3xl p-6 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer flex flex-col h-full">
+                  {result.cover_url ? (
+                    <div className="w-full aspect-[3/2] rounded-2xl overflow-hidden shadow-lg border border-border mb-5">
+                      <img src={result.cover_url} alt={result.book_title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    </div>
+                  ) : (
+                    <div className="w-full aspect-[3/2] rounded-2xl overflow-hidden shadow-lg border border-border mb-5 bg-gradient-to-br from-purple-500/10 to-cyan-500/5 flex items-center justify-center">
+                      <BookOpen className="w-16 h-16 text-purple-600/30" />
+                    </div>
+                  )}
+                  <h4 className="text-lg font-display font-bold text-text mb-1 line-clamp-2">{result.book_title}</h4>
+                  <p className="text-sm font-medium text-text3 mb-2">{result.author || 'Unknown Author'}</p>
+                  {result.difficulty_level && (
+                    <span className="self-start px-2.5 py-1 bg-accent-soft text-purple-700 border-accent/20 rounded-lg text-[10px] font-bold border uppercase tracking-wider mb-3">
+                      {result.difficulty_level}
+                    </span>
+                  )}
+                  {result.description && (
+                    <p className="text-sm text-text2 leading-relaxed line-clamp-3 mb-4 flex-1">{result.description}</p>
+                  )}
+                  <div className="flex items-center justify-between mt-auto pt-3 border-t border-border">
+                    <span className="text-[10px] font-bold text-text3 uppercase tracking-widest">{result.total_pages || '?'} Pages</span>
+                    {result.score && (
+                      <span className="px-2 py-1 bg-cyan-500/10 text-cyan-600 rounded-lg text-[10px] font-bold">Score: {result.score}</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+        )}
         {/* Library Section */}
         <section className="px-6 lg:px-12 pb-12">
           <div className="max-w-5xl mx-auto">
+            <div className="relative mb-6">
+              <div className="flex items-center gap-4 bg-bg2/80 border-2 border-border rounded-2xl px-6 py-3 focus-within:border-cyan-300 focus-within:bg-bg2 focus-within:shadow-xl focus-within:shadow-cyan-500/5 transition-all">
+                <Search className="w-5 h-5 text-text3 shrink-0" />
+                <input
+                  type="text"
+                  placeholder="Search books...."
+                  value={librarySearch}
+                  onChange={e => setLibrarySearch(e.target.value)}
+                  className="flex-1 bg-transparent text-text text-base font-medium placeholder:text-text3 focus:outline-none"
+                />
+                {librarySearch && (
+                  <button onClick={() => setLibrarySearch('')} className="text-text3 hover:text-red-500 transition-colors">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                  </button>
+                )}
+              </div>
+            </div>
             <div className="flex items-center justify-between mb-8">
               <h3 className="text-xl font-display font-bold text-text flex items-center gap-2">
                 <Book className="w-5 h-5 text-cyan-600" />
                 Library Collection
               </h3>
               <div className="flex items-center gap-4">
-                <span className="text-xs font-bold text-text3 uppercase tracking-widest hidden sm:block">{books.length} books</span>
+                <span className="text-xs font-bold text-text3 uppercase tracking-widest hidden sm:block">{filteredBooks.length} {filteredBooks.length === 1 ? 'book' : 'books'}</span>
                 <div className="flex items-center bg-bg3 rounded-xl p-1">
                   <button onClick={() => setViewMode('list')} className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-bg text-purple-600 shadow-sm' : 'text-text3 hover:text-text'}`}>
                     <List className="w-4 h-4" />
@@ -364,11 +447,11 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
                   <p className="text-text2">Loading library collection...</p>
                 </div>
-              ) : books.length === 0 ? (
+              ) : filteredBooks.length === 0 ? (
                 <div className="text-center py-12 col-span-full">
-                  <p className="text-text2">No books found in the library.</p>
+                  <p className="text-text2">No books match your search.</p>
                 </div>
-              ) : books.slice(0, visibleCount).map((book) => (
+              ) : filteredBooks.slice(0, visibleCount).map((book) => (
                 <div key={book.id} onClick={() => onBookSelect && onBookSelect(book.id)} className={`bg-bg2 rounded-3xl p-8 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer ${viewMode === 'grid' ? 'flex flex-col h-full' : ''}`}>
                   <div className={`flex ${viewMode === 'grid' ? 'flex-col gap-6 h-full' : 'flex-col md:flex-row gap-8'}`}>
                     {/* Thumbnail */}
@@ -427,7 +510,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
               ))}
             </div>
 
-            {visibleCount < books.length && (
+            {visibleCount < filteredBooks.length && (
               <div className="mt-12 flex justify-center">
                 <button 
                   onClick={() => setVisibleCount(prev => prev + 20)}
