@@ -23,6 +23,7 @@ import DashboardLayout from './DashboardLayout';
 import NoteDetailPage from './NoteDetailPage';
 import OnboardingPage from './OnboardingPage';
 import YourLibraryPage from './YourLibraryPage';
+import Toast from './Toast';
 
 import { 
   Layout, 
@@ -50,7 +51,7 @@ import {
   } from 'lucide-react';
 
 // Pages that anyone can see without logging in
-const PUBLIC_PAGES = ['Home', 'Login', 'Sign Up', 'ResetPassword', 'Contact'];
+const PUBLIC_PAGES = ['Home', 'Login', 'Sign Up', 'ResetPassword', 'Contact', 'Library', 'Community', 'Learning Paths'];
 
 const PageWrapper = () => {
   const { user, loading, isAuthenticated, isAdmin, logout } = useAuth();
@@ -63,6 +64,11 @@ const PageWrapper = () => {
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [selectedLearningPathId, setSelectedLearningPathId] = useState(null);
   const [selectedNoteId, setSelectedNoteId] = useState(null);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  const notify = (msg) => setToastMessage(msg);
+  const closeToast = () => setToastMessage(null);
+
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const savedTheme = localStorage.getItem('theme');
     return savedTheme ? savedTheme === 'dark' : false;
@@ -207,6 +213,9 @@ const PageWrapper = () => {
   const pages = [
     { name: 'Home', icon: <Layout className="w-4 h-4" />, public: true, component: <HomePage onNavigate={navigate} /> },
     { name: 'Contact', icon: <Mail className="w-4 h-4" />, public: true, component: <ContactPage onNavigate={navigate} /> },
+    { name: 'Library', icon: <Library className="w-4 h-4" />, public: true, component: <LibraryDashboardPage onNavigate={navigateTo} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onTopicSelect={(topicId) => navigateTo('Topic', null, topicId)} onNotify={notify} /> },
+    { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, public: true, component: <RoadmapsPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onNotify={notify} /> },
+    { name: 'Community', icon: <Users className="w-4 h-4" />, public: true, component: <CommunityPage onNotify={notify} /> },
   ];
 
   // Auth pages (only show when NOT logged in)
@@ -218,7 +227,7 @@ const PageWrapper = () => {
     );
   }
 
-  // Authenticated pages (only available after login)
+  // Authenticated-only pages
   if (isAuthenticated) {
     pages.push({
       name: 'Onboarding',
@@ -230,10 +239,7 @@ const PageWrapper = () => {
     } else {
       pages.push(
         { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
-        { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onNavigate={navigateTo} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onTopicSelect={(topicId) => navigateTo('Topic', null, topicId)} /> },
         { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
-        { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
-        { name: 'Community', icon: <Users className="w-4 h-4" />, component: <CommunityPage /> },
       );
     }
 
@@ -304,6 +310,12 @@ const PageWrapper = () => {
         )}
       </div>
 
+      <Toast
+        message={toastMessage}
+        onLogin={() => { closeToast(); navigate('Login'); }}
+        onSignUp={() => { closeToast(); navigate('Sign Up'); }}
+        onClose={closeToast}
+      />
     </div>
   );
 };

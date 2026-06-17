@@ -29,8 +29,8 @@ import {
   Calculator
 } from 'lucide-react';
 
-const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
-  const { user } = useAuth();
+const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotify }) => {
+  const { user, isAuthenticated } = useAuth();
   const [genreCounts, setGenreCounts] = useState({ 'UI/UX': 0, 'Cyber Security': 0, 'Data': 0, 'Web': 0, 'Math': 0 });
 
   useEffect(() => {
@@ -99,15 +99,17 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
         setIsLoading(false);
       });
 
-    apiFetch('/api/progress/dashboard')
-      .then(res => res.json())
-      .then(data => {
-        if (data.books) {
-          setUserBooks(data.books.filter(b => b && b.books));
-        }
-      })
-      .catch(err => console.error('Error fetching user books:', err));
-  }, [topicFilter, levelFilter]);
+    if (isAuthenticated) {
+      apiFetch('/api/progress/dashboard')
+        .then(res => res.json())
+        .then(data => {
+          if (data.books) {
+            setUserBooks(data.books.filter(b => b && b.books));
+          }
+        })
+        .catch(err => console.error('Error fetching user books:', err));
+    }
+  }, [topicFilter, levelFilter, isAuthenticated]);
 
   const handleSearch = () => {
     if (!searchInput.trim()) {
@@ -146,11 +148,25 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <button className="w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl relative transition-all">
-                <Bell className="w-5 h-5" />
-                <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-orange-500 rounded-full border-2 border-bg2"></span>
-              </button>
-              <img src={toAbsoluteUrl(user?.avatar_url) || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg"} alt="User" className="w-10 h-10 rounded-full shadow-sm lg:hidden" />
+              {isAuthenticated ? (
+                <>
+                  <button className="w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl relative transition-all">
+                    <Bell className="w-5 h-5" />
+                    <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-orange-500 rounded-full border-2 border-bg2"></span>
+                  </button>
+                  {user?.avatar_url ? (
+                    <img src={toAbsoluteUrl(user.avatar_url)} alt="User" className="w-10 h-10 rounded-full shadow-sm lg:hidden object-cover" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-accent-soft flex items-center justify-center lg:hidden">
+                      <span className="text-accent font-bold text-sm">{user?.full_name?.[0]?.toUpperCase() || '?'}</span>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="w-10 h-10 rounded-full bg-accent-soft flex items-center justify-center lg:hidden">
+                  <span className="text-accent font-bold text-sm">?</span>
+                </div>
+              )}
             </div>
           </div>
         </header>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import { 
   ArrowRight, 
   Code, 
@@ -20,7 +21,8 @@ import {
   BookOpen
 } from 'lucide-react';
 
-const RoadmapsExplorer = ({ onSelectRoadmap }) => {
+const RoadmapsExplorer = ({ onSelectRoadmap, onNotify }) => {
+  const { isAuthenticated } = useAuth();
   const [learningPaths, setLearningPaths] = useState([]);
   const [userPaths, setUserPaths] = useState([]);
   
@@ -32,13 +34,15 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
       })
       .catch(err => console.error('Error fetching learning paths:', err));
 
-    apiFetch('/api/progress/dashboard')
-      .then(res => res.json())
-      .then(data => {
-        if (data.paths) setUserPaths(data.paths);
-      })
-      .catch(err => console.error('Error fetching user paths:', err));
-  }, []);
+    if (isAuthenticated) {
+      apiFetch('/api/progress/dashboard')
+        .then(res => res.json())
+        .then(data => {
+          if (data.paths) setUserPaths(data.paths);
+        })
+        .catch(err => console.error('Error fetching user paths:', err));
+    }
+  }, [isAuthenticated]);
 
 
   return (
@@ -96,7 +100,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap }) => {
                     </div>
                   </div>
                   <button 
-                    onClick={() => onSelectRoadmap(userPath.path_id)}
+                    onClick={() => { if (!isAuthenticated) { onNotify?.('Please log in to continue your learning journey.'); return; } onSelectRoadmap(userPath.path_id); }}
                     className="w-full py-3 bg-accent-soft text-purple-700 dark:text-purple-400 rounded-xl font-bold hover:bg-purple-600 hover:text-white transition-all flex items-center justify-center gap-2"
                   >
                     Continue Journey <ArrowRight className="w-4 h-4" />
