@@ -51,7 +51,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     { name: 'Notes', icon: 'fa-file-lines', target: 'Notes' },
     { name: 'Achievements', icon: 'fa-trophy', target: 'Achievements' },
     { name: 'Contact', icon: 'fa-envelope', target: 'Contact' },
-    { name: 'Community', icon: 'fa-users', target: 'Community', disabled: true },
+    { name: 'Community', icon: 'fa-users', target: 'Community', disabled: false },
   ];
 
   return (
