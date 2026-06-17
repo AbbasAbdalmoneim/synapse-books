@@ -28,6 +28,7 @@ ALTER TABLE public.notes              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.xp_transactions    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.daily_quests       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.quest_definitions    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_daily_activity   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.daily_tracker        ENABLE ROW LEVEL SECURITY;
 
 -- ═══════════════════════════════════════════════════════════
@@ -236,3 +237,16 @@ CREATE POLICY "notes_update_own" ON public.notes
 
 CREATE POLICY "notes_delete_own" ON public.notes
     FOR DELETE USING (auth.uid() = user_id);
+
+-- ═══════════════════════════════════════════════════════════
+-- USER DAILY ACTIVITY
+-- ═══════════════════════════════════════════════════════════
+
+CREATE POLICY "activity_select_own" ON public.user_daily_activity
+    FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "activity_insert_own" ON public.user_daily_activity
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "activity_select_admin" ON public.user_daily_activity
+    FOR SELECT USING (EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin'));

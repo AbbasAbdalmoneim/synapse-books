@@ -663,16 +663,35 @@ router.get('/learning-path/:id', async (req, res) => {
 // GET /api/admin/stats
 router.get('/stats', async (req, res) => {
     try {
-        const [usersReq, booksReq, pathsReq] = await Promise.all([
+        const today = new Date().toISOString().split('T')[0];
+        const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+
+        const [usersReq, booksReq, pathsReq, todayReq, yesterdayReq] = await Promise.all([
             supabaseAdmin.from('users').select('*', { count: 'exact', head: true }),
             supabaseAdmin.from('books').select('*', { count: 'exact', head: true }),
-            supabaseAdmin.from('learning_paths').select('*', { count: 'exact', head: true })
+            supabaseAdmin.from('learning_paths').select('*', { count: 'exact', head: true }),
+            supabaseAdmin.from('user_daily_activity')
+                .select('*', { count: 'exact', head: true })
+                .eq('activity_date', today),
+            supabaseAdmin.from('user_daily_activity')
+                .select('*', { count: 'exact', head: true })
+                .eq('activity_date', yesterday)
         ]);
-        
+
+        const todayCount = todayReq.count || 0;
+        const yesterdayCount = yesterdayReq.count || 0;
+        let change = '+0%';
+        if (yesterdayCount > 0) {
+            const pct = Math.round(((todayCount - yesterdayCount) / yesterdayCount) * 100);
+            change = pct >= 0 ? `+${pct}%` : `${pct}%`;
+        }
+
         res.json({
             users: usersReq.count || 0,
             books: booksReq.count || 0,
-            learningPaths: pathsReq.count || 0
+            learningPaths: pathsReq.count || 0,
+            dailyVisits: todayCount,
+            dailyVisitsChange: change
         });
     } catch (err) {
         console.error('Stats Error:', err);

@@ -310,6 +310,16 @@ CREATE TABLE public.daily_quests (
   CONSTRAINT daily_quests_quest_id_fkey FOREIGN KEY (quest_id) REFERENCES public.quest_definitions(id)
 );
 
+CREATE TABLE public.user_daily_activity (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  activity_date date NOT NULL DEFAULT CURRENT_DATE,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT user_daily_activity_pkey PRIMARY KEY (id),
+  CONSTRAINT user_daily_activity_user_date_unique UNIQUE (user_id, activity_date),
+  CONSTRAINT user_daily_activity_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
+);
+
 CREATE TABLE public.daily_tracker (
   user_id uuid NOT NULL,
   date date NOT NULL,
