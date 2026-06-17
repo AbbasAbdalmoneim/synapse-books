@@ -35,7 +35,7 @@ const TAG_COLORS = [
   'bg-yellow-500', 'bg-red-500',
 ];
 
-const SORT_TABS = [
+const ALL_SORT_TABS = [
   { key: 'top', label: 'Top' },
   { key: 'new', label: 'New' },
   { key: 'trending', label: 'Trending' },
@@ -45,6 +45,7 @@ const SORT_TABS = [
 
 const CommunityPage = ({ onNotify }) => {
   const { user, isAuthenticated } = useAuth();
+  const SORT_TABS = isAuthenticated ? ALL_SORT_TABS : ALL_SORT_TABS.filter(t => t.key === 'top' || t.key === 'new' || t.key === 'trending');
   const requireAuth = (msg) => {
     if (!isAuthenticated) {
       onNotify?.(msg || 'Please log in to interact with the community.');
@@ -115,6 +116,12 @@ const CommunityPage = ({ onNotify }) => {
   }, [sort]);
 
   useEffect(() => { fetchPosts(); }, [fetchPosts]);
+
+  useEffect(() => {
+    if (!isAuthenticated && (sort === 'mine' || sort === 'saved')) {
+      setSort('top');
+    }
+  }, [isAuthenticated]);
 
   // ── Voting ──────────────────────────────────────────────────
   const handleVote = async (postId, voteType) => {

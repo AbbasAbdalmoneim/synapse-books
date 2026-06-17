@@ -101,11 +101,13 @@ router.get('/', optionalAuth, async (req, res, next) => {
     // ── Build base query ────────────────────────────────────────
     let query = supabaseAdmin.from('community_posts').select('*');
 
-    if (mine === 'true' && userId) {
+    if (mine === 'true') {
+      if (!userId) return res.json({ posts: [], trending, popular, message: 'Login to view your posts' });
       query = query.eq('user_id', userId);
     }
 
-    if (saved === 'true' && userId) {
+    if (saved === 'true') {
+      if (!userId) return res.json({ posts: [], trending, popular, message: 'Login to view your saved posts' });
       const { data: savedPosts } = await supabaseAdmin
         .from('community_saves')
         .select('post_id')
