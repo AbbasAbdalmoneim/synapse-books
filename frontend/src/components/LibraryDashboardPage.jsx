@@ -232,7 +232,6 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                 ) : searchResults.map((result, idx) => (
                   <div key={idx} onClick={() => onBookSelect && onBookSelect(result.book_id)} className="bg-bg2 rounded-3xl p-8 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer">
                     <div className="flex flex-col md:flex-row gap-8">
-                      {/* Thumbnail */}
                       <div className="shrink-0 flex justify-center">
                         <div className={`w-32 h-44 rounded-2xl overflow-hidden shadow-xl bg-gradient-to-br from-purple-500/10 to-cyan-500/5 flex items-center justify-center border border-border group-hover:scale-105 transition-transform duration-500`}>
                           <div className="text-center p-4">
@@ -242,7 +241,6 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                         </div>
                       </div>
 
-                      {/* Content */}
                       <div className="flex-1">
                         <div className="mb-6">
                           <div className="flex flex-wrap items-center gap-3 mb-2">
@@ -280,12 +278,17 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
               </div>
             </div>
             )}
+          </div>
+        </section>
 
-            {/* User Books Section */}
+        {/* User Books Section */}
+        {isAuthenticated && (
+        <section className="px-6 lg:px-12 pb-6">
+          <div className="max-w-5xl mx-auto">
             <div className="mb-8">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="font-display font-bold text-2xl text-text">Your Books</h2>
-                <button onClick={() => { if (!isAuthenticated) { onNotify?.('Please log in to view your books.'); return; } onNavigate('Your Library'); }} className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">
+                <button onClick={() => onNavigate('Your Library')} className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">
                   View All
                 </button>
               </div>
@@ -330,8 +333,13 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                 </div>
               )}
             </div>
+          </div>
+        </section>
+        )}
 
-            {/* Filters Row */}
+        {/* Filters Row */}
+        <section className="px-6 lg:px-12 pb-6">
+          <div className="max-w-5xl mx-auto">
             <div className="flex flex-wrap items-center gap-3 mb-8">
               <div className="flex items-center gap-2 px-3 py-2 bg-bg3 rounded-xl text-xs font-bold text-text3 uppercase tracking-wider">
                 <Filter className="w-3.5 h-3.5" />

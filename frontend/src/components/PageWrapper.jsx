@@ -349,7 +349,7 @@ const PageWrapper = () => {
 
       {/* Page Content */}
       <div className="flex-1">
-        {(['Dashboard', 'Achievements', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library'].includes(currentPage) || (isAuthenticated && currentPage === 'Contact')) ? (
+        {(['Dashboard', 'Achievements', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library'].includes(currentPage) || (isAuthenticated && ['Library', 'Learning Paths', 'Community', 'Contact'].includes(currentPage))) ? (
           <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
             {renderComponent}
           </DashboardLayout>
