@@ -663,16 +663,56 @@ router.get('/learning-path/:id', async (req, res) => {
 // GET /api/admin/stats
 router.get('/stats', async (req, res) => {
     try {
-        const [usersReq, booksReq, pathsReq] = await Promise.all([
+        const today = new Date().toISOString().split('T')[0];
+        const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+
+        const now = new Date();
+        const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
+        const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59).toISOString();
+
+        const [usersReq, booksReq, pathsReq, todayReq, yesterdayReq, thisMonthUsersReq, lastMonthUsersReq] = await Promise.all([
             supabaseAdmin.from('users').select('*', { count: 'exact', head: true }),
             supabaseAdmin.from('books').select('*', { count: 'exact', head: true }),
-            supabaseAdmin.from('learning_paths').select('*', { count: 'exact', head: true })
+            supabaseAdmin.from('learning_paths').select('*', { count: 'exact', head: true }),
+            supabaseAdmin.from('user_daily_activity')
+                .select('*', { count: 'exact', head: true })
+                .eq('activity_date', today),
+            supabaseAdmin.from('user_daily_activity')
+                .select('*', { count: 'exact', head: true })
+                .eq('activity_date', yesterday),
+            supabaseAdmin.from('users')
+                .select('*', { count: 'exact', head: true })
+                .gte('created_at', startOfThisMonth),
+            supabaseAdmin.from('users')
+                .select('*', { count: 'exact', head: true })
+                .gte('created_at', startOfLastMonth)
+                .lt('created_at', startOfThisMonth)
         ]);
-        
+
+        const todayCount = todayReq.count || 0;
+        const yesterdayCount = yesterdayReq.count || 0;
+        let dailyVisitsChange = '+0%';
+        if (yesterdayCount > 0) {
+            const pct = Math.round(((todayCount - yesterdayCount) / yesterdayCount) * 100);
+            dailyVisitsChange = pct >= 0 ? `+${pct}%` : `${pct}%`;
+        }
+
+        const thisMonthUsers = thisMonthUsersReq.count || 0;
+        const lastMonthUsers = lastMonthUsersReq.count || 0;
+        let usersChange = '+0%';
+        if (lastMonthUsers > 0) {
+            const pct = Math.round(((thisMonthUsers - lastMonthUsers) / lastMonthUsers) * 100);
+            usersChange = pct >= 0 ? `+${pct}%` : `${pct}%`;
+        }
+
         res.json({
             users: usersReq.count || 0,
+            usersChange,
             books: booksReq.count || 0,
-            learningPaths: pathsReq.count || 0
+            learningPaths: pathsReq.count || 0,
+            dailyVisits: todayCount,
+            dailyVisitsChange
         });
     } catch (err) {
         console.error('Stats Error:', err);
@@ -683,20 +723,117 @@ router.get('/stats', async (req, res) => {
 // GET /api/admin/health
 router.get('/health', async (req, res) => {
     try {
-        let dbHealth = 'Offline';
-        try {
-            const { error } = await supabaseAdmin.from('users').select('id').limit(1);
-            if (!error) dbHealth = 'Optimal';
-        } catch (e) {}
+        const results = await Promise.allSettled([
+            checkDatabase(),
+            checkR2(),
+            checkAI(),
+            checkQdrant()
+        ]);
+
+        const [dbResult, r2Result, aiResult, qdrantResult] = results;
+
+        const db = dbResult.status === 'fulfilled' ? dbResult.value : { status: 'Offline', latency: '—' };
+        const r2 = r2Result.status === 'fulfilled' ? r2Result.value : { status: 'Offline', latency: '—' };
+        const ai = aiResult.status === 'fulfilled' ? aiResult.value : { status: 'Offline', latency: '—' };
+        const qdrant = qdrantResult.status === 'fulfilled' ? qdrantResult.value : { status: 'Offline', latency: '—' };
 
         res.json({
-            database: dbHealth,
-            aiEngine: 'Online',
-            storage: 'Optimal'
+            database: db.status,
+            databaseLatency: db.latency,
+            aiEngine: ai.status,
+            aiEngineLatency: ai.latency,
+            storage: r2.status,
+            storageLatency: r2.latency,
+            qdrant: qdrant.status,
+            qdrantLatency: qdrant.latency,
+            uptime: process.uptime()
         });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
+
+async function checkDatabase() {
+    const start = Date.now();
+    const { error } = await supabaseAdmin.from('users').select('id').limit(1);
+    if (error) return { status: 'Offline', latency: `${Date.now() - start}ms` };
+    return { status: 'Healthy', latency: `${Date.now() - start}ms` };
+}
+
+async function checkR2() {
+    const { HeadBucketCommand } = require('@aws-sdk/client-s3');
+    const start = Date.now();
+    await r2.send(new HeadBucketCommand({ Bucket: process.env.R2_BUCKET_NAME }));
+    return { status: 'Healthy', latency: `${Date.now() - start}ms` };
+}
+
+async function checkAI() {
+    const start = Date.now();
+    const resp = await fetch('https://api.groq.com/openai/v1/models', {
+        headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` }
+    });
+    if (!resp.ok) return { status: 'Offline', latency: `${Date.now() - start}ms` };
+    return { status: 'Healthy', latency: `${Date.now() - start}ms` };
+}
+
+async function checkQdrant() {
+    const start = Date.now();
+    const resp = await fetch(`${process.env.QDRANT_URL}/collections`, {
+        headers: process.env.QDRANT_API_KEY
+            ? { 'api-key': process.env.QDRANT_API_KEY }
+            : {}
+    });
+    if (!resp.ok) return { status: 'Offline', latency: `${Date.now() - start}ms` };
+    return { status: 'Healthy', latency: `${Date.now() - start}ms` };
+}
+
+// GET /api/admin/logs
+router.get('/logs', async (req, res) => {
+    try {
+        const [users, books, quizzes] = await Promise.all([
+            supabaseAdmin.from('users').select('id, email, created_at').order('created_at', { ascending: false }).limit(50),
+            supabaseAdmin.from('books').select('id, title, created_at').order('created_at', { ascending: false }).limit(50),
+            supabaseAdmin.from('quiz_attempts').select('id, user_id, score, created_at').order('created_at', { ascending: false }).limit(50)
+        ]);
+
+        const logs = [];
+
+        (users.data || []).forEach(u => {
+            logs.push({ event: 'New user registered', service: 'Auth', time: u.created_at, type: 'success' });
+        });
+
+        (books.data || []).forEach(b => {
+            logs.push({ event: `Book added: ${b.title}`, service: 'Database', time: b.created_at, type: 'success' });
+        });
+
+        (quizzes.data || []).forEach(q => {
+            logs.push({ event: `Quiz completed (score: ${q.score}%)`, service: 'AI Engine', time: q.created_at, type: 'success' });
+        });
+
+        logs.sort((a, b) => new Date(b.time) - new Date(a.time));
+
+        res.json(logs.slice(0, 100).map((l, i) => ({
+            id: i + 1,
+            event: l.event,
+            service: l.service,
+            time: formatRelativeTime(l.time),
+            type: l.type
+        })));
+    } catch (err) {
+        console.error('Logs Error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+function formatRelativeTime(dateStr) {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    return `${days}d ago`;
+}
 
 module.exports = router;

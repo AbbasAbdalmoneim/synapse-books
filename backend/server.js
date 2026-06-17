@@ -16,6 +16,8 @@ const authRoutes = require('./routes/auth');
 const codeRoutes = require('./routes/code');
 const quizzesRoutes = require('./routes/quizzes');
 const communityRoutes = require('./routes/community');
+const visitRoutes = require('./routes/visit');
+const analyticsRoutes = require('./routes/analytics');
 const { authenticate } = require('./middleware/authenticate');
 const { requireAdmin } = require('./middleware/requireAdmin');
 
@@ -44,6 +46,19 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(fileupload());
 app.use('/uploads', express.static('uploads'));
 
+// ── Request counter for traffic metric ─────────────────────
+let requestCount = 0;
+let windowStart = Date.now();
+app.use((req, res, next) => {
+  requestCount++;
+  next();
+});
+app.get('/api/admin/traffic', (req, res) => {
+  const elapsed = (Date.now() - windowStart) / 1000;
+  const rps = elapsed > 0 ? requestCount / elapsed : 0;
+  res.json({ requestsPerMin: Math.round(rps * 60) });
+});
+
 // ── Welcome Route (للتأكد من عمل السيرفر) ──────────────────────
 app.get('/', (req, res) => {
     res.send(`
@@ -71,6 +86,8 @@ app.use('/api/progress', progressRoutes);
 app.use('/api/code', codeRoutes);
 app.use('/api/quizzes', quizzesRoutes);
 app.use('/api/community/posts', communityRoutes);
+app.use('/api/visit', visitRoutes);
+app.use('/api/admin/analytics', authenticate, requireAdmin, analyticsRoutes);
 
 // ── Health Check ──────────────────────────────────────────────
 app.get('/api/health', (req, res) => {

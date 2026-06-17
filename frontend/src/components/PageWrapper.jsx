@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../lib/api';
 import HomePage from './HomePage';
 import RoadmapsPage from './RoadmapsPage';
 import CommunityPage from './CommunityPage';
@@ -92,9 +93,20 @@ const PageWrapper = () => {
       const profile = Array.isArray(user.user_profiles) ? user.user_profiles[0] : user.user_profiles;
       if (profile?.preferences?.theme) {
         setIsDarkMode(profile.preferences.theme === 'dark');
+      } else {
+        const stored = localStorage.getItem('theme');
+        if (stored) setIsDarkMode(stored === 'dark');
       }
     }
   }, [user]);
+
+  const visitLogged = useRef(false);
+  useEffect(() => {
+    if (isAuthenticated && !visitLogged.current) {
+      visitLogged.current = true;
+      apiFetch('/api/visit', { method: 'POST' }).catch(() => {});
+    }
+  }, [isAuthenticated]);
 
   const toggleGlobalTheme = async () => {
     const newTheme = !isDarkMode;
