@@ -723,20 +723,67 @@ router.get('/stats', async (req, res) => {
 // GET /api/admin/health
 router.get('/health', async (req, res) => {
     try {
-        let dbHealth = 'Offline';
-        try {
-            const { error } = await supabaseAdmin.from('users').select('id').limit(1);
-            if (!error) dbHealth = 'Optimal';
-        } catch (e) {}
+        const results = await Promise.allSettled([
+            checkDatabase(),
+            checkR2(),
+            checkAI(),
+            checkQdrant()
+        ]);
+
+        const [dbResult, r2Result, aiResult, qdrantResult] = results;
+
+        const db = dbResult.status === 'fulfilled' ? dbResult.value : { status: 'Offline', latency: '—' };
+        const r2 = r2Result.status === 'fulfilled' ? r2Result.value : { status: 'Offline', latency: '—' };
+        const ai = aiResult.status === 'fulfilled' ? aiResult.value : { status: 'Offline', latency: '—' };
+        const qdrant = qdrantResult.status === 'fulfilled' ? qdrantResult.value : { status: 'Offline', latency: '—' };
 
         res.json({
-            database: dbHealth,
-            aiEngine: 'Online',
-            storage: 'Optimal'
+            database: db.status,
+            databaseLatency: db.latency,
+            aiEngine: ai.status,
+            aiEngineLatency: ai.latency,
+            storage: r2.status,
+            storageLatency: r2.latency,
+            qdrant: qdrant.status,
+            qdrantLatency: qdrant.latency
         });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
+
+async function checkDatabase() {
+    const start = Date.now();
+    const { error } = await supabaseAdmin.from('users').select('id').limit(1);
+    if (error) return { status: 'Offline', latency: `${Date.now() - start}ms` };
+    return { status: 'Healthy', latency: `${Date.now() - start}ms` };
+}
+
+async function checkR2() {
+    const { HeadBucketCommand } = require('@aws-sdk/client-s3');
+    const start = Date.now();
+    await r2.send(new HeadBucketCommand({ Bucket: process.env.R2_BUCKET_NAME }));
+    return { status: 'Healthy', latency: `${Date.now() - start}ms` };
+}
+
+async function checkAI() {
+    const start = Date.now();
+    const resp = await fetch('https://api.groq.com/openai/v1/models', {
+        headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` }
+    });
+    if (!resp.ok) return { status: 'Offline', latency: `${Date.now() - start}ms` };
+    return { status: 'Healthy', latency: `${Date.now() - start}ms` };
+}
+
+async function checkQdrant() {
+    const start = Date.now();
+    const resp = await fetch(`${process.env.QDRANT_URL}/health`, {
+        headers: process.env.QDRANT_API_KEY
+            ? { 'api-key': process.env.QDRANT_API_KEY }
+            : {}
+    });
+    if (!resp.ok) return { status: 'Offline', latency: `${Date.now() - start}ms` };
+    return { status: 'Healthy', latency: `${Date.now() - start}ms` };
+}
 
 module.exports = router;

@@ -226,7 +226,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
   const [allUsersData, setAllUsersData] = useState([]);
   const [allBooksData, setAllBooksData] = useState([]);
   const [allLearningPathsData, setAllLearningPathsData] = useState([]);
-  const [healthStats, setHealthStats] = useState({ database: 'Optimal', aiEngine: 'Online', storage: 'Optimal' });
+  const [healthStats, setHealthStats] = useState({ database: 'Healthy', databaseLatency: '—', aiEngine: 'Healthy', aiEngineLatency: '—', storage: 'Healthy', storageLatency: '—', qdrant: 'Healthy', qdrantLatency: '—' });
 
   useEffect(() => {
     apiFetch('/api/admin/stats')
@@ -552,10 +552,10 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
 
   const healthData = {
     services: [
-      { name: 'Primary Database', status: 'Healthy', latency: '12ms', usage: '24%', icon: Database, color: 'text-green-500', bg: 'bg-green-500/10' },
-      { name: 'AI Neural Engine', status: 'Healthy', latency: '145ms', usage: '68%', icon: Cpu, color: 'text-blue-500', bg: 'bg-blue-500/10' },
-      { name: 'Cloud Storage (R2)', status: 'Warning', latency: '89ms', usage: '92%', icon: HardDrive, color: 'text-orange-500', bg: 'bg-orange-500/10' },
-      { name: 'Vector DB (Qdrant)', status: 'Healthy', latency: '42ms', usage: '15%', icon: Activity, color: 'text-purple-500', bg: 'bg-purple-500/10' },
+      { name: 'Primary Database', status: healthStats.database, latency: healthStats.databaseLatency, usage: '—', icon: Database, color: 'text-green-500', bg: 'bg-green-500/10' },
+      { name: 'AI Neural Engine', status: healthStats.aiEngine, latency: healthStats.aiEngineLatency, usage: '—', icon: Cpu, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+      { name: 'Cloud Storage (R2)', status: healthStats.storage, latency: healthStats.storageLatency, usage: '—', icon: HardDrive, color: 'text-orange-500', bg: 'bg-orange-500/10' },
+      { name: 'Vector DB (Qdrant)', status: healthStats.qdrant, latency: healthStats.qdrantLatency, usage: '—', icon: Activity, color: 'text-purple-500', bg: 'bg-purple-500/10' },
     ],
     logs: [
       { id: 1, event: 'Book Ingestion Completed', service: 'AI Engine', time: '2 mins ago', type: 'success' },
@@ -744,20 +744,26 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-text2">Database</span>
-                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.database === 'Optimal' ? 'text-green-500' : 'text-red-500'}`}>
-                          {healthStats.database === 'Optimal' ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {healthStats.database}
+                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.database === 'Healthy' ? 'text-green-500' : 'text-red-500'}`}>
+                          {healthStats.database === 'Healthy' ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {healthStats.database}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-text2">AI Engine</span>
-                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.aiEngine === 'Online' ? 'text-green-500' : 'text-red-500'}`}>
-                          {healthStats.aiEngine === 'Online' ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {healthStats.aiEngine}
+                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.aiEngine === 'Healthy' ? 'text-green-500' : 'text-red-500'}`}>
+                          {healthStats.aiEngine === 'Healthy' ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {healthStats.aiEngine}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-text2">Storage (R2)</span>
-                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.storage === 'Optimal' ? 'text-green-500' : 'text-orange-500'}`}>
-                          {healthStats.storage === 'Optimal' ? <CheckCircle className="w-3.5 h-3.5" /> : <TrendingUp className="w-3.5 h-3.5" />} {healthStats.storage}
+                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.storage === 'Healthy' ? 'text-green-500' : 'text-orange-500'}`}>
+                          {healthStats.storage === 'Healthy' ? <CheckCircle className="w-3.5 h-3.5" /> : <TrendingUp className="w-3.5 h-3.5" />} {healthStats.storage}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-text2">Vector DB (Qdrant)</span>
+                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.qdrant === 'Healthy' ? 'text-green-500' : 'text-red-500'}`}>
+                          {healthStats.qdrant === 'Healthy' ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {healthStats.qdrant}
                         </span>
                       </div>
                     </div>
@@ -1390,16 +1396,20 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                         <span>Latency</span>
                         <span className="text-text font-mono">{service.latency}</span>
                       </div>
-                      <div className="flex justify-between text-xs font-bold text-text3">
-                        <span>Resource Usage</span>
-                        <span className="text-text font-mono">{service.usage}</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-bg rounded-full overflow-hidden border border-border">
-                        <div 
-                          className={`h-full ${service.status === 'Healthy' ? 'bg-green-500' : 'bg-orange-500'} rounded-full shadow-glow transition-all duration-1000`} 
-                          style={{ width: service.usage }} 
-                        />
-                      </div>
+                      {service.usage !== '—' && (
+                        <>
+                          <div className="flex justify-between text-xs font-bold text-text3">
+                            <span>Resource Usage</span>
+                            <span className="text-text font-mono">{service.usage}</span>
+                          </div>
+                          <div className="h-1.5 w-full bg-bg rounded-full overflow-hidden border border-border">
+                            <div 
+                              className={`h-full ${service.status === 'Healthy' ? 'bg-green-500' : 'bg-orange-500'} rounded-full shadow-glow transition-all duration-1000`} 
+                              style={{ width: service.usage }} 
+                            />
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 ))}
