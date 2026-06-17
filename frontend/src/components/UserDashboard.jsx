@@ -14,10 +14,6 @@ const UserDashboard = ({ onNavigate }) => {
   const [dailyQuest, setDailyQuest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [greeting, setGreeting] = useState('');
-  const [dailyQuest, setDailyQuest] = useState(null);
-  const [questCompleted, setQuestCompleted] = useState(false);
-  const [questLoading, setQuestLoading] = useState(false);
-  const [questsCompleted, setQuestsCompleted] = useState(0);
 
   const greetings = [
     "Welcome back",
@@ -56,28 +52,6 @@ const UserDashboard = ({ onNavigate }) => {
     };
     if (user?.id) fetchData();
   }, [user?.id]);
-
-  const handleCompleteQuest = async () => {
-    if (questLoading || questCompleted) return;
-    setQuestLoading(true);
-    try {
-      const res = await apiFetch('/api/gamification/daily-quest/complete', { method: 'POST' });
-      if (res.ok) {
-        const data = await res.json();
-        setQuestCompleted(true);
-        setQuestsCompleted(prev => prev + 1);
-        // Award XP for completing the quest
-        await apiFetch('/api/gamification/add-xp', {
-          method: 'POST',
-          body: JSON.stringify({ xpToAdd: data.reward || dailyQuest?.reward || dailyQuest?.reward_xp || 25, source: 'daily_quest' })
-        });
-      }
-    } catch (err) {
-      console.error('Failed to complete quest:', err);
-    } finally {
-      setQuestLoading(false);
-    }
-  };
 
   const { books: rawBooks, paths: rawPaths, streak, notes } = dashboardData;
   const books = rawBooks ? rawBooks.filter(b => b && b.books) : [];
@@ -330,8 +304,6 @@ const UserDashboard = ({ onNavigate }) => {
               ) : (
                 <div className="text-center py-6 text-text3">
                   <p>Loading today's quest...</p>
-                </div>
-              )}
                 </div>
               )}
             </div>
