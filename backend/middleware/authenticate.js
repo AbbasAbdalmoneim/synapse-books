@@ -8,7 +8,6 @@ const { supabase } = require('../lib/supabase');
 //   router.get('/protected', authenticate, (req, res) => { ... })
 
 async function authenticate(req, res, next) {
-  // The frontend must send: Authorization: Bearer <token>
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -17,17 +16,36 @@ async function authenticate(req, res, next) {
 
   const token = authHeader.split(' ')[1];
 
-  // Supabase verifies the token and returns the user if valid
   const { data, error } = await supabase.auth.getUser(token);
 
   if (error || !data.user) {
     return res.status(401).json({ error: 'Invalid or expired token. Please log in again.' });
   }
 
-  // Attach the verified user to the request so route handlers can use it
   req.user = data.user;
 
-  next(); // Continue to the route handler
+  next();
 }
 
-module.exports = { authenticate };
+// Like authenticate, but does NOT return 401 if no token is present.
+// If a valid token is provided, req.user is set; otherwise req.user stays undefined.
+// Use this on read-only routes that optionally show user-specific data.
+async function optionalAuth(req, res, next) {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return next();
+  }
+
+  const token = authHeader.split(' ')[1];
+
+  const { data, error } = await supabase.auth.getUser(token);
+
+  if (!error && data?.user) {
+    req.user = data.user;
+  }
+
+  next();
+}
+
+module.exports = { authenticate, optionalAuth };

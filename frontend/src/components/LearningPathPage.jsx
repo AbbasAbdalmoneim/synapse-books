@@ -63,8 +63,8 @@ const CurriculumSection = ({ secNum, books, onBookSelect, defaultExpanded = true
   );
 };
 
-const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
-  const { user } = useAuth();
+const LearningPathPage = ({ pathId, onBack, onBookSelect, onNotify }) => {
+  const { user, isAuthenticated } = useAuth();
   const isAdmin = user?.role === 'admin';
 
   const [pathData, setPathData] = useState(null);
@@ -126,9 +126,10 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect }) => {
                ))}
              </div>
              <div className="pt-4">
-                {!isAdmin && (
+                 {!isAdmin && (
                   <button 
                    onClick={() => {
+                     if (!isAuthenticated) { onNotify?.('Please log in to enroll in a learning path.'); return; }
                      if (isEnrolled) {
                        setEnrolling(true);
                        apiFetch(`/api/learning-paths/${pathId}/unenroll`, { method: 'DELETE' })

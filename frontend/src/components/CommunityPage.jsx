@@ -35,7 +35,7 @@ const TAG_COLORS = [
   'bg-yellow-500', 'bg-red-500',
 ];
 
-const SORT_TABS = [
+const ALL_SORT_TABS = [
   { key: 'top', label: 'Top' },
   { key: 'new', label: 'New' },
   { key: 'trending', label: 'Trending' },
@@ -43,8 +43,16 @@ const SORT_TABS = [
   { key: 'saved', label: 'Saved' },
 ];
 
-const CommunityPage = () => {
-  const { user } = useAuth();
+const CommunityPage = ({ onNotify }) => {
+  const { user, isAuthenticated } = useAuth();
+  const SORT_TABS = isAuthenticated ? ALL_SORT_TABS : ALL_SORT_TABS.filter(t => t.key === 'top' || t.key === 'new' || t.key === 'trending');
+  const requireAuth = (msg) => {
+    if (!isAuthenticated) {
+      onNotify?.(msg || 'Please log in to interact with the community.');
+      return false;
+    }
+    return true;
+  };
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -109,8 +117,15 @@ const CommunityPage = () => {
 
   useEffect(() => { fetchPosts(); }, [fetchPosts]);
 
+  useEffect(() => {
+    if (!isAuthenticated && (sort === 'mine' || sort === 'saved')) {
+      setSort('top');
+    }
+  }, [isAuthenticated]);
+
   // ── Voting ──────────────────────────────────────────────────
   const handleVote = async (postId, voteType) => {
+    if (!requireAuth()) return;
     if (votingPosts.has(postId)) return;
     setVotingPosts(prev => new Set(prev).add(postId));
     const prevPosts = posts;
@@ -142,6 +157,7 @@ const CommunityPage = () => {
 
   // ── Save toggle ─────────────────────────────────────────────
   const handleSave = async (postId) => {
+    if (!requireAuth()) return;
     setPosts(prev => prev.map(p =>
       p.id === postId ? { ...p, isSaved: !p.isSaved } : p
     ));
@@ -221,6 +237,7 @@ const CommunityPage = () => {
   const handleAddComment = async (postId) => {
     const text = newComment[postId]?.trim();
     if (!text) return;
+    if (!requireAuth()) return;
     setCommentSubmitting(prev => ({ ...prev, [postId]: true }));
     try {
       const res = await apiFetch(`/api/community/posts/${postId}/comments`, {
@@ -267,6 +284,7 @@ const CommunityPage = () => {
   // ── Create post ─────────────────────────────────────────────
   const handleCreatePost = async (e) => {
     e.preventDefault();
+    if (!requireAuth()) return;
     if (!newTitle.trim() || !newContent.trim()) return;
     setSubmitting(true);
     try {
@@ -485,7 +503,7 @@ const CommunityPage = () => {
             <p className="text-text2 text-sm">Connect, share, and learn together</p>
           </div>
           <button
-            onClick={() => setShowCreateModal(true)}
+            onClick={() => { if (!requireAuth()) return; setShowCreateModal(true); }}
             className="px-6 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl font-bold text-white text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all flex items-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -555,7 +573,7 @@ const CommunityPage = () => {
                 {searchQuery ? 'Try different keywords or clear the search' : sort === 'mine' ? 'Share your thoughts with the community!' : sort === 'saved' ? 'Save posts you find interesting to read later' : 'Be the first to start a discussion!'}
               </p>
               {!searchQuery && sort !== 'mine' && sort !== 'saved' && (
-                <button onClick={() => setShowCreateModal(true)} className="px-6 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl font-bold text-white text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all cursor-pointer">
+                <button onClick={() => { if (!requireAuth()) return; setShowCreateModal(true); }} className="px-6 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl font-bold text-white text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all cursor-pointer">
                   Create First Post
                 </button>
               )}

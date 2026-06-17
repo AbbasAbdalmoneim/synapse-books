@@ -2,29 +2,29 @@ import React, { useState } from 'react';
 import RoadmapsExplorer from './RoadmapsExplorer';
 import LearningPathPage from './LearningPathPage';
 
-const RoadmapsPage = ({ onBookSelect }) => {
-  const [currentView, setCurrentView] = useState('explorer'); // 'explorer' or 'details'
+const RoadmapsPage = ({ onBookSelect, onNotify }) => {
+  const [currentView, setCurrentView] = useState('explorer');
   const [selectedRoadmapId, setSelectedRoadmapId] = useState(null);
 
   const handleSelectRoadmap = (id) => {
     setSelectedRoadmapId(id);
     setCurrentView('details');
-    window.scrollTo(0, 0);
+    document.getElementById('main-content')?.scrollTo(0, 0);
   };
 
   const handleBackToExplorer = () => {
     setCurrentView('explorer');
     setSelectedRoadmapId(null);
-    window.scrollTo(0, 0);
+    document.getElementById('main-content')?.scrollTo(0, 0);
   };
 
   return (
     <div className="min-h-screen bg-bg2">
 
       {currentView === 'explorer' ? (
-        <RoadmapsExplorer onSelectRoadmap={handleSelectRoadmap} />
+        <RoadmapsExplorer onSelectRoadmap={handleSelectRoadmap} onNotify={onNotify} />
       ) : (
-        <LearningPathPage pathId={selectedRoadmapId} onBack={handleBackToExplorer} onBookSelect={onBookSelect} />
+        <LearningPathPage pathId={selectedRoadmapId} onBack={handleBackToExplorer} onBookSelect={onBookSelect} onNotify={onNotify} />
       )}
     </div>
   );

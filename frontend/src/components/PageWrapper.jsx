@@ -24,6 +24,7 @@ import DashboardLayout from './DashboardLayout';
 import NoteDetailPage from './NoteDetailPage';
 import OnboardingPage from './OnboardingPage';
 import YourLibraryPage from './YourLibraryPage';
+import Toast from './Toast';
 
 import { 
   Layout, 
@@ -52,7 +53,7 @@ import {
   } from 'lucide-react';
 
 // Pages that anyone can see without logging in
-const PUBLIC_PAGES = ['Home', 'Login', 'Sign Up', 'ResetPassword', 'Contact'];
+const PUBLIC_PAGES = ['Home', 'Login', 'Sign Up', 'ResetPassword', 'Contact', 'Library', 'Community', 'Learning Paths'];
 
 const PageWrapper = () => {
   const { user, loading, isAuthenticated, isAdmin, logout } = useAuth();
@@ -65,7 +66,15 @@ const PageWrapper = () => {
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [selectedLearningPathId, setSelectedLearningPathId] = useState(null);
   const [selectedNoteId, setSelectedNoteId] = useState(null);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  const notify = (msg) => setToastMessage(msg);
+  const closeToast = () => setToastMessage(null);
+
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    const savedTheme = localStorage.getItem('theme');
+    return savedTheme ? savedTheme === 'dark' : false;
+  });
 
   useEffect(() => {
     if (isDarkMode) {
@@ -206,6 +215,9 @@ const PageWrapper = () => {
   const pages = [
     { name: 'Home', icon: <Layout className="w-4 h-4" />, public: true, component: <HomePage onNavigate={navigate} /> },
     { name: 'Contact', icon: <Mail className="w-4 h-4" />, public: true, component: <ContactPage onNavigate={navigate} /> },
+    { name: 'Library', icon: <Library className="w-4 h-4" />, public: true, component: <LibraryDashboardPage onNavigate={navigateTo} onBookSelect={(bookId) => { if (!isAuthenticated) { notify('Please log in to read this book.'); return; } navigateTo('Book Info', bookId); }} onTopicSelect={(topicId) => { if (!isAuthenticated) { notify('Please log in to explore this topic.'); return; } navigateTo('Topic', null, topicId); }} onNotify={notify} /> },
+    { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, public: true, component: <RoadmapsPage onBookSelect={(bookId) => { if (!isAuthenticated) { notify('Please log in to read this book.'); return; } navigateTo('Book Info', bookId); }} onNotify={notify} /> },
+    { name: 'Community', icon: <Users className="w-4 h-4" />, public: true, component: <CommunityPage onNotify={notify} /> },
   ];
 
   // Auth pages (only show when NOT logged in)
@@ -217,7 +229,7 @@ const PageWrapper = () => {
     );
   }
 
-  // Authenticated pages (only available after login)
+  // Authenticated-only pages
   if (isAuthenticated) {
     pages.push({
       name: 'Onboarding',
@@ -230,10 +242,7 @@ const PageWrapper = () => {
       pages.push(
         { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
         { name: 'Achievements', icon: <Trophy className="w-4 h-4" />, component: <AchievementsPage /> },
-        { name: 'Library', icon: <Library className="w-4 h-4" />, component: <LibraryDashboardPage onNavigate={navigateTo} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onTopicSelect={(topicId) => navigateTo('Topic', null, topicId)} /> },
         { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
-        { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, component: <RoadmapsPage onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
-        { name: 'Community', icon: <Users className="w-4 h-4" />, component: <CommunityPage /> },
       );
     }
 
@@ -293,6 +302,39 @@ const PageWrapper = () => {
 
   return (
     <div className="flex flex-col min-h-screen transition-colors duration-300">
+      {/* Guest top navbar for browseable pages */}
+      {!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) && (
+        <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
+          <div className="flex items-center gap-2 group cursor-pointer" onClick={() => navigate('Home')}>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
+              <i className="fa-solid fa-brain text-white text-sm"></i>
+            </div>
+            <span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
+          </div>
+          <div className="hidden lg:flex items-center gap-10">
+            {[
+              { name: 'Home', target: 'Home' },
+              { name: 'Library', target: 'Library' },
+              { name: 'Roadmaps', target: 'Learning Paths' },
+              { name: 'Community', target: 'Community' },
+              { name: 'Contact', target: 'Contact' },
+            ].map((item) => (
+              <button
+                key={item.name}
+                onClick={() => navigate(item.target)}
+                className="flex items-center gap-2 text-sm font-bold transition-all uppercase tracking-widest text-text2 hover:text-text"
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-4">
+            <button onClick={() => navigate('Login')} className="text-text2 hover:text-text text-sm font-bold transition-all px-4 py-2 uppercase tracking-widest">Login</button>
+            <button onClick={() => navigate('Sign Up')} className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-all tracking-wide">Sign Up</button>
+          </div>
+        </nav>
+      )}
+
       {/* Page Content */}
       <div className="flex-1">
         {(['Dashboard', 'Achievements', 'Library', 'Learning Paths', 'Community', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library'].includes(currentPage) || (isAuthenticated && currentPage === 'Contact')) ? (
@@ -300,10 +342,18 @@ const PageWrapper = () => {
             {renderComponent}
           </DashboardLayout>
         ) : (
-          renderComponent
+          <div className={!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) ? 'pt-16' : ''}>
+            {renderComponent}
+          </div>
         )}
       </div>
 
+      <Toast
+        message={toastMessage}
+        onLogin={() => { closeToast(); navigate('Login'); }}
+        onSignUp={() => { closeToast(); navigate('Sign Up'); }}
+        onClose={closeToast}
+      />
     </div>
   );
 };

@@ -1,11 +1,27 @@
 const express = require('express');
 const { supabaseAdmin } = require('../lib/supabase');
-const { authenticate } = require('../middleware/authenticate');
+const { authenticate, optionalAuth } = require('../middleware/authenticate');
 const router = express.Router();
 
-// ── Helper: attach user votes + saves + avatars ──────────────
-async function attachUserData(posts, userId) {
+// ── Helper: attach avatars to posts (works without auth) ─────
+async function attachAvatars(posts) {
   if (!posts?.length) return;
+  const userIds = [...new Set(posts.map(p => p.user_id))];
+  if (!userIds.length) return;
+  const { data: users } = await supabaseAdmin
+    .from('users')
+    .select('id, avatar_url')
+    .in('id', userIds);
+  const avatarMap = {};
+  if (users) users.forEach(u => { avatarMap[u.id] = u.avatar_url; });
+  posts.forEach(p => {
+    p.author_avatar = avatarMap[p.user_id] || '';
+  });
+}
+
+// ── Helper: attach user votes + saves + avatars (auth'd users only) ──
+async function attachUserData(posts, userId) {
+  if (!posts?.length || !userId) return;
   const postIds = posts.map(p => p.id);
 
   const voteMap = {};
@@ -32,10 +48,10 @@ async function attachUserData(posts, userId) {
 }
 
 // ── GET /api/community/posts?sort=top|new|trending&mine=true&saved=true ──
-router.get('/', authenticate, async (req, res, next) => {
+router.get('/', optionalAuth, async (req, res, next) => {
   try {
     const { sort = 'top', mine, saved, page: queryPage, limit: queryLimit } = req.query;
-    const userId = req.user.id;
+    const userId = req.user?.id;
     const now = new Date();
 
     const page = Math.max(1, parseInt(queryPage) || 1);
@@ -86,10 +102,12 @@ router.get('/', authenticate, async (req, res, next) => {
     let query = supabaseAdmin.from('community_posts').select('*');
 
     if (mine === 'true') {
+      if (!userId) return res.json({ posts: [], trending, popular, message: 'Login to view your posts' });
       query = query.eq('user_id', userId);
     }
 
     if (saved === 'true') {
+      if (!userId) return res.json({ posts: [], trending, popular, message: 'Login to view your saved posts' });
       const { data: savedPosts } = await supabaseAdmin
         .from('community_saves')
         .select('post_id')
@@ -133,7 +151,10 @@ router.get('/', authenticate, async (req, res, next) => {
       posts = data || [];
     }
 
-    await attachUserData(posts, userId);
+    await attachAvatars(posts);
+    if (userId) {
+      await attachUserData(posts, userId);
+    }
 
     res.json({ posts: posts || [], trending, popular, page, limit });
   } catch (err) {
@@ -329,10 +350,10 @@ router.post('/:id/save', authenticate, async (req, res, next) => {
 });
 
 // ── GET /api/community/posts/:id/comments ─────────────────────
-router.get('/:id/comments', authenticate, async (req, res, next) => {
+router.get('/:id/comments', optionalAuth, async (req, res, next) => {
   try {
     const postId = req.params.id;
-    const userId = req.user.id;
+    const userId = req.user?.id;
 
     const { data: comments, error } = await supabaseAdmin
       .from('community_comments')
@@ -353,7 +374,7 @@ router.get('/:id/comments', authenticate, async (req, res, next) => {
       if (commentUsers) commentUsers.forEach(u => { commentAvatarMap[u.id] = u.avatar_url; });
 
       comments.forEach(c => {
-        c.isOwn = c.user_id === userId;
+        c.isOwn = !!userId && c.user_id === userId;
         c.author_avatar = commentAvatarMap[c.user_id] || '';
       });
     }
