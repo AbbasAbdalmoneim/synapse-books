@@ -17,6 +17,7 @@ const codeRoutes = require('./routes/code');
 const quizzesRoutes = require('./routes/quizzes');
 const communityRoutes = require('./routes/community');
 const visitRoutes = require('./routes/visit');
+const analyticsRoutes = require('./routes/analytics');
 const { authenticate } = require('./middleware/authenticate');
 const { requireAdmin } = require('./middleware/requireAdmin');
 
@@ -86,6 +87,7 @@ app.use('/api/code', codeRoutes);
 app.use('/api/quizzes', quizzesRoutes);
 app.use('/api/community/posts', communityRoutes);
 app.use('/api/visit', visitRoutes);
+app.use('/api/admin/analytics', authenticate, requireAdmin, analyticsRoutes);
 
 // ── Health Check ──────────────────────────────────────────────
 app.get('/api/health', (req, res) => {
