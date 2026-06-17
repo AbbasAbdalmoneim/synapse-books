@@ -170,7 +170,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap, onNotify }) => {
                   {path.description || 'A comprehensive learning path designed for success.'}
                 </p>
                 <button 
-                  onClick={() => onSelectRoadmap(path.id)}
+                  onClick={() => { if (!isAuthenticated) { onNotify?.('Please log in to preview this learning path.'); return; } onSelectRoadmap(path.id); }}
                   className="text-purple-600 font-semibold text-sm hover:gap-3 flex items-center gap-2 transition-all group"
                 >
                   Preview Path
