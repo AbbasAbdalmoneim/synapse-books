@@ -666,7 +666,12 @@ router.get('/stats', async (req, res) => {
         const today = new Date().toISOString().split('T')[0];
         const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
 
-        const [usersReq, booksReq, pathsReq, todayReq, yesterdayReq] = await Promise.all([
+        const now = new Date();
+        const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
+        const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59).toISOString();
+
+        const [usersReq, booksReq, pathsReq, todayReq, yesterdayReq, thisMonthUsersReq, lastMonthUsersReq] = await Promise.all([
             supabaseAdmin.from('users').select('*', { count: 'exact', head: true }),
             supabaseAdmin.from('books').select('*', { count: 'exact', head: true }),
             supabaseAdmin.from('learning_paths').select('*', { count: 'exact', head: true }),
@@ -675,23 +680,39 @@ router.get('/stats', async (req, res) => {
                 .eq('activity_date', today),
             supabaseAdmin.from('user_daily_activity')
                 .select('*', { count: 'exact', head: true })
-                .eq('activity_date', yesterday)
+                .eq('activity_date', yesterday),
+            supabaseAdmin.from('users')
+                .select('*', { count: 'exact', head: true })
+                .gte('created_at', startOfThisMonth),
+            supabaseAdmin.from('users')
+                .select('*', { count: 'exact', head: true })
+                .gte('created_at', startOfLastMonth)
+                .lt('created_at', startOfThisMonth)
         ]);
 
         const todayCount = todayReq.count || 0;
         const yesterdayCount = yesterdayReq.count || 0;
-        let change = '+0%';
+        let dailyVisitsChange = '+0%';
         if (yesterdayCount > 0) {
             const pct = Math.round(((todayCount - yesterdayCount) / yesterdayCount) * 100);
-            change = pct >= 0 ? `+${pct}%` : `${pct}%`;
+            dailyVisitsChange = pct >= 0 ? `+${pct}%` : `${pct}%`;
+        }
+
+        const thisMonthUsers = thisMonthUsersReq.count || 0;
+        const lastMonthUsers = lastMonthUsersReq.count || 0;
+        let usersChange = '+0%';
+        if (lastMonthUsers > 0) {
+            const pct = Math.round(((thisMonthUsers - lastMonthUsers) / lastMonthUsers) * 100);
+            usersChange = pct >= 0 ? `+${pct}%` : `${pct}%`;
         }
 
         res.json({
             users: usersReq.count || 0,
+            usersChange,
             books: booksReq.count || 0,
             learningPaths: pathsReq.count || 0,
             dailyVisits: todayCount,
-            dailyVisitsChange: change
+            dailyVisitsChange
         });
     } catch (err) {
         console.error('Stats Error:', err);

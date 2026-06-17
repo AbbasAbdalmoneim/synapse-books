@@ -217,6 +217,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
 
   const [dashboardStats, setDashboardStats] = useState({
     users: 0,
+    usersChange: '+0%',
     books: 0,
     learningPaths: 0,
     dailyVisits: 0,
@@ -233,6 +234,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
       .then(data => {
         setDashboardStats({
           users: data.users || 0,
+          usersChange: data.usersChange || '+0%',
           books: data.books || 0,
           learningPaths: data.learningPaths || 0,
           dailyVisits: data.dailyVisits || 0,
@@ -500,9 +502,9 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
   };
 
   const stats = [
-    { label: 'Total Users', value: dashboardStats.users.toLocaleString(), change: '+12%', icon: Users, color: 'text-blue-600', bg: 'bg-blue-500/10' },
-    { label: 'Books in Database', value: dashboardStats.books.toLocaleString(), change: '+5%', icon: BookOpen, color: 'text-purple-600', bg: 'bg-purple-500/10' },
-    { label: 'Learning Paths', value: dashboardStats.learningPaths.toLocaleString(), change: '+18%', icon: TrendingUp, color: 'text-orange-600', bg: 'bg-orange-500/10' },
+    { label: 'Total Users', value: dashboardStats.users.toLocaleString(), change: dashboardStats.usersChange, icon: Users, color: 'text-blue-600', bg: 'bg-blue-500/10' },
+    { label: 'Books in Database', value: dashboardStats.books.toLocaleString(), icon: BookOpen, color: 'text-purple-600', bg: 'bg-purple-500/10' },
+    { label: 'Learning Paths', value: dashboardStats.learningPaths.toLocaleString(), icon: TrendingUp, color: 'text-orange-600', bg: 'bg-orange-500/10' },
     { label: 'Daily Visits', value: dashboardStats.dailyVisits.toLocaleString(), change: dashboardStats.dailyVisitsChange, icon: Activity, color: 'text-green-600', bg: 'bg-green-500/10' },
   ];
 
@@ -655,9 +657,11 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                       <div className={`w-12 h-12 rounded-xl ${stat.bg} flex items-center justify-center group-hover:scale-110 transition-transform`}>
                         <stat.icon className={`w-6 h-6 ${stat.color}`} />
                       </div>
-                      <span className="text-[10px] font-bold text-green-500 bg-green-500/10 px-2 py-1 rounded-lg">
-                        {stat.change}
-                      </span>
+                      {stat.change && (
+                        <span className="text-[10px] font-bold text-green-500 bg-green-500/10 px-2 py-1 rounded-lg">
+                          {stat.change}
+                        </span>
+                      )}
                     </div>
                     <p className="text-text3 text-sm font-medium mb-1">{stat.label}</p>
                     <h3 className="text-2xl font-bold text-text">{stat.value}</h3>
