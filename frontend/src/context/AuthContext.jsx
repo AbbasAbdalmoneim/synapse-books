@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '../lib/api';
+import { supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
 
@@ -72,10 +73,10 @@ export function AuthProvider({ children }) {
   };
 
   // ── Sign Up ──────────────────────────────────────────────────
-  const signup = async (displayName, username, email, password) => {
+  const signup = async (displayName, username, email, password, avatarUrl = null) => {
     const res = await apiFetch('/api/auth/signup', {
       method: 'POST',
-      body: JSON.stringify({ email, password, full_name: displayName, username }),
+      body: JSON.stringify({ email, password, full_name: displayName, username, avatar_url: avatarUrl }),
     });
 
     const data = await res.json();
@@ -97,20 +98,22 @@ export function AuthProvider({ children }) {
 
   // ── Logout ───────────────────────────────────────────────────
   const logout = async () => {
-    // Best-effort server-side sign out
-    if (token) {
-      try {
+    try {
+      await supabase.auth.signOut();
+
+      if (token) {
         await apiFetch('/api/auth/logout', {
           method: 'POST',
         });
-      } catch {
-        // Ignore errors — we clear locally regardless
       }
+    } catch (err) {
+      console.error('Logout error:', err);
+    } finally {
+      // 3. Always clear local state regardless of server response
+      localStorage.removeItem('synapse_token');
+      setToken(null);
+      setUser(null);
     }
-
-    localStorage.removeItem('synapse_token');
-    setToken(null);
-    setUser(null);
   };
 
   // ── Derived state ────────────────────────────────────────────

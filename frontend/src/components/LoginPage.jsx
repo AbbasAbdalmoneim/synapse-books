@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
 
 const LoginPage = ({ onNavigate }) => {
   const { login } = useAuth();
@@ -13,6 +14,15 @@ const LoginPage = ({ onNavigate }) => {
     setShowPassword(!showPassword);
   };
 
+  const handleGoogleLogin = async () => {
+    await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin + "/?page=UserDashboard"
+      }
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -20,7 +30,7 @@ const LoginPage = ({ onNavigate }) => {
 
     try {
       await login(email, password);
-      // AuthContext will set user state, PageWrapper will redirect to Dashboard
+      // AuthContext will set user state, PageWrapper will redirect to UserDashboard
     } catch (err) {
       setError(err.message || 'Failed to log in. Please check your credentials.');
     } finally {
@@ -211,7 +221,11 @@ const LoginPage = ({ onNavigate }) => {
 
                 {/* Social Login Buttons */}
                 <div className="space-y-3">
-                  <button type="button" className="w-full bg-bg2 border border-border hover:border-accent text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg opacity-60 cursor-not-allowed" disabled>
+                  <button 
+                    type="button" 
+                    onClick={handleGoogleLogin}
+                    className="w-full bg-bg2 border border-border hover:border-accent text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg"
+                  >
                     <i className="fa-brands fa-google text-xl text-red-500"></i>
                     Continue with Google
                   </button>

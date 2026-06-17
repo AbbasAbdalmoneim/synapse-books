@@ -391,6 +391,35 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     window.getSelection().removeAllRanges();
   };
 
+  // Keyboard Navigation
+  const changePage = React.useCallback((offset) => {
+    setPageNumber(prev => Math.min(Math.max(1, prev + offset), numPages || 1));
+  }, [numPages]);
+
+  React.useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Ignore if typing in chat, notes, or any input
+      const activeElement = document.activeElement;
+      const isTyping = activeElement.tagName === 'INPUT' || 
+                       activeElement.tagName === 'TEXTAREA' || 
+                       activeElement.isContentEditable ||
+                       activeElement.closest('.bn-editor'); // BlockNote editor
+      
+      if (isTyping) return;
+
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        changePage(1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        changePage(-1);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [changePage]);
+
   const fetchBookmarks = async () => {
     try {
       const token = localStorage.getItem('synapse_token');

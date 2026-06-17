@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { apiFetch, toAbsoluteUrl } from '../lib/api';
+import { apiFetch } from '../lib/api';
 import { 
   Zap, 
   Home, 
@@ -24,7 +24,9 @@ import {
   Sun,
   Moon,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  X,
+  Loader2
 } from 'lucide-react';
 
 const getInitials = (name) => {
@@ -39,6 +41,13 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Custom Avatar Modal States
+  const [isUrlModalOpen, setIsUrlModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [newAvatarUrl, setNewAvatarUrl] = useState('');
+  const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
+  const [isDeletingAvatar, setIsDeletingAvatar] = useState(false);
 
   const profileRef = useRef(null);
   const securityRef = useRef(null);
@@ -60,7 +69,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
     phone: '',
     bio: '',
     interests: '',
-    reading_level: 'beginner'
+    reading_level: 'beginner',
+    avatar_url: null
   });
 
   const [originalData, setOriginalData] = useState({});
@@ -83,7 +93,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
     community: true
   });
 
-  const fileInputRef = useRef(null);
+
 
   useEffect(() => {
     if (user) {
@@ -95,7 +105,8 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
         phone: user.phone || '',
         bio: user.bio || '',
         interests: profile?.interests?.join(', ') || '',
-        reading_level: profile?.reading_level || 'beginner'
+        reading_level: profile?.reading_level || 'beginner',
+        avatar_url: user.avatar_url || null
       };
       setProfileData(initial);
       setOriginalData(initial);
@@ -131,6 +142,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
           bio: profileData.bio,
           interests: interestsArray,
           reading_level: profileData.reading_level,
+          avatar_url: profileData.avatar_url,
           preferences: {
             theme: isDarkMode ? 'dark' : 'light',
             notifications: notifications
@@ -152,94 +164,62 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
     }
   };
 
-  const handleAvatarClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleAvatarUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploadingAvatar(true);
+  const handleUpdateAvatar = async () => {
+    if (!newAvatarUrl.trim()) return;
+    setIsUpdatingAvatar(true);
     try {
-      const formData = new FormData();
-      formData.append('avatar', file);
-
-      const res = await apiFetch('/api/auth/avatar', {
-        method: 'POST',
-        body: formData
+      const res = await apiFetch('/api/auth/profile', {
+        method: 'PUT',
+        body: JSON.stringify({ avatar_url: newAvatarUrl })
       });
 
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.error || 'Failed to upload avatar');
+        throw new Error(errData.error || 'Failed to update avatar');
       }
 
-      const data = await res.json();
-      setAvatarUrl(data.avatar_url);
-      await refreshUser();
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      setProfileData(prev => ({ ...prev, avatar_url: newAvatarUrl }));
+      setOriginalData(prev => ({ ...prev, avatar_url: newAvatarUrl }));
+      
+      window.dispatchEvent(new CustomEvent('avatarUpdated', { detail: newAvatarUrl }));
+      
+      setIsUrlModalOpen(false);
+      setNewAvatarUrl('');
     } catch (err) {
       console.error(err);
-      alert('Failed to upload avatar: ' + err.message);
+      alert('Error updating avatar: ' + err.message);
     } finally {
-      setUploadingAvatar(false);
+      setIsUpdatingAvatar(false);
     }
   };
 
-  const handleRemoveAvatar = async () => {
+  const handleDeleteAvatar = async () => {
+    setIsDeletingAvatar(true);
     try {
       const res = await apiFetch('/api/auth/profile', {
         method: 'PUT',
         body: JSON.stringify({ avatar_url: null })
       });
 
-      if (!res.ok) throw new Error('Failed to remove avatar');
-
-      setAvatarUrl(null);
-      await refreshUser();
-    } catch (err) {
-      console.error(err);
-      alert('Failed to remove avatar: ' + err.message);
-    }
-  };
-
-  const handleUpdatePassword = async () => {
-    if (!passwordData.current_password || !passwordData.new_password) {
-      alert('Please fill in all password fields.');
-      return;
-    }
-    if (passwordData.new_password.length < 6) {
-      alert('New password must be at least 6 characters.');
-      return;
-    }
-    if (passwordData.new_password !== passwordData.confirm_password) {
-      setPasswordMessage({ type: 'error', text: 'New passwords do not match.' });
-      return;
-    }
-
-    setChangingPassword(true);
-    setPasswordMessage(null);
-    try {
-      const res = await apiFetch('/api/auth/change-password', {
-        method: 'PUT',
-        body: JSON.stringify({
-          current_password: passwordData.current_password,
-          new_password: passwordData.new_password
-        })
-      });
-
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.error || 'Failed to update password');
+        throw new Error(errData.error || 'Failed to remove avatar');
       }
 
-      setPasswordMessage({ type: 'success', text: 'Password updated successfully.' });
-      setPasswordData({ current_password: '', new_password: '', confirm_password: '' });
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      setProfileData(prev => ({ ...prev, avatar_url: null }));
+      setOriginalData(prev => ({ ...prev, avatar_url: null }));
+      
+      window.dispatchEvent(new CustomEvent('avatarUpdated', { detail: null }));
+      setIsDeleteModalOpen(false);
     } catch (err) {
       console.error(err);
-      setPasswordMessage({ type: 'error', text: 'Failed to update password: ' + err.message });
+      alert('Error removing avatar: ' + err.message);
     } finally {
-      setChangingPassword(false);
+      setIsDeletingAvatar(false);
     }
   };
 
@@ -314,26 +294,28 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
             {/* Avatar Section */}
             <div className="flex flex-col sm:flex-row items-start gap-6 mb-8 pb-8 border-b border-border">
               <div className="relative group">
-                {avatarUrl || user?.avatar_url ? (
-                  <img src={toAbsoluteUrl(avatarUrl || user?.avatar_url)} alt="Profile" className="w-24 h-24 rounded-full shadow-md object-cover" />
-                ) : (
-                  <div className="w-24 h-24 rounded-full shadow-md bg-accent-soft flex items-center justify-center">
-                    <span className="font-bold text-accent text-3xl">{getInitials(user?.full_name)}</span>
-                  </div>
-                )}
-                <button onClick={handleAvatarClick} className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white shadow-lg hover:shadow-purple-500/30 transition-all transform group-hover:scale-110">
+                <img src={profileData.avatar_url || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg"} alt="Profile" className="w-24 h-24 rounded-full shadow-md object-cover" />
+                <button 
+                  onClick={() => setIsUrlModalOpen(true)}
+                  className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white shadow-lg hover:shadow-purple-500/30 transition-all transform group-hover:scale-110"
+                >
                   <Camera className="w-4 h-4" />
                 </button>
               </div>
-              <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
               <div className="flex-1">
                 <p className="text-text font-semibold mb-2">Profile Photo</p>
-                <p className="text-text3 text-sm mb-4">Upload a new photo or remove the current one. Recommended: 400x400px.</p>
+                <p className="text-text3 text-sm mb-4">Provide a new photo URL or remove the current one. Recommended: 400x400px.</p>
                 <div className="flex gap-3">
-                  <button onClick={handleAvatarClick} disabled={uploadingAvatar} className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-semibold text-sm hover:shadow-lg transition-all disabled:opacity-50">
-                    {uploadingAvatar ? 'Uploading...' : 'Upload new photo'}
+                  <button 
+                    onClick={() => setIsUrlModalOpen(true)}
+                    className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-semibold text-sm hover:shadow-lg transition-all"
+                  >
+                    Upload new photo
                   </button>
-                  <button onClick={handleRemoveAvatar} className="px-6 py-2.5 bg-bg3 hover:bg-border text-text2 rounded-xl font-medium text-sm transition-all">
+                  <button 
+                    onClick={() => setIsDeleteModalOpen(true)}
+                    className="px-6 py-2.5 bg-bg3 hover:bg-border text-text2 rounded-xl font-medium text-sm transition-all"
+                  >
                     Remove
                   </button>
                 </div>
@@ -615,6 +597,97 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
           </div>
 
         </div>
+
+        {/* Modal: Update Avatar URL */}
+        {isUrlModalOpen && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="bg-bg2 border border-border w-full max-w-sm rounded-3xl p-8 shadow-2xl transform animate-in zoom-in-95 duration-200">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-xl font-display font-bold text-text">Update Avatar URL</h3>
+                <button 
+                  onClick={() => { setIsUrlModalOpen(false); setNewAvatarUrl(''); }}
+                  className="text-text3 hover:text-text transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <p className="text-text3 text-sm mb-6">Enter a public image URL for your profile picture.</p>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-text3 uppercase tracking-wider mb-2 ml-1">Image URL</label>
+                  <input 
+                    type="text" 
+                    value={newAvatarUrl}
+                    onChange={(e) => setNewAvatarUrl(e.target.value)}
+                    placeholder="https://images.unsplash.com/photo..."
+                    className="w-full px-4 py-3 bg-bg border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all"
+                    autoFocus
+                  />
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <button 
+                    onClick={() => { setIsUrlModalOpen(false); setNewAvatarUrl(''); }}
+                    className="flex-1 px-6 py-2.5 bg-bg3 hover:bg-border text-text2 rounded-xl font-semibold text-sm transition-all"
+                  >
+                    Cancel
+                  </button>
+                  <button 
+                    onClick={handleUpdateAvatar}
+                    disabled={isUpdatingAvatar || !newAvatarUrl.trim()}
+                    className="flex-1 px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-semibold text-sm hover:shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {isUpdatingAvatar ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Updating...</span>
+                      </>
+                    ) : (
+                      <span>Save URL</span>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Confirm Delete Avatar */}
+        {isDeleteModalOpen && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="bg-bg2 border border-border w-full max-w-sm rounded-3xl p-8 shadow-2xl transform animate-in zoom-in-95 duration-200">
+              <div className="w-16 h-16 bg-red-500/10 rounded-2xl flex items-center justify-center text-red-500 mb-6 mx-auto">
+                <Camera className="w-8 h-8" />
+              </div>
+              <h3 className="text-xl font-display font-bold text-text mb-2 text-center">Remove Profile Photo?</h3>
+              <p className="text-text3 text-sm mb-8 text-center leading-relaxed">This will revert your avatar to the default. You can upload a new one anytime.</p>
+              
+              <div className="flex flex-col gap-3">
+                <button 
+                  onClick={handleDeleteAvatar}
+                  disabled={isDeletingAvatar}
+                  className="w-full px-6 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-red-500/20 flex items-center justify-center gap-2"
+                >
+                  {isDeletingAvatar ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Removing...</span>
+                    </>
+                  ) : (
+                    <span>Yes, Remove Photo</span>
+                  )}
+                </button>
+                <button 
+                  onClick={() => setIsDeleteModalOpen(false)}
+                  className="w-full px-6 py-3 bg-bg3 hover:bg-border text-text2 rounded-xl font-bold text-sm transition-all"
+                >
+                  Keep Current Photo
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

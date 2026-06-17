@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
 
 const SignUpPage = ({ onNavigate }) => {
   const { signup } = useAuth();
@@ -10,6 +11,7 @@ const SignUpPage = ({ onNavigate }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -37,6 +39,15 @@ const SignUpPage = ({ onNavigate }) => {
     }
   }, [password]);
 
+  const handleGoogleLogin = async () => {
+    await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin + "/?page=UserDashboard"
+      }
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -61,7 +72,7 @@ const SignUpPage = ({ onNavigate }) => {
     setIsLoading(true);
 
     try {
-      await signup(fullName, username, email, password);
+      await signup(fullName, username, email, password, avatarUrl);
       sessionStorage.setItem('synapse_just_signed_up', 'true');
       setSuccess('Account created! Check your email to confirm, then log in.');
       // Clear form
@@ -70,6 +81,7 @@ const SignUpPage = ({ onNavigate }) => {
       setEmail('');
       setPassword('');
       setConfirmPassword('');
+      setAvatarUrl('');
       setAgreedToTerms(false);
     } catch (err) {
       setError(err.message || 'Failed to create account. Please try again.');
@@ -199,6 +211,16 @@ const SignUpPage = ({ onNavigate }) => {
                   <input type="text" id="username" name="username" placeholder="johndoe" required value={username} onChange={(e) => setUsername(e.target.value)} disabled={isLoading} className="w-full pl-11 pr-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50" />
                 </div>
               </div>
+
+              <div id="avatar-field">
+                <label htmlFor="avatar" className="block text-sm font-semibold text-text mb-2">Profile Image URL (Optional)</label>
+                <div className="relative">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-text3">
+                    <i className="fa-solid fa-image"></i>
+                  </div>
+                  <input type="url" id="avatar" name="avatar" placeholder="https://example.com/avatar.jpg" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} disabled={isLoading} className="w-full pl-11 pr-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50" />
+                </div>
+              </div>
               <div id="email-field">
                 <label htmlFor="email" className="block text-sm font-semibold text-text mb-2">Email</label>
                 <div className="relative">
@@ -289,7 +311,11 @@ const SignUpPage = ({ onNavigate }) => {
               </div>
             </div>
             <div id="social-buttons" className="grid grid-cols-3 gap-3">
-              <button disabled className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group opacity-60 cursor-not-allowed">
+              <button 
+                type="button" 
+                onClick={handleGoogleLogin}
+                className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group"
+              >
                 <i className="fa-brands fa-google text-xl text-text2 group-hover:text-red-500 transition-colors"></i>
               </button>
               <button disabled className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group opacity-60 cursor-not-allowed">

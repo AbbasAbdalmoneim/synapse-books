@@ -13,6 +13,7 @@
     "@blocknote/core": "^0.51.3",
     "@blocknote/mantine": "^0.51.3",
     "@blocknote/react": "^0.51.3",
+    "@supabase/supabase-js": "^2.108.2",
     "lucide-react": "^1.14.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",

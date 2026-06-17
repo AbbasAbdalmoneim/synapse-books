@@ -6,10 +6,10 @@ const router = express.Router();
 
 // ── POST /api/auth/signup ─────────────────────────────────────
 // Creates a new user account.
-// Body: { email, password, full_name }
+// Body: { email, password, full_name, username, avatar_url }
 router.post('/signup', async (req, res, next) => {
   try {
-    const { email, password, full_name, username } = req.body;
+    const { email, password, full_name, username, avatar_url } = req.body;
 
     if (!email || !password || !username) {
       return res.status(400).json({ error: 'Email, username, and password are required.' });
@@ -20,7 +20,7 @@ router.post('/signup', async (req, res, next) => {
       email,
       password,
       options: {
-        data: { full_name, username }, // stored in auth.users metadata
+        data: { full_name, username, avatar_url }, // stored in auth.users metadata
       },
     });
 
@@ -128,7 +128,7 @@ router.get('/me', authenticate, async (req, res, next) => {
 
 // ── PUT /api/auth/profile ─────────────────────────────────────
 // Updates the logged-in user's profile information.
-// Body: { interests, reading_level, preferences, full_name, bio }
+// Body: { interests, reading_level, preferences, full_name, bio, avatar_url }
 router.put('/profile', authenticate, async (req, res, next) => {
   try {
     const { interests, reading_level, preferences, full_name, username, phone, bio, avatar_url } = req.body;

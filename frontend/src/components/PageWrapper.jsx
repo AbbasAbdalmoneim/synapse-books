@@ -119,7 +119,8 @@ const PageWrapper = () => {
       
       try {
         const token = localStorage.getItem('synapse_token');
-        await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/auth/profile`, {
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+        await fetch(`${apiUrl}/api/auth/profile`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({ preferences: newPrefs })
