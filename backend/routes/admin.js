@@ -777,7 +777,7 @@ async function checkAI() {
 
 async function checkQdrant() {
     const start = Date.now();
-    const resp = await fetch(`${process.env.QDRANT_URL}/health`, {
+    const resp = await fetch(`${process.env.QDRANT_URL}/collections`, {
         headers: process.env.QDRANT_API_KEY
             ? { 'api-key': process.env.QDRANT_API_KEY }
             : {}
