@@ -50,7 +50,7 @@ import {
   } from 'lucide-react';
 
 // Pages that anyone can see without logging in
-const PUBLIC_PAGES = ['Home', 'Login', 'Sign Up', 'Reset Pass', 'Contact'];
+const PUBLIC_PAGES = ['Home', 'Login', 'Sign Up', 'ResetPassword', 'Contact'];
 
 const PageWrapper = () => {
   const { user, loading, isAuthenticated, isAdmin, logout } = useAuth();
@@ -123,7 +123,7 @@ const PageWrapper = () => {
           window.history.replaceState({ page: 'Onboarding' }, '', '?page=Onboarding');
           setCurrentPage('Onboarding');
           setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null);
-        } else if (['Login', 'Sign Up', 'Reset Pass', 'Home'].includes(currentPage)) {
+        } else if (['Login', 'Sign Up', 'ResetPassword', 'Home'].includes(currentPage)) {
           const target = isAdmin ? 'Admin' : 'Dashboard';
           window.history.replaceState({ page: target }, '', `?page=${target}`);
           setCurrentPage(target);
@@ -156,7 +156,7 @@ const PageWrapper = () => {
         topic: selectedTopic,
         pathId: selectedLearningPathId,
         noteId: selectedNoteId
-      }, '', `?page=${encodeURIComponent(currentPage)}`);
+      }, '', `${window.location.pathname}?page=${encodeURIComponent(currentPage)}${window.location.hash}`);
     }
     return () => window.removeEventListener('popstate', handlePopState);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -172,7 +172,7 @@ const PageWrapper = () => {
       finalPage = 'Login';
       bookId = null; topic = null; pathId = null; noteId = null;
     } else if (!loading && isAuthenticated) {
-      if (['Login', 'Sign Up', 'Reset Pass'].includes(page) || (isAdmin && page === 'Home')) {
+      if (['Login', 'Sign Up', 'ResetPassword'].includes(page) || (isAdmin && page === 'Home')) {
         finalPage = isAdmin ? 'Admin' : 'Dashboard';
         bookId = null; topic = null; pathId = null; noteId = null;
       }
@@ -214,7 +214,7 @@ const PageWrapper = () => {
     pages.push(
       { name: 'Login', icon: <LogIn className="w-4 h-4" />, public: true, component: <LoginPage onNavigate={navigate} /> },
       { name: 'Sign Up', icon: <UserPlus className="w-4 h-4" />, public: true, component: <SignUpPage onNavigate={navigate} /> },
-      { name: 'Reset Pass', icon: <Key className="w-4 h-4" />, public: true, component: <ResetPasswordPage onNavigate={navigate} /> },
+      { name: 'ResetPassword', icon: <Key className="w-4 h-4" />, public: true, component: <ResetPasswordPage onNavigate={navigate} /> },
     );
   }
 
@@ -240,7 +240,7 @@ const PageWrapper = () => {
     pages.push(
       { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => handleBack('Library')} /> },
       { name: 'Editor', icon: <Code className="w-4 h-4" />, component: <CodeEditorPage /> },
-      { name: 'Settings', icon: <Settings className="w-4 h-4" />, component: <AccountSettingsPage isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} /> },
+      { name: 'Settings', icon: <Settings className="w-4 h-4" />, component: <AccountSettingsPage isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} onNavigate={navigate} /> },
       { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <BookInfoPage bookId={selectedBookId} onBack={() => handleBack('Library')} onStartReading={() => navigateTo('Reading', selectedBookId)} onNavigate={navigateTo} /> },
       { name: 'Post Detail', icon: <MessageSquare className="w-4 h-4" />, hidden: true, component: <PostDetailsPage /> },
       { name: 'Create Post', icon: <PlusSquare className="w-4 h-4" />, hidden: true, component: <CreatePostPage /> },

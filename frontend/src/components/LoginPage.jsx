@@ -173,7 +173,7 @@ const LoginPage = ({ onNavigate }) => {
                   </label>
                   <button
                     type="button"
-                    onClick={() => onNavigate?.('Reset Pass')}
+                    onClick={() => onNavigate?.('ResetPassword')}
                     className="text-sm font-semibold text-neon-cyan hover:text-neon-purple transition-colors"
                   >
                     Forgot Password?

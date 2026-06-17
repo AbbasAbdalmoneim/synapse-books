@@ -32,7 +32,7 @@ const getInitials = (name) => {
   return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 };
 
-const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
+const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
   const { user, refreshUser } = useAuth();
   
   const [activeTab, setActiveTab] = useState('Profile');
@@ -475,7 +475,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
                 </div>
               )}
               <div className="flex justify-between items-center pt-2">
-                <a href="#" className="text-sm text-accent hover:text-cyan-500 transition-colors font-medium underline underline-offset-4">Forgot Password?</a>
+                <button onClick={() => onNavigate?.('ResetPassword')} className="text-sm text-accent hover:text-cyan-500 transition-colors font-medium underline underline-offset-4">Forgot Password?</button>
                 <button 
                   onClick={handleUpdatePassword}
                   disabled={changingPassword}
