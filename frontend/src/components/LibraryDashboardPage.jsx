@@ -212,7 +212,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
             <div className="mb-8">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="font-display font-bold text-2xl text-text">Your Books</h2>
-                <button onClick={() => onNavigate('Your Library')} className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">
+                <button onClick={() => { if (!isAuthenticated) { onNotify?.('Please log in to view your books.'); return; } onNavigate('Your Library'); }} className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">
                   View All
                 </button>
               </div>
