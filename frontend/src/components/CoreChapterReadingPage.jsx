@@ -109,12 +109,17 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     setIsFocusMode(!isFocusMode);
     if (!isFocusMode) {
       setShowTutor(false);
+    } else {
+      setReaderTheme('light');
+      localStorage.setItem('reader-theme', 'light');
     }
   };
 
   const handleThemeChange = (theme) => {
     setReaderTheme(theme);
-    localStorage.setItem('reader-theme', theme);
+    if (!isFocusMode) {
+      localStorage.setItem('reader-theme', theme);
+    }
   };
 
   const progressPercentage = numPages ? Math.round((pageNumber / numPages) * 100) : 0;
@@ -616,7 +621,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 onClick={() => handleThemeChange('sepia')}
                 className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'sepia' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
               >
-                <div className="w-4 h-4 rounded-full bg-[#f4ecd8] border border-[#d3c6aa]"></div>
+                <div className="w-4 h-4 rounded-full bg-[#e3e9f0] border border-[#c2cad6]"></div>
               </button>
               <button 
                 onClick={() => handleThemeChange('dark')}
