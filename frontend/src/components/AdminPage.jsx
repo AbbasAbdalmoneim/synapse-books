@@ -557,6 +557,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
     email: u.email,
     level: u.level || 1,
     xp_points: u.xp_points || 0,
+    provider: u.provider || 'email',
     created_at: u.created_at ? new Date(u.created_at).toLocaleDateString() : 'N/A',
     role: 'Student',
     status: 'Active',
@@ -861,6 +862,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                       <th className="px-6 py-4">Username & Display Name</th>
                       <th className="px-6 py-4">Email</th>
                       <th className="px-6 py-4">Level</th>
+                      <th className="px-6 py-4">Signup Method</th>
                       <th className="px-6 py-4">Joined Date</th>
                       <th className="px-6 py-4 text-right">Actions</th>
                     </tr>
@@ -884,6 +886,17 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-text font-medium border border-border px-2 rounded bg-bg">{user.level}</span>
                           </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold ${
+                            user.provider === 'google' ? 'bg-blue-500/10 text-blue-600' :
+                            user.provider === 'github' ? 'bg-gray-500/10 text-gray-600 dark:text-gray-400' :
+                            'bg-green-500/10 text-green-600'
+                          }`}>
+                            {user.provider === 'google' ? 'Google' :
+                             user.provider === 'github' ? 'GitHub' :
+                             'Email'}
+                          </span>
                         </td>
                         <td className="px-6 py-4 text-sm text-text3">{user.created_at}</td>
                         <td className="px-6 py-4 text-right space-x-2">
