@@ -1,4 +1,17 @@
-const { supabase } = require('../lib/supabase');
+const { supabase, supabaseAdmin } = require('../lib/supabase');
+
+async function isUserBlocked(userId) {
+  try {
+    const { data } = await supabaseAdmin
+      .from('users')
+      .select('blocked')
+      .eq('id', userId)
+      .single();
+    return data?.blocked === true;
+  } catch {
+    return false;
+  }
+}
 
 // This middleware runs BEFORE any protected route handler.
 // It reads the JWT token from the Authorization header,
@@ -22,6 +35,11 @@ async function authenticate(req, res, next) {
     return res.status(401).json({ error: 'Invalid or expired token. Please log in again.' });
   }
 
+  const blocked = await isUserBlocked(data.user.id);
+  if (blocked) {
+    return res.status(403).json({ error: 'Your account has been blocked. Contact an administrator.' });
+  }
+
   req.user = data.user;
 
   next();
@@ -42,10 +60,13 @@ async function optionalAuth(req, res, next) {
   const { data, error } = await supabase.auth.getUser(token);
 
   if (!error && data?.user) {
-    req.user = data.user;
+    const blocked = await isUserBlocked(data.user.id);
+    if (!blocked) {
+      req.user = data.user;
+    }
   }
 
   next();
 }
 
-module.exports = { authenticate, optionalAuth };
+module.exports = { authenticate, optionalAuth, isUserBlocked };

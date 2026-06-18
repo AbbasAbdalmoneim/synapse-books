@@ -1,6 +1,6 @@
 const express = require('express');
 const { supabase, supabaseAdmin } = require('../lib/supabase');
-const { authenticate } = require('../middleware/authenticate');
+const { authenticate, isUserBlocked } = require('../middleware/authenticate');
 
 const router = express.Router();
 
@@ -54,6 +54,12 @@ router.post('/login', async (req, res, next) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error) return res.status(401).json({ error: error.message });
+
+    const blocked = await isUserBlocked(data.user.id);
+    if (blocked) {
+      await supabase.auth.signOut();
+      return res.status(403).json({ error: 'Your account has been blocked. Contact an administrator.' });
+    }
 
     // The frontend should store data.session.access_token
     // and send it as: Authorization: Bearer <token> on future requests
