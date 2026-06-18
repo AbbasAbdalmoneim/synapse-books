@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 
 const SignUpPage = ({ onNavigate }) => {
   const { signup } = useAuth();
-  const { platform_name } = useSettings();
+  const { platform_name, registration_open } = useSettings();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -172,6 +172,14 @@ const SignUpPage = ({ onNavigate }) => {
               <h2 className="font-display text-3xl lg:text-4xl font-bold text-text mb-2">Create Account</h2>
               <p className="text-text2">Start your learning journey today</p>
             </div>
+
+            {/* Registration Closed */}
+            {!registration_open && (
+              <div className="mb-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-sm font-medium flex items-center gap-3">
+                <i className="fa-solid fa-lock text-lg"></i>
+                Registration is currently closed. Please check back later.
+              </div>
+            )}
 
             {/* Error Message */}
             {error && (

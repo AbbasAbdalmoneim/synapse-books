@@ -92,7 +92,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
     general: { platform_name: 'Synapse', support_email: '', registration_open: true, maintenance_mode: false },
     ai: { model: 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 4096 },
     gamification: { xp_per_page: 5, daily_xp_cap: 500, streak_bonus_3day: 1.2, streak_bonus_7day: 1.5, quiz_xp_tiers: [25, 15, 10, 5] },
-    security: { signup_open: true, blocked_email_domains: [], session_timeout_hours: 72 },
+    security: { signup_open: true, blocked_email_domains: [] },
     appearance: { primary_color: '#667eea', logo_url: null }
   });
   const [activeSettingsSection, setActiveSettingsSection] = useState('general');
@@ -1999,10 +1999,6 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                     </div>
                     <div className="space-y-6">
                       <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Session Timeout (hours)</label>
-                        <input type="number" value={settings.security?.session_timeout_hours || 72} onChange={e => updateSetting('security', 'session_timeout_hours', parseInt(e.target.value) || 72)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
-                      </div>
-                      <div className="space-y-2">
                         <label className="text-sm font-bold text-text2">Blocked Email Domains (one per line)</label>
                         <textarea rows={4} value={(settings.security?.blocked_email_domains || []).join('\n')} onChange={e => updateSetting('security', 'blocked_email_domains', e.target.value.split('\n').filter(d => d.trim()))} placeholder="spam.com&#10;tempmail.com" className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all resize-none" />
                       </div>
@@ -2045,14 +2041,9 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                       <Palette className="w-5 h-5 text-pink-600" />
                       <h4 className="text-xl font-display font-bold text-text">Visual Branding</h4>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-text2">Primary Accent Color</label>
-                        <div className="flex items-center gap-3">
-                          <input type="color" value={settings.appearance?.primary_color || '#667eea'} onChange={e => updateSetting('appearance', 'primary_color', e.target.value)} className="w-12 h-12 rounded-xl border border-border cursor-pointer" />
-                          <input type="text" value={settings.appearance?.primary_color || '#667eea'} onChange={e => updateSetting('appearance', 'primary_color', e.target.value)} className="flex-1 bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all font-mono" />
-                        </div>
-                      </div>
+                    <div className="bg-bg2/50 border border-border/50 rounded-2xl p-8 text-center space-y-3">
+                      <Palette className="w-8 h-8 text-text3 mx-auto" />
+                      <p className="text-text2 font-medium">This feature will be available in future updates</p>
                     </div>
                   </section>
 

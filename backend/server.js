@@ -21,6 +21,7 @@ const settingsRoutes = require('./routes/settings');
 const analyticsRoutes = require('./routes/analytics');
 const { authenticate } = require('./middleware/authenticate');
 const { requireAdmin } = require('./middleware/requireAdmin');
+const { maintenanceMode } = require('./middleware/maintenanceMode');
 
 const app = express();
 
@@ -73,6 +74,9 @@ app.get('/', (req, res) => {
         </div>
     `);
 });
+
+// ── Maintenance Mode ─────────────────────────────────────────
+app.use(maintenanceMode);
 
 // ── Routes ────────────────────────────────────────────────────
 app.use('/api/auth',   authRoutes);

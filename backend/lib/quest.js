@@ -12,9 +12,17 @@ async function getStreakBonus(userId, baseAmount) {
     .maybeSingle();
 
   const days = streak?.current_streak || 0;
-  if (days >= 7) return Math.floor(baseAmount * 0.5);
-  if (days >= 3) return Math.floor(baseAmount * 0.2);
-  return 0;
+  if (days < 3) return 0;
+
+  const { data: gamifyData } = await supabaseAdmin
+    .from('settings')
+    .select('value')
+    .eq('key', 'gamification')
+    .single();
+  const gamify = gamifyData?.value || {};
+
+  if (days >= 7) return Math.floor(baseAmount * ((gamify.streak_bonus_7day || 1.5) - 1));
+  return Math.floor(baseAmount * ((gamify.streak_bonus_3day || 1.2) - 1));
 }
 
 // Called after a tracked action (reading pages, completing quiz).

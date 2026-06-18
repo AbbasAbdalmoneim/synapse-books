@@ -17,6 +17,8 @@ router.get('/public', async (req, res) => {
         if (s.key === 'general') {
           result.platform_name = s.value.platform_name || 'Synapse';
           result.support_email = s.value.support_email || '';
+          result.maintenance_mode = !!s.value.maintenance_mode;
+          result.registration_open = s.value.registration_open !== false;
         } else {
           result[s.key] = s.value;
         }

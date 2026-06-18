@@ -7,6 +7,8 @@ export function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(() => ({
     platform_name: 'Synapse',
     support_email: '',
+    maintenance_mode: false,
+    registration_open: true,
     appearance: { primary_color: '#667eea', logo_url: null },
   }));
 
@@ -19,6 +21,8 @@ export function SettingsProvider({ children }) {
             ...prev,
             platform_name: data.platform_name,
             support_email: data.support_email || '',
+            maintenance_mode: !!data.maintenance_mode,
+            registration_open: data.registration_open !== false,
             appearance: data.appearance || prev.appearance,
           }));
         }
