@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
   Send, 
@@ -7,6 +7,7 @@ import {
   Phone, 
   Camera, 
   X, 
+  Menu,
   Disc, 
   Play,
   CheckCircle2,
@@ -27,6 +28,15 @@ import {
 
 const ContactPage = ({ onNavigate }) => {
   const { isAuthenticated } = useAuth();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const navItems = [
+    { name: 'Home', isScroll: false, target: 'Home' },
+    { name: 'Library', isScroll: false, target: 'Library' },
+    { name: 'Learning Paths', isScroll: false, target: 'Learning Paths' },
+    { name: 'Community', isScroll: false, target: 'Community' },
+    { name: 'Contact', isScroll: false, target: 'Contact' },
+  ];
 
   return (
     <div className="min-h-screen bg-bg text-text font-inter selection:bg-accent/30 transition-colors duration-300">
@@ -52,6 +62,10 @@ const ContactPage = ({ onNavigate }) => {
           0% { transform: rotate(360deg) translateX(25px) rotate(-360deg); }
           100% { transform: rotate(0deg) translateX(25px) rotate(0deg); }
         }
+        @keyframes shimmer {
+          0% { background-position: -200% center; }
+          100% { background-position: 200% center; }
+        }
         .animate-float { animation: float 5s ease-in-out infinite; will-change: transform; }
         .animate-pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
         .animate-gradient {
@@ -62,39 +76,75 @@ const ContactPage = ({ onNavigate }) => {
           .animate-float, .animate-pulse-glow, .animate-gradient { animation: none; }
         }
       `}</style>
-      {/* Header/Navbar */}
       {/* --- NAVBAR --- */}
       {!isAuthenticated && (
-        <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
-          <div className="flex items-center gap-2 group cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
-          </div>
+        <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-4 md:px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
+          
+          <button className="flex items-center gap-2 shrink-0" onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Home'); }}>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm shrink-0">
+              <i className="fa-solid fa-brain text-white text-sm"></i>
+            </div>
+            <span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
+          </button>
+
           <div className="hidden lg:flex items-center gap-10">
-            {[
-              { name: 'Home', target: 'Home' },
-              { name: 'Library', target: 'Library' },
-              { name: 'Roadmaps', target: 'Learning Paths' },
-              { name: 'Community', target: 'Community' },
-              { name: 'Contact', target: 'Contact' },
-            ].map((item) => (
-              <button 
-                key={item.name} 
-                onClick={() => onNavigate && onNavigate(item.target)}
-                className="flex items-center gap-2 text-sm font-bold transition-all uppercase tracking-widest text-text2 hover:text-text"
-              >
-                {item.name}
-              </button>
-            ))}
+            {navItems.map((item) => {
+              const isActive = false;
+              return (
+                <button
+                  key={item.name}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate && onNavigate(item.target);
+                  }}
+                  className={`text-sm font-bold uppercase tracking-widest transition-all duration-300 relative pb-1 ${
+                    isActive ? 'text-text' : 'text-text2 hover:text-text'
+                  } after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-accent after:origin-left after:transition-transform after:duration-300 ${
+                    isActive ? 'after:scale-x-100' : 'after:scale-x-0 hover:after:scale-x-100'
+                  }`}
+                >
+                  {item.name}
+                </button>
+              );
+            })}
           </div>
-          <div className="flex items-center gap-4">
-            <button onClick={() => onNavigate && onNavigate('Login')} className="text-text2 hover:text-text text-sm font-bold transition-all px-4 py-2 uppercase tracking-widest">
+
+          <div className="hidden lg:flex items-center gap-4">
+            <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Login'); }} className="text-text2 hover:text-text text-sm font-bold px-4 py-2 uppercase tracking-widest transition-colors">
               Login
             </button>
-            <button onClick={() => onNavigate && onNavigate('Sign Up')} className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-all tracking-wide">
-              Sign Up
+            <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Sign Up'); }} className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-transform duration-200 tracking-wide overflow-hidden group relative">
+              <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer opacity-0 group-hover:opacity-100" />
+              <span className="relative z-10">Sign Up</span>
             </button>
           </div>
+
+          <button className="lg:hidden p-2 text-text hover:bg-bg2 rounded-lg transition-colors" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+            {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
         </nav>
+      )}
+
+      {isMenuOpen && (
+        <div className="fixed inset-0 z-[99] lg:hidden bg-bg/95 backdrop-blur-xl flex flex-col items-center justify-center space-y-8">
+          {navItems.map((item) => (
+            <button
+              key={item.name}
+              onClick={(e) => {
+                e.preventDefault();
+                setIsMenuOpen(false);
+                onNavigate && onNavigate(item.target);
+              }}
+              className="text-2xl font-display font-bold uppercase tracking-widest transition-colors relative pb-1 text-text hover:text-accent"
+            >
+              {item.name}
+            </button>
+          ))}
+          <div className="flex flex-col w-full px-8 gap-4 pt-8 border-t border-border mt-8">
+            <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Login'); setIsMenuOpen(false); }} className="w-full py-4 rounded-2xl border border-border text-text font-bold uppercase tracking-widest">Login</button>
+            <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Sign Up'); setIsMenuOpen(false); }} className="w-full py-4 rounded-2xl bg-accent text-white font-bold uppercase tracking-widest shadow-glow">Sign Up</button>
+          </div>
+        </div>
       )}
 
       <main>
