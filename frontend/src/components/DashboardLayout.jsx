@@ -149,11 +149,17 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
               </div>
             )}
             
-            <img 
-              src={avatarUrl || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-8.jpg"} 
-              alt={user?.full_name || "User"} 
-              className="border-2 border-accent/20 shadow-sm transition-all duration-300 w-10 h-10 min-w-[40px] min-h-[40px] rounded-full object-cover flex-shrink-0" 
-            />
+            {avatarUrl ? (
+              <img 
+                src={avatarUrl}
+                alt={user?.full_name || "User"} 
+                className="border-2 border-accent/20 shadow-sm transition-all duration-300 w-10 h-10 min-w-[40px] min-h-[40px] rounded-full object-cover flex-shrink-0" 
+              />
+            ) : (
+              <div className="border-2 border-accent/20 shadow-sm w-10 h-10 min-w-[40px] min-h-[40px] rounded-full flex-shrink-0 bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center">
+                <span className="text-sm font-bold text-white uppercase">{user?.full_name?.[0] || user?.email?.[0] || '?'}</span>
+              </div>
+            )}
             {!isCollapsed && (
               <>
                 <div className="flex-1 min-w-0">

@@ -520,7 +520,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
     created_at: u.created_at ? new Date(u.created_at).toLocaleDateString() : 'N/A',
     role: 'Student',
     status: 'Active',
-    avatar: `https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-${(i % 5) + 1}.jpg`
+    avatar_url: u.avatar_url
   }));
 
   const recentUsers = allUsers.slice(0, 4);
@@ -699,9 +699,15 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                           <tr key={user.id} className="hover:bg-bg/50 transition-colors">
                             <td className="px-6 py-4">
                               <div className="flex items-center gap-3">
-                                <img src={user.avatar} className="w-8 h-8 rounded-full" alt="" />
+                                {user.avatar_url ? (
+                                  <img src={user.avatar_url} className="w-8 h-8 rounded-full object-cover" alt="" />
+                                ) : (
+                                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold uppercase shrink-0">
+                                    {user.full_name?.[0] || user.email?.[0] || '?'}
+                                  </div>
+                                )}
                                 <div>
-                                  <p className="text-sm font-bold text-text">{user.name}</p>
+                                  <p className="text-sm font-bold text-text">{user.username}</p>
                                   <p className="text-[10px] text-text3">{user.email}</p>
                                 </div>
                               </div>
@@ -836,7 +842,13 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                       <tr key={idx} className="hover:bg-bg/50 transition-colors">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            <img src={user.avatar} className="w-10 h-10 rounded-full border border-border" alt="" />
+                            {user.avatar_url ? (
+                              <img src={user.avatar_url} className="w-10 h-10 rounded-full border border-border object-cover" alt="" />
+                            ) : (
+                              <div className="w-10 h-10 rounded-full border border-border bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white text-sm font-bold uppercase shrink-0">
+                                {user.full_name?.[0] || user.email?.[0] || '?'}
+                              </div>
+                            )}
                             <div>
                               <p className="text-sm font-bold text-text">{user.username}</p>
                               <p className="text-xs text-text3">{user.full_name}</p>

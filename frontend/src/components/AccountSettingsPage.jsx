@@ -286,7 +286,13 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode }) => {
             {/* Avatar Section */}
             <div className="flex flex-col sm:flex-row items-start gap-6 mb-8 pb-8 border-b border-border">
               <div className="relative group">
-                <img src={profileData.avatar_url || "https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg"} alt="Profile" className="w-24 h-24 rounded-full shadow-md object-cover" />
+                {profileData.avatar_url ? (
+                  <img src={profileData.avatar_url} alt="Profile" className="w-24 h-24 rounded-full shadow-md object-cover" />
+                ) : (
+                  <div className="w-24 h-24 rounded-full shadow-md bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center">
+                    <span className="text-3xl font-bold text-white uppercase">{profileData.full_name?.[0] || '?'}</span>
+                  </div>
+                )}
                 <button 
                   onClick={() => fileInputRef.current?.click()}
                   className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white shadow-lg hover:shadow-purple-500/30 transition-all transform group-hover:scale-110"
