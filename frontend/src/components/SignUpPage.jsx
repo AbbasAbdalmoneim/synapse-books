@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
+import { Loader2 } from 'lucide-react';
 
 const SignUpPage = ({ onNavigate }) => {
   const { signup } = useAuth();
+  const fileInputRef = useRef(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -12,6 +14,8 @@ const SignUpPage = ({ onNavigate }) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -72,7 +76,22 @@ const SignUpPage = ({ onNavigate }) => {
     setIsLoading(true);
 
     try {
-      await signup(fullName, username, email, password, avatarUrl);
+      let finalAvatarUrl = avatarUrl;
+
+      if (avatarFile) {
+        const uploadFormData = new FormData();
+        uploadFormData.append('image', avatarFile);
+        const uploadRes = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/upload`, {
+          method: 'POST',
+          body: uploadFormData,
+        });
+        if (uploadRes.ok) {
+          const { url } = await uploadRes.json();
+          finalAvatarUrl = url;
+        }
+      }
+
+      await signup(fullName, username, email, password, finalAvatarUrl);
       sessionStorage.setItem('synapse_just_signed_up', 'true');
       setSuccess('Account created! Check your email to confirm, then log in.');
       // Clear form
@@ -82,6 +101,7 @@ const SignUpPage = ({ onNavigate }) => {
       setPassword('');
       setConfirmPassword('');
       setAvatarUrl('');
+      setAvatarFile(null);
       setAgreedToTerms(false);
     } catch (err) {
       setError(err.message || 'Failed to create account. Please try again.');
@@ -213,12 +233,16 @@ const SignUpPage = ({ onNavigate }) => {
               </div>
 
               <div id="avatar-field">
-                <label htmlFor="avatar" className="block text-sm font-semibold text-text mb-2">Profile Image URL (Optional)</label>
+                <label htmlFor="avatar" className="block text-sm font-semibold text-text mb-2">Profile Image (Optional)</label>
                 <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-text3">
-                    <i className="fa-solid fa-image"></i>
-                  </div>
-                  <input type="url" id="avatar" name="avatar" placeholder="https://example.com/avatar.jpg" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} disabled={isLoading} className="w-full pl-11 pr-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50" />
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+                    disabled={isLoading}
+                    className="w-full px-4 py-3 bg-bg2/80 border border-border rounded-xl text-text file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-accent file:text-white file:font-bold file:text-sm hover:file:opacity-90 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50 cursor-pointer"
+                  />
                 </div>
               </div>
               <div id="email-field">

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -31,7 +31,9 @@ import {
   RefreshCw,
   Key,
   ArrowLeft,
-  LogOut
+  LogOut,
+  Loader2,
+  Camera
 } from 'lucide-react';
 import LearningPathPage from './LearningPathPage';
 import BookInfoPage from './BookInfoPage';
@@ -203,6 +205,9 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
   };
 
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
+  const adminAvatarInputRef = useRef(null);
+  const [newUserAvatarFile, setNewUserAvatarFile] = useState(null);
+  const [isUploadingUserAvatar, setIsUploadingUserAvatar] = useState(false);
   const [newUserFormData, setNewUserFormData] = useState({
     email: '',
     username: '',
@@ -1665,8 +1670,14 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
               <input type="text" value={newUserFormData.full_name} onChange={(e) => setNewUserFormData({...newUserFormData, full_name: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
             </div>
             <div>
-              <label className="block text-xs font-bold text-text3 uppercase mb-1">Avatar URL</label>
-              <input type="text" value={newUserFormData.avatar_url} onChange={(e) => setNewUserFormData({...newUserFormData, avatar_url: e.target.value})} className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+              <label className="block text-xs font-bold text-text3 uppercase mb-1">Avatar Image</label>
+              <input
+                ref={adminAvatarInputRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => setNewUserAvatarFile(e.target.files?.[0] || null)}
+                className="w-full bg-bg border border-border rounded-xl px-4 py-2 text-sm text-text file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-accent file:text-white file:font-bold file:text-xs hover:file:opacity-90 focus:outline-none focus:ring-2 focus:ring-purple-500/20 cursor-pointer"
+              />
             </div>
             <div>
               <label className="block text-xs font-bold text-text3 uppercase mb-1">Phone</label>
@@ -1682,16 +1693,34 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
             <button onClick={async () => {
               if (!newUserFormData.email || !newUserFormData.username) return alert('Email and Username are required');
               try {
+                let avatarUrl = newUserFormData.avatar_url;
+
+                if (newUserAvatarFile) {
+                  setIsUploadingUserAvatar(true);
+                  const uploadFormData = new FormData();
+                  uploadFormData.append('image', newUserAvatarFile);
+                  const uploadRes = await apiFetch('/api/upload', {
+                    method: 'POST',
+                    body: uploadFormData,
+                  });
+                  if (uploadRes.ok) {
+                    const { url } = await uploadRes.json();
+                    avatarUrl = url;
+                  }
+                  setIsUploadingUserAvatar(false);
+                }
+
                 const res = await apiFetch('/api/admin/users', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(newUserFormData)
+                  body: JSON.stringify({ ...newUserFormData, avatar_url: avatarUrl })
                 });
                 const data = await res.json();
                 if (res.ok) {
                   setAllUsersData([...allUsersData, data.user]);
                   setIsAddUserModalOpen(false);
                   setNewUserFormData({ email: '', username: '', full_name: '', avatar_url: '', bio: '', phone: '' });
+                  setNewUserAvatarFile(null);
                   alert('User created successfully');
                 } else {
                   alert('Error: ' + data.error);
@@ -1700,7 +1729,9 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                 console.error(err);
                 alert('Error creating user');
               }
-            }} className="px-6 py-2 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">Create User</button>
+            }} disabled={isUploadingUserAvatar} className="px-6 py-2 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20 disabled:opacity-50 flex items-center gap-2">
+              {isUploadingUserAvatar ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploading...</> : 'Create User'}
+            </button>
           </div>
         </div>
       </div>

@@ -129,8 +129,27 @@ function AnimatedCounter({ value, suffix = '', duration = 2000 }) {
 
 const HomePage = ({ onNavigate }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('hero');
   const [books, setBooks] = useState([]);
   const [learningPaths, setLearningPaths] = useState(null);
+
+  useEffect(() => {
+    const sectionIds = ['hero', 'library', 'learning-paths', 'community'];
+    const observers = [];
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const obs = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) setActiveSection(id);
+        },
+        { rootMargin: '-40% 0px -55% 0px' }
+      );
+      obs.observe(el);
+      observers.push(obs);
+    });
+    return () => observers.forEach((obs) => obs.disconnect());
+  }, []);
 
   useEffect(() => {
     fetch(`${API_BASE}/api/books?limit=10&offset=0`)
@@ -162,8 +181,13 @@ const HomePage = ({ onNavigate }) => {
       'Learning Paths': 'learning-paths',
       'Community': 'community',
     };
-    const el = document.getElementById(idMap[target] || target.toLowerCase().replace(/\s+/g, '-'));
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    const sectionId = idMap[target];
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      onNavigate && onNavigate('Home');
+    }
   }, [onNavigate]);
 
   const navItems = [
@@ -205,35 +229,39 @@ const HomePage = ({ onNavigate }) => {
           0% { transform: rotate(360deg) translateX(25px) rotate(-360deg); }
           100% { transform: rotate(0deg) translateX(25px) rotate(0deg); }
         }
-        @keyframes fade-up {
-          0% { opacity: 0; transform: translateY(24px); }
-          100% { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes scale-in {
-          0% { opacity: 0; transform: scale(0.85); }
-          100% { opacity: 1; transform: scale(1); }
-        }
-        @keyframes slide-in-left {
-          0% { opacity: 0; transform: translateX(-30px) translateY(-30px); }
-          100% { opacity: 1; transform: translateX(0) translateY(0); }
-        }
-        @keyframes slide-in-right {
-          0% { opacity: 0; transform: translateX(30px) translateY(30px); }
-          100% { opacity: 1; transform: translateX(0) translateY(0); }
-        }
-        @keyframes fade-in {
+
+        @keyframes hero-bg-fade {
           0% { opacity: 0; }
           100% { opacity: 1; }
         }
-        .animate-fade-up { animation: fade-up 0.45s ease-out forwards; }
-        .animate-scale-in { animation: scale-in 0.5s ease-out forwards; }
-        .animate-fade-in { animation: fade-in 0.45s ease-out forwards; }
-        .enter-delay-1 { animation-delay: 0.05s; }
-        .enter-delay-2 { animation-delay: 0.1s; }
-        .enter-delay-3 { animation-delay: 0.15s; }
-        .enter-delay-4 { animation-delay: 0.2s; }
-        .enter-delay-5 { animation-delay: 0.25s; }
-        .enter-delay-6 { animation-delay: 0.3s; }
+        @keyframes hero-badge-drop {
+          0% { opacity: 0; transform: translateY(-20px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes hero-headline {
+          0% { opacity: 0; transform: translateY(40px) scale(0.95); }
+          100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes hero-description {
+          0% { opacity: 0; transform: translateY(12px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes hero-cta {
+          0% { opacity: 0; transform: translateY(20px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes hero-visual {
+          0% { opacity: 0; transform: scale(0.9) rotate(3deg); }
+          100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+
+        .anim-bg-fade { animation: hero-bg-fade 3000ms ease-out forwards; }
+        .anim-badge-drop { animation: hero-badge-drop 1500ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .anim-headline { animation: hero-headline 1500ms cubic-bezier(0.16, 1, 0.3, 1) 300ms forwards; }
+        .anim-description { animation: hero-description 1200ms cubic-bezier(0.16, 1, 0.3, 1) 600ms forwards; }
+        .anim-cta { animation: hero-cta 1200ms cubic-bezier(0.16, 1, 0.3, 1) 900ms forwards; }
+        .anim-visual { animation: hero-visual 1800ms cubic-bezier(0.16, 1, 0.3, 1) 700ms forwards; }
+
         .marquee-track {
           animation: marquee 50s linear infinite;
           will-change: transform;
@@ -245,46 +273,60 @@ const HomePage = ({ onNavigate }) => {
           background-size: 200% 200%;
           animation: gradient-shift 8s ease infinite;
         }
-        .animate-shimmer {
-          background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.08) 50%, transparent 100%);
-          background-size: 200% 100%;
-          animation: shimmer 3s ease-in-out infinite;
-        }
-        .animate-fade-slide {
-          animation: fade-slide-in 0.5s ease-out forwards;
-        }
+
         @media (prefers-reduced-motion: reduce) {
           .marquee-track, .animate-float, .animate-pulse-glow,
-          .animate-gradient, .animate-shimmer { animation: none; }
+          .animate-gradient { animation: none; }
+          .anim-bg-fade, .anim-badge-drop, .anim-headline,
+          .anim-description, .anim-cta, .anim-visual {
+            animation: none;
+            opacity: 1;
+            transform: none;
+          }
         }
       `}</style>
 
-      {/* NAV */}
       <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-4 md:px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
-        <div className="flex items-center gap-2 cursor-pointer" onClick={() => handleNavClick('Home')}>
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
+        <div className="flex items-center gap-2 cursor-pointer" onClick={() => {
+  const el = document.getElementById('hero');
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+}}>
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm shrink-0">
             <i className="fa-solid fa-brain text-white text-sm"></i>
           </div>
           <span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
         </div>
 
         <div className="hidden lg:flex items-center gap-10">
-          {navItems.map((item) => (
-            <button
-              key={item.name}
-              onClick={() => handleNavClick(item.target)}
-              className="text-sm font-bold uppercase tracking-widest text-text2 hover:text-text transition-colors"
-            >
-              {item.name}
-            </button>
-          ))}
+          {navItems.map((item) => {
+            const sectionId = { Home: 'hero', Library: 'library', 'Learning Paths': 'learning-paths', Community: 'community' }[item.name];
+            const isActive = activeSection === sectionId;
+            return (
+              <a
+                key={item.name}
+                href={`#${sectionId}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  const el = document.getElementById(sectionId);
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className={`text-sm font-bold uppercase tracking-widest transition-all duration-300 relative cursor-pointer pb-1 ${
+                  isActive ? 'text-text' : 'text-text2 hover:text-text'
+                } after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-accent after:origin-left after:transition-transform after:duration-300 ${
+                  isActive ? 'after:scale-x-100' : 'after:scale-x-0 hover:after:scale-x-100'
+                }`}
+              >
+                {item.name}
+              </a>
+            );
+          })}
         </div>
 
         <div className="hidden lg:flex items-center gap-4">
-          <button onClick={() => handleNavClick('Login')} className="text-text2 hover:text-text text-sm font-bold px-4 py-2 uppercase tracking-widest transition-colors">
+          <button onClick={() => handleNavClick('Login')} className="text-text2 hover:text-text text-sm font-bold px-4 py-2 uppercase tracking-widest transition-colors cursor-pointer">
             Login
           </button>
-          <button onClick={() => handleNavClick('Sign Up')} className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-transform duration-200 tracking-wide overflow-hidden group">
+          <button onClick={() => handleNavClick('Sign Up')} className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-transform duration-200 tracking-wide overflow-hidden group cursor-pointer">
             <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer opacity-0 group-hover:opacity-100" />
             Sign Up
           </button>
@@ -297,11 +339,30 @@ const HomePage = ({ onNavigate }) => {
 
       {isMenuOpen && (
         <div className="fixed inset-0 z-[99] lg:hidden bg-bg/95 backdrop-blur-xl flex flex-col items-center justify-center space-y-8">
-          {navItems.map((item) => (
-            <button key={item.name} onClick={() => { handleNavClick(item.target); setIsMenuOpen(false); }} className="text-2xl font-display font-bold uppercase tracking-widest text-text hover:text-accent transition-colors">
-              {item.name}
-            </button>
-          ))}
+          {navItems.map((item) => {
+            const sectionId = { Home: 'hero', Library: 'library', 'Learning Paths': 'learning-paths', Community: 'community' }[item.name];
+            const isActive = activeSection === sectionId;
+            return (
+              <a
+                key={item.name}
+                href={`#${sectionId}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setIsMenuOpen(false);
+                  const el = document.getElementById(sectionId);
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className={`text-2xl font-display font-bold uppercase tracking-widest transition-colors cursor-pointer relative pb-1 ${
+                  isActive ? 'text-accent' : 'text-text hover:text-accent'
+                }`}
+              >
+                {item.name}
+                {isActive && (
+                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-full bg-accent" />
+                )}
+              </a>
+            );
+          })}
           <div className="flex flex-col w-full px-8 gap-4 pt-8 border-t border-border mt-8">
             <button onClick={() => { handleNavClick('Login'); setIsMenuOpen(false); }} className="w-full py-4 rounded-2xl border border-border text-text font-bold uppercase tracking-widest">
               Login
@@ -314,30 +375,28 @@ const HomePage = ({ onNavigate }) => {
       )}
 
       <main>
-        {/* HERO */}
-        <section id="hero" className="relative pt-[120px] md:pt-[200px] pb-[80px] md:pb-[140px] overflow-hidden">
-          <div className="absolute inset-0 opacity-[0.04] pointer-events-none z-0 mix-blend-overlay bg-repeat" style={{ backgroundImage: 'url(/brand/pattern-mauve.png)', backgroundSize: '400px' }} />
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(124,109,250,0.2)_0%,transparent_70%)] pointer-events-none animate-gradient" />
+        <section id="hero" className="relative pt-[120px] md:pt-[200px] pb-[80px] md:pb-[140px] overflow-hidden scroll-mt-20">
+          <div className="absolute inset-0 opacity-[0.04] pointer-events-none z-0 mix-blend-overlay bg-repeat anim-bg-fade" style={{ backgroundImage: 'url(/brand/pattern-mauve.png)', backgroundSize: '400px' }} />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(124,109,250,0.2)_0%,transparent_70%)] pointer-events-none animate-gradient anim-bg-fade" />
 
           <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl grid lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-24 items-center">
-            {/* LEFT */}
             <div className="space-y-6 md:space-y-10 relative z-10 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-accent/30 bg-accent/10 text-[0.7rem] md:text-[0.75rem] text-accent2 font-bold uppercase tracking-[0.15em] animate-fade-up enter-delay-1">
+              <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-accent/30 bg-accent/10 text-[0.7rem] md:text-[0.75rem] text-accent2 font-bold uppercase tracking-[0.15em] anim-badge-drop">
                 <span className="w-2 h-2 rounded-full bg-green animate-pulse" />
                 AI-Powered Learning Platform v2.0
               </div>
 
-              <h1 className="font-display font-extrabold text-[clamp(2.5rem,10vw,5.5rem)] leading-[0.95] tracking-tighter text-text animate-fade-up enter-delay-2">
+              <h1 className="font-display font-extrabold text-[clamp(2.5rem,10vw,5.5rem)] leading-[0.95] tracking-tighter text-text anim-headline">
                 Learn<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-br from-accent2 via-pink to-orange animate-gradient">Smarter</span><br />
                 with AI.
               </h1>
 
-              <p className="text-text2 text-lg md:text-xl max-w-[540px] mx-auto lg:mx-0 leading-relaxed font-medium animate-fade-up enter-delay-3">
+              <p className="text-text2 text-lg md:text-xl max-w-[540px] mx-auto lg:mx-0 leading-relaxed font-medium anim-description">
                 Unlock your ultimate potential. Personalized learning paths, real-time AI tutoring, and a vibrant community of future innovators.
               </p>
 
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 md:gap-5 pt-2 animate-fade-up enter-delay-4">
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 md:gap-5 pt-2 anim-cta">
                 <button onClick={() => handleNavClick('Sign Up')} className="w-full sm:w-auto bg-gradient-to-br from-accent to-[#6366f1] text-white font-extrabold px-8 md:px-11 py-4 md:py-5 rounded-2xl shadow-glowHero hover:scale-[1.02] transition-transform duration-200 text-base md:text-lg tracking-tight animate-pulse-glow overflow-hidden group relative">
                   <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
                   Start Learning Free
@@ -347,7 +406,7 @@ const HomePage = ({ onNavigate }) => {
                 </button>
               </div>
 
-              <div className="flex items-center justify-center lg:justify-start gap-4 pt-4 animate-fade-up enter-delay-5">
+              <div className="flex items-center justify-center lg:justify-start gap-4 pt-4 anim-cta">
                 <div className="flex -space-x-3">
                   {[1, 2, 3, 4].map((i) => (
                     <div key={i} className="w-8 h-8 md:w-10 md:h-10 rounded-full border-2 border-bg bg-card overflow-hidden shadow-lg hover:scale-110 transition-transform duration-200">
@@ -360,12 +419,10 @@ const HomePage = ({ onNavigate }) => {
               </div>
             </div>
 
-            {/* RIGHT - Big Card + Stat Cards */}
-            <div className="relative mt-12 lg:mt-0">
-              <div className="absolute -inset-10 bg-accent/20 rounded-full blur-[120px] opacity-50 animate-fade-up enter-delay-2" />
+            <div className="relative mt-12 lg:mt-0 anim-visual">
+              <div className="absolute -inset-10 bg-accent/20 rounded-full blur-[120px] opacity-50" />
 
-              <div className="relative z-10 aspect-square rounded-[32px] md:rounded-[48px] bg-gradient-to-br from-accent/20 to-pink/10 border border-border backdrop-blur-3xl flex items-center justify-center overflow-hidden shadow-[0_0_80px_rgba(124,109,250,0.1)] animate-scale-in enter-delay-3">
-                {/* Inner rotating square */}
+              <div className="relative z-10 aspect-square rounded-[32px] md:rounded-[48px] bg-gradient-to-br from-accent/20 to-pink/10 border border-border backdrop-blur-3xl flex items-center justify-center overflow-hidden shadow-[0_0_80px_rgba(124,109,250,0.1)]">
                 <div className="w-48 h-48 md:w-72 md:h-72 bg-bg border border-border rounded-2xl md:rounded-3xl flex items-center justify-center shadow-2xl rotate-3 hover:rotate-0 transition-transform duration-500 overflow-hidden relative">
                   <div className="absolute inset-0 bg-gradient-to-tr from-accent/10 to-transparent" />
                   <div className="w-24 h-24 md:w-40 md:h-40 bg-accent rounded-2xl md:rounded-3xl rotate-45 flex items-center justify-center shadow-[0_0_50px_rgba(124,109,250,0.4)] animate-float">
@@ -375,7 +432,6 @@ const HomePage = ({ onNavigate }) => {
                   </div>
                 </div>
 
-                {/* Orbit rings */}
                 <div className="absolute w-[72px] h-[72px] rounded-full border border-accent/20 top-6 right-6" style={{ animation: 'orbit 10s linear infinite' }}>
                   <div className="w-2.5 h-2.5 rounded-full bg-accent/40 absolute -top-1 left-1/2 -translate-x-1/2" />
                 </div>
@@ -384,9 +440,8 @@ const HomePage = ({ onNavigate }) => {
                 </div>
               </div>
 
-              {/* Stat Card - Top Left */}
               <div className="absolute top-0 left-0 -translate-x-1/3 -translate-y-1/3 z-20 animate-float" style={{ animationDuration: '6s' }}>
-                <div className="bg-card/90 backdrop-blur-2xl border border-border rounded-2xl md:rounded-[28px] p-3 md:p-5 shadow-[0_15px_40px_rgba(0,0,0,0.15)] animate-fade-in enter-delay-4">
+                <div className="bg-card/90 backdrop-blur-2xl border border-border rounded-2xl md:rounded-[28px] p-3 md:p-5 shadow-[0_15px_40px_rgba(0,0,0,0.15)]">
                   <div className="flex items-center gap-2.5 md:gap-3.5">
                     <div className="w-9 h-9 md:w-13 md:h-13 rounded-xl md:rounded-2xl bg-orange/20 flex items-center justify-center text-orange shadow-inner shrink-0">
                       <TrendingUp className="w-4 h-4 md:w-6 md:h-6" />
@@ -399,9 +454,8 @@ const HomePage = ({ onNavigate }) => {
                 </div>
               </div>
 
-              {/* Stat Card - Bottom Right */}
               <div className="absolute bottom-0 right-0 translate-x-1/3 translate-y-1/3 z-20" style={{ animation: 'float 7s ease-in-out 1.5s infinite', willChange: 'transform' }}>
-                <div className="bg-card/90 backdrop-blur-2xl border border-border rounded-2xl md:rounded-[28px] p-3 md:p-6 shadow-[0_15px_40px_rgba(0,0,0,0.15)] w-48 md:w-64 animate-fade-in enter-delay-5">
+                <div className="bg-card/90 backdrop-blur-2xl border border-border rounded-2xl md:rounded-[28px] p-3 md:p-6 shadow-[0_15px_40px_rgba(0,0,0,0.15)] w-48 md:w-64">
                   <div className="flex items-center justify-between mb-2 md:mb-3">
                     <p className="text-[9px] md:text-xs font-bold text-text uppercase tracking-[0.15em]">Python Mastery</p>
                     <p className="text-xs md:text-base font-extrabold text-accent">85%</p>
@@ -415,8 +469,7 @@ const HomePage = ({ onNavigate }) => {
           </div>
         </section>
 
-        {/* LIBRARY */}
-        <section id="library">
+        <section id="library" className="scroll-mt-20">
           <SlideUp>
             <div className="py-16 md:py-32 bg-bg2/40">
               <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
@@ -488,8 +541,7 @@ const HomePage = ({ onNavigate }) => {
           </SlideUp>
         </section>
 
-        {/* LEARNING PATHS */}
-        <section id="learning-paths">
+        <section id="learning-paths" className="scroll-mt-20">
           <SlideUp>
             <div className="py-16 md:py-32">
               <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
@@ -593,8 +645,7 @@ const HomePage = ({ onNavigate }) => {
           </SlideUp>
         </section>
 
-        {/* COMMUNITY */}
-        <section id="community">
+        <section id="community" className="scroll-mt-20">
           <SlideUp>
             <div className="py-16 md:py-32 bg-bg2/40">
               <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
@@ -645,7 +696,6 @@ const HomePage = ({ onNavigate }) => {
         </section>
       </main>
 
-      {/* FOOTER */}
       <footer className="py-16 md:py-32 border-t border-border bg-bg2/60 relative overflow-hidden">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent" />
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.5fr] gap-12 md:gap-20 mb-16 md:mb-32 relative z-10">
