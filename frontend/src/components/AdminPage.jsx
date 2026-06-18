@@ -113,6 +113,21 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
     setUserToDelete({ id: userId, name: userName });
   };
 
+  const handleBlockUser = async (userId, currentlyBlocked) => {
+    try {
+      const res = await apiFetch(`/api/admin/users/${userId}/block`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ blocked: !currentlyBlocked })
+      });
+      if (res.ok) {
+        setAllUsersData(prev => prev.map(u => u.id === userId ? { ...u, blocked: !currentlyBlocked } : u));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const handleEditUser = (user) => {
     setUserToEdit(user);
   };
@@ -558,6 +573,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
     level: u.level || 1,
     xp_points: u.xp_points || 0,
     provider: u.provider || 'email',
+    blocked: u.blocked || false,
     created_at: u.created_at ? new Date(u.created_at).toLocaleDateString() : 'N/A',
     role: 'Student',
     status: 'Active',
@@ -863,6 +879,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                       <th className="px-6 py-4">Email</th>
                       <th className="px-6 py-4">Level</th>
                       <th className="px-6 py-4">Signup Method</th>
+                      <th className="px-6 py-4">Status</th>
                       <th className="px-6 py-4">Joined Date</th>
                       <th className="px-6 py-4 text-right">Actions</th>
                     </tr>
@@ -898,8 +915,22 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                              'Email'}
                           </span>
                         </td>
+                        <td className="px-6 py-4">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold ${
+                            user.blocked ? 'bg-red-500/10 text-red-600' : 'bg-green-500/10 text-green-600'
+                          }`}>
+                            {user.blocked ? 'Blocked' : 'Active'}
+                          </span>
+                        </td>
                         <td className="px-6 py-4 text-sm text-text3">{user.created_at}</td>
                         <td className="px-6 py-4 text-right space-x-2">
+                          <button onClick={() => handleBlockUser(user.id, user.blocked)} className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                            user.blocked
+                              ? 'bg-green-500/10 text-green-600 hover:bg-green-500/20'
+                              : 'bg-red-500/10 text-red-600 hover:bg-red-500/20'
+                          }`}>
+                            {user.blocked ? 'Unblock' : 'Block'}
+                          </button>
                           <button onClick={() => handleEditUser(user)} className="px-3 py-1.5 bg-bg border border-border text-text2 text-xs font-bold rounded-lg hover:bg-bg3 transition-all">Edit</button>
                           <button onClick={() => handleDeleteUser(user.id, user.username)} className="px-3 py-1.5 bg-red-500/10 text-red-600 text-xs font-bold rounded-lg hover:bg-red-500/20 transition-all">Delete</button>
                         </td>

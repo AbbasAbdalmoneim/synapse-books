@@ -276,7 +276,7 @@ router.get('/users', async (req, res) => {
     try {
         const { data: publicUsers, error } = await supabaseAdmin
             .from('users')
-            .select('id, email, full_name, level, xp_points, created_at')
+            .select('id, email, full_name, level, xp_points, created_at, blocked')
             .order('email');
         if (error) throw error;
 
@@ -299,7 +299,8 @@ router.get('/users', async (req, res) => {
             level: u.level,
             xp_points: u.xp_points,
             created_at: u.created_at,
-            provider: providerMap[u.id] || 'email'
+            provider: providerMap[u.id] || 'email',
+            blocked: u.blocked || false
         }));
 
         res.json({ users: enriched });
@@ -397,6 +398,26 @@ router.put('/users/:id', async (req, res) => {
             .update(updates)
             .eq('id', id)
             .select()
+            .single();
+
+        if (error) throw error;
+        res.json({ success: true, user: data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// PUT /api/admin/users/:id/block
+router.put('/users/:id/block', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { blocked } = req.body;
+
+        const { data, error } = await supabaseAdmin
+            .from('users')
+            .update({ blocked: !!blocked })
+            .eq('id', id)
+            .select('id, email, full_name, blocked')
             .single();
 
         if (error) throw error;
