@@ -663,7 +663,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
       {/* Sidebar */}
       <aside className="w-64 bg-bg2 border-r border-border flex flex-col flex-shrink-0">
         <div className="h-20 flex items-center px-6 border-b border-border">
-          <div className="flex items-center gap-2 cursor-pointer group">
+          <div onClick={() => handleTabChange('dashboard')} className="flex items-center gap-2 cursor-pointer group">
             <ShieldCheck className="w-8 h-8 text-purple-600" />
             <span className="text-xl font-display font-bold text-text">Admin Panel</span>
           </div>
@@ -677,7 +677,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
           <SidebarItem id="analytics" label="Analytics" icon={BarChart3} activeTab={activeTab} setActiveTab={handleTabChange} />
           <SidebarItem id="health" label="System Health" icon={Activity} activeTab={activeTab} setActiveTab={handleTabChange} />
           <div className="pt-4 border-t border-border mt-4">
-            <SidebarItem id="settings" label="Settings" icon={Settings} activeTab={activeTab} setActiveTab={setActiveTab} />
+            <SidebarItem id="settings" label="Settings" icon={Settings} activeTab={activeTab} setActiveTab={handleTabChange} />
           </div>
         </nav>
 
@@ -822,7 +822,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                         <BookOpen className="w-5 h-5 text-purple-600" />
                         Add Learning Path
                       </button>
-                      <button className="flex items-center gap-3 p-4 bg-bg border border-border text-text font-bold rounded-xl hover:bg-bg3 transition-all">
+                      <button onClick={() => handleTabChange('settings')} className="flex items-center gap-3 p-4 bg-bg border border-border text-text font-bold rounded-xl hover:bg-bg3 transition-all">
                         <Settings className="w-5 h-5 text-cyan-600" />
                         System Config
                       </button>
