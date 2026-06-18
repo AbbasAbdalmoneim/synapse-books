@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Settings, LogOut, ChevronRight, Menu, X } from 'lucide-react';
+import { Settings, LogOut, ChevronRight, Menu, X, Mail } from 'lucide-react';
 
 const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   const { user, logout } = useAuth();
@@ -46,7 +46,6 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     { name: 'Learning Path', icon: 'fa-road', target: 'Learning Paths' },
     { name: 'Library', icon: 'fa-book-open', target: 'Library' },
     { name: 'Notes', icon: 'fa-file-lines', target: 'Notes' },
-    { name: 'Contact', icon: 'fa-envelope', target: 'Contact' },
     { name: 'Community', icon: 'fa-users', target: 'Community', disabled: true },
   ];
 
@@ -141,6 +140,10 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
                 <button onClick={(e) => { setShowUserMenu(false); handleNav(e, 'Settings'); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-text hover:bg-bg transition-colors">
                   <Settings className="w-4 h-4" />
                   <span>Settings</span>
+                </button>
+                <button onClick={(e) => { setShowUserMenu(false); handleNav(e, 'Contact'); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-text hover:bg-bg transition-colors">
+                  <Mail className="w-4 h-4" />
+                  <span>Contact Us</span>
                 </button>
                 <button onClick={() => { setShowUserMenu(false); logout(); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-red-500/10 transition-colors">
                   <LogOut className="w-4 h-4" />
