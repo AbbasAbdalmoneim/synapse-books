@@ -867,6 +867,38 @@ router.get('/logs', async (req, res) => {
     }
 });
 
+// GET /api/admin/settings
+router.get('/settings', async (req, res) => {
+    try {
+        const { data, error } = await supabaseAdmin
+            .from('settings')
+            .select('key, value');
+        if (error) throw error;
+        const settings = {};
+        (data || []).forEach(s => { settings[s.key] = s.value; });
+        res.json(settings);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// PUT /api/admin/settings
+router.put('/settings', async (req, res) => {
+    try {
+        const updates = req.body;
+        for (const [key, value] of Object.entries(updates)) {
+            const { error } = await supabaseAdmin
+                .from('settings')
+                .upsert({ key, value, updated_at: new Date().toISOString() },
+                    { onConflict: 'key' });
+            if (error) throw error;
+        }
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 function formatRelativeTime(dateStr) {
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
