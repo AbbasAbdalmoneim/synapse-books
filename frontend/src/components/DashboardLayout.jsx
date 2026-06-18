@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 import { Settings, LogOut, ChevronRight, Menu, X } from 'lucide-react';
 
 const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   const { user, logout } = useAuth();
+  const { platform_name } = useSettings();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -62,7 +64,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm">
             <i className="fa-solid fa-brain text-white text-sm"></i>
           </div>
-          <span className="font-display font-bold text-lg tracking-tight text-text">Synapse</span>
+          <span className="font-display font-bold text-lg tracking-tight text-text">{platform_name}</span>
         </div>
         <button 
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -103,7 +105,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
               <i className="fa-solid fa-brain text-white text-sm"></i>
             </div>
-            {!isCollapsed && <span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>}
+            {!isCollapsed && <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>}
           </div>
           {/* Mobile Close Button inside sidebar */}
           <button className="lg:hidden ml-auto p-2" onClick={() => setIsMobileMenuOpen(false)}>

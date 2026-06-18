@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 import { apiFetch } from '../lib/api';
 import { 
   Send, 
@@ -29,6 +30,7 @@ import {
 
 const ContactPage = ({ onNavigate }) => {
   const { isAuthenticated } = useAuth();
+  const { platform_name, support_email } = useSettings();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -66,7 +68,7 @@ const ContactPage = ({ onNavigate }) => {
       {!isAuthenticated && (
         <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
           <div className="flex items-center gap-2 group cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
           </div>
           <div className="hidden lg:flex items-center gap-10">
             {[
@@ -275,7 +277,7 @@ const ContactPage = ({ onNavigate }) => {
                   icon: Mail, 
                   title: 'Email Us', 
                   desc: 'For detailed inquiries and support requests', 
-                  action: 'hello@synapse.ai',
+                  action: support_email || 'hello@synapse.ai',
                   color: 'cyan'
                 },
                 { 
@@ -299,7 +301,7 @@ const ContactPage = ({ onNavigate }) => {
                   </div>
                   <h3 className="text-xl font-bold mb-2 text-text">{way.title}</h3>
                   <p className="text-text3 text-sm mb-6 leading-relaxed">{way.desc}</p>
-                  <a href="#" className={`text-accent font-bold hover:underline decoration-2 underline-offset-4`}>
+                  <a href={way.action.includes('@') ? `mailto:${way.action}` : '#'} className={`text-accent font-bold hover:underline decoration-2 underline-offset-4`}>
                     {way.action}
                   </a>
                 </div>
@@ -371,7 +373,7 @@ const ContactPage = ({ onNavigate }) => {
               
               <div className="relative z-10 space-y-8">
                 <div className="flex items-center justify-center mx-auto">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-xl"></i></div><span className="font-display font-bold text-3xl tracking-tight text-text">Synapse</span>
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-xl"></i></div><span className="font-display font-bold text-3xl tracking-tight text-text">{platform_name}</span>
                 </div>              <h2 className="text-4xl md:text-5xl font-bold font-display text-text">Ready to Start Learning?</h2>
                 <p className="text-text2 text-lg max-w-xl mx-auto">
                   Join 50,000+ students already transforming their future with AI-powered education. Your journey begins now.
@@ -400,7 +402,7 @@ const ContactPage = ({ onNavigate }) => {
                 <div className="w-8 h-8 bg-gradient-to-br from-cyan-500 to-purple-600 rounded-lg flex items-center justify-center">
                   <Zap className="w-5 h-5 text-white fill-white" />
                 </div>
-                <span className="text-xl font-bold font-display text-text">Synapse</span>
+                <span className="text-xl font-bold font-display text-text">{platform_name}</span>
               </div>
               <p className="text-text3 text-sm max-w-xs leading-relaxed">
                 The definitive AI learning platform for the next generation. Learn smarter, faster, and together.

@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 import { supabase } from '../lib/supabase';
 
 const SignUpPage = ({ onNavigate }) => {
   const { signup } = useAuth();
+  const { platform_name } = useSettings();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -100,7 +102,7 @@ const SignUpPage = ({ onNavigate }) => {
         {/* Left Panel */}
         <div id="left-panel" className="hidden lg:flex flex-col justify-center gap-8 px-6">
           <div className="flex items-center gap-3 cursor-pointer group" onClick={() => onNavigate && onNavigate('Home')}>
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-xl"></i></div><span className="font-display font-bold text-3xl tracking-tight text-text">Synapse</span>
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-xl"></i></div><span className="font-display font-bold text-3xl tracking-tight text-text">{platform_name}</span>
           </div>
           <div>
             <h1 className="font-display font-bold text-5xl lg:text-6xl leading-tight tracking-tight text-text mb-6">
@@ -163,7 +165,7 @@ const SignUpPage = ({ onNavigate }) => {
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-neon-purple">
                   <i className="fa-solid fa-brain text-2xl text-white"></i>
                 </div>
-                <span className="font-display font-bold text-2xl tracking-tight text-text hover:text-neon-cyan transition-colors">Synapse</span>
+                <span className="font-display font-bold text-2xl tracking-tight text-text hover:text-neon-cyan transition-colors">{platform_name}</span>
               </div>
             </div>
             <div className="mb-8">

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 import { apiFetch } from '../lib/api';
 import HomePage from './HomePage';
 import RoadmapsPage from './RoadmapsPage';
@@ -58,6 +59,7 @@ const PUBLIC_PAGES = ['Home', 'Login', 'Sign Up', 'ResetPassword', 'Contact', 'L
 
 const PageWrapper = () => {
   const { user, loading, isAuthenticated, isAdmin, logout } = useAuth();
+  const { platform_name } = useSettings();
 
   const [currentPage, setCurrentPage] = useState(() => {
     const url = new URL(window.location);
@@ -322,7 +324,7 @@ const PageWrapper = () => {
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
               <i className="fa-solid fa-brain text-white text-sm"></i>
             </div>
-            <span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
+            <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
           </div>
           <div className="hidden lg:flex items-center gap-10">
             {[

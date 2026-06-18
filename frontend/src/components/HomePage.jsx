@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSettings } from '../context/SettingsContext';
 import { 
   Zap, 
   Search, 
@@ -40,6 +41,7 @@ import { useAuth } from '../context/AuthContext';
 
 const HomePage = ({ onNavigate }) => {
   const { isAuthenticated, user } = useAuth();
+  const { platform_name } = useSettings();
   const [activeTab, setActiveTab] = useState('Recent');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -57,7 +59,7 @@ const HomePage = ({ onNavigate }) => {
         <nav className="flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm"><i className="fa-solid fa-brain text-white text-sm"></i></div>
-            <span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
+            <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
           </div>
           <div className="flex items-center gap-4">
             <button onClick={() => onNavigate && onNavigate('Dashboard')} className="bg-gradient-to-r from-cyan-500 to-purple-600 text-white px-6 py-2.5 rounded-full font-bold text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all">
@@ -111,7 +113,7 @@ const HomePage = ({ onNavigate }) => {
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
             <i className="fa-solid fa-brain text-white text-sm"></i>
           </div>
-          <span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
+          <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
         </div>
 
         {/* Desktop Menu */}
@@ -542,7 +544,7 @@ const HomePage = ({ onNavigate }) => {
               <div className="w-8 h-8 md:w-10 md:h-10 rounded-lg md:rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
                 <i className="fa-solid fa-brain text-white text-sm md:text-base"></i>
               </div>
-              <span className="font-display font-bold text-xl md:text-2xl tracking-tight text-text">Synapse</span>
+              <span className="font-display font-bold text-xl md:text-2xl tracking-tight text-text">{platform_name}</span>
             </div>
             <p className="text-text3 text-base md:text-lg leading-relaxed max-w-sm font-medium opacity-80">The definitive AI learning platform for the next generation. Learn smarter, faster, and together.</p>
             <div className="flex gap-4 md:gap-5">
