@@ -157,8 +157,8 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
                 </div>
               </div>
               <div className="relative">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 md:gap-4 bg-bg border-2 border-border rounded-xl md:rounded-2xl p-2 md:px-6 md:py-5 focus-within:border-purple-300 focus-within:bg-bg2 transition-all">
-                  <div className="flex items-center gap-3 px-3 md:px-0">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-bg border-2 border-border rounded-xl md:rounded-2xl p-2 md:px-6 md:py-5 focus-within:border-purple-300 focus-within:bg-bg2 transition-all">
+                  <div className="flex items-center gap-3 flex-1 min-w-0 px-2 sm:px-0">
                     <Sparkles className="w-5 h-5 md:w-6 md:h-6 text-purple-600 shrink-0" />
                     <input 
                       type="text" 
@@ -172,10 +172,10 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect }) => {
                         }
                       }}
                       onKeyDown={e => e.key === 'Enter' && handleSearch()}
-                      className="flex-1 bg-transparent text-text text-base md:text-lg font-medium placeholder:text-text3 focus:outline-none py-2 md:py-0"
+                      className="flex-1 min-w-0 bg-transparent text-text text-base md:text-lg font-medium placeholder:text-text3 focus:outline-none py-2 md:py-0"
                     />
                   </div>
-                  <button onClick={handleSearch} disabled={isSearching} className="w-full sm:w-auto px-6 md:px-8 py-2.5 md:py-3 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-lg md:rounded-xl font-bold text-white shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40 transition-all disabled:opacity-50">
+                  <button onClick={handleSearch} disabled={isSearching} className="shrink-0 w-full sm:w-auto px-6 md:px-8 py-2.5 md:py-3 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-lg md:rounded-xl font-bold text-white shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40 transition-all disabled:opacity-50">
                     {isSearching ? '...' : 'Search'}
                   </button>
                 </div>

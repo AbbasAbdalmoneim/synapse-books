@@ -501,9 +501,17 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
                 <span className="font-medium text-sm">Back</span>
               </button>
+              <div className="w-px h-5 bg-border/50" />
+              <button 
+                onClick={toggleBookmark}
+                className={`flex items-center gap-2 transition-colors ${bookmarks.includes(pageNumber) ? 'text-accent' : 'text-text2 hover:text-accent'}`}
+              >
+                <Bookmark className="w-4 h-4" fill={bookmarks.includes(pageNumber) ? 'currentColor' : 'none'} />
+                <span className="font-medium text-sm hidden sm:inline">Bookmark</span>
+              </button>
               <button onClick={() => setShowBookmarksSidebar(!showBookmarksSidebar)} className={`flex items-center gap-2 transition-colors ${showBookmarksSidebar ? 'text-accent' : 'text-text2 hover:text-accent'}`}>
                 <List className="w-4 h-4" />
-                <span className="font-medium text-sm hidden sm:inline">Bookmarks</span>
+                <span className="font-medium text-sm hidden sm:inline">All Bookmarks</span>
               </button>
             </div>
             <div className="flex items-center gap-4">
@@ -519,12 +527,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-cyan-500 transition-all border border-border hover:border-cyan-500/30"
               >
                 {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
-              </button>
-              <button 
-                onClick={toggleBookmark}
-                className={`w-10 h-10 rounded-xl bg-bg flex items-center justify-center transition-all border ${bookmarks.includes(pageNumber) ? 'text-accent border-accent/50' : 'text-text2 hover:text-accent border-border hover:border-accent/30'}`}
-              >
-                <Bookmark className="w-5 h-5" fill={bookmarks.includes(pageNumber) ? 'currentColor' : 'none'} />
               </button>
             </div>
           </div>
