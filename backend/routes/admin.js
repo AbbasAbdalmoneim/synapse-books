@@ -282,11 +282,9 @@ router.get('/users', async (req, res) => {
 
         const providerMap = {};
         try {
-            const { data: { users: authUsers } = { users: [] } } = await supabaseAdmin.auth.admin.listUsers({ perPage: 10000 });
-            (authUsers || []).forEach(u => {
-                if (u.identities && u.identities.length > 0) {
-                    providerMap[u.id] = u.identities[0].provider;
-                }
+            const { data: identities } = await supabaseAdmin.rpc('get_user_providers');
+            (identities || []).forEach(id => {
+                providerMap[id.user_id] = id.provider;
             });
         } catch (authErr) {
             console.warn('Could not fetch auth identities:', authErr.message);
