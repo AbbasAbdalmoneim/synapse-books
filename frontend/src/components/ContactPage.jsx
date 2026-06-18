@@ -411,22 +411,20 @@ const ContactPage = ({ onNavigate }) => {
             <div className="space-y-6">
               <h4 className="font-bold text-sm uppercase tracking-widest text-text2">Product</h4>
               <ul className="space-y-4 text-sm text-text3">
-                <li><a href="#" className="hover:text-accent transition-colors">Features</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">Pricing</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">Mobile App</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors flex items-center gap-2">
-                  Enterprise <span className="text-[10px] bg-accent/20 text-accent px-1.5 py-0.5 rounded-full">NEW</span>
-                </a></li>
+                <li><a href="#" className="hover:text-accent transition-colors">Library</a></li>
+                <li><a href="#" className="hover:text-accent transition-colors">Learning Paths</a></li>
+                <li><a href="#" className="hover:text-accent transition-colors">Notes</a></li>
+                <li><a href="#" className="hover:text-accent transition-colors">Community</a></li>
               </ul>
             </div>
 
             <div className="space-y-6">
               <h4 className="font-bold text-sm uppercase tracking-widest text-text2">Resources</h4>
               <ul className="space-y-4 text-sm text-text3">
-                <li><a href="#" className="hover:text-accent transition-colors">Community Hub</a></li>
                 <li><a href="#" className="hover:text-accent transition-colors">Help Center</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">API Docs</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">Blog</a></li>
+                <li><a href="#" className="hover:text-accent transition-colors">FAQ</a></li>
+                <li><a href="#" className="hover:text-accent transition-colors">Contact Us</a></li>
+                <li><a href="#" className="hover:text-accent transition-colors">Getting Started</a></li>
               </ul>
             </div>
 

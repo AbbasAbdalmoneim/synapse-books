@@ -714,27 +714,27 @@ const HomePage = ({ onNavigate }) => {
             </div>
           </div>
           <div>
-            <h4 className="font-display font-black text-[10px] md:text-xs uppercase tracking-[0.5em] text-text mb-6 md:mb-10">Product</h4>
-            <ul className="space-y-4 md:space-y-6 text-[11px] md:text-[13px] font-black text-text3 uppercase tracking-[0.4em]">
-              {['Features', 'Pricing', 'Mobile App', 'Enterprise'].map((link) => (<li key={link}><a href="#" className="hover:text-accent transition-colors duration-200">{link}</a></li>))}
+            <h4 className="font-display font-extrabold text-[10px] md:text-xs uppercase tracking-[0.5em] text-text mb-6 md:mb-10">Product</h4>
+            <ul className="space-y-4 md:space-y-6 text-[11px] md:text-[13px] font-bold text-text3 uppercase tracking-[0.4em]">
+              {['Library', 'Learning Paths', 'Notes', 'Community'].map((link) => (<li key={link}><a href="#" className="hover:text-accent transition-colors duration-200">{link}</a></li>))}
             </ul>
           </div>
           <div>
-            <h4 className="font-display font-black text-[10px] md:text-xs uppercase tracking-[0.5em] text-text mb-6 md:mb-10">Resources</h4>
-            <ul className="space-y-4 md:space-y-6 text-[11px] md:text-[13px] font-black text-text3 uppercase tracking-[0.4em]">
-              {['Community Hub', 'Help Center', 'API Docs', 'Blog'].map((link) => (<li key={link}><a href="#" className="hover:text-accent transition-colors duration-200">{link}</a></li>))}
+            <h4 className="font-display font-extrabold text-[10px] md:text-xs uppercase tracking-[0.5em] text-text mb-6 md:mb-10">Resources</h4>
+            <ul className="space-y-4 md:space-y-6 text-[11px] md:text-[13px] font-bold text-text3 uppercase tracking-[0.4em]">
+              {['Help Center', 'FAQ', 'Contact Us', 'Getting Started'].map((link) => (<li key={link}><a href="#" className="hover:text-accent transition-colors duration-200">{link}</a></li>))}
             </ul>
           </div>
           <div className="space-y-6 md:space-y-10 sm:col-span-2 lg:col-span-1">
-            <h4 className="font-display font-black text-[10px] md:text-xs uppercase tracking-[0.5em] text-text mb-6 md:mb-10">Stay Updated</h4>
+            <h4 className="font-display font-extrabold text-[10px] md:text-xs uppercase tracking-[0.5em] text-text mb-6 md:mb-10">Stay Updated</h4>
             <p className="text-text3 text-sm md:text-base font-medium opacity-90">Get the latest AI learning tips and platform updates directly to your inbox.</p>
             <div className="flex flex-col sm:flex-row gap-3">
               <input type="email" placeholder="Enter your email" className="flex-1 bg-bg2/50 border border-border rounded-xl md:rounded-2xl px-4 md:px-6 py-3 md:py-4.5 text-sm focus:border-accent/50 transition-colors outline-none font-bold tracking-tight shadow-inner text-text" />
-              <button className="bg-accent text-white font-black px-6 md:px-8 py-3 md:py-4.5 rounded-xl md:rounded-2xl hover:opacity-90 active:scale-95 transition-all duration-200 text-[10px] md:text-[11px] uppercase tracking-[0.4em] shadow-glow">Subscribe</button>
+              <button className="bg-accent text-white font-bold px-6 md:px-8 py-3 md:py-4.5 rounded-xl md:rounded-2xl hover:opacity-90 active:scale-95 transition-all duration-200 text-[10px] md:text-[11px] uppercase tracking-[0.4em] shadow-glow">Subscribe</button>
             </div>
           </div>
         </div>
-        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl pt-8 md:pt-12 border-t border-border flex flex-col md:flex-row items-center justify-between gap-6 md:gap-10 text-[9px] md:text-[11px] font-black uppercase tracking-[0.5em] text-text3">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl pt-8 md:pt-12 border-t border-border flex flex-col md:flex-row items-center justify-between gap-6 md:gap-10 text-[9px] md:text-[11px] font-bold uppercase tracking-[0.5em] text-text3">
           <p className="text-center md:text-left">&copy; 2026 Synapse Learning. All rights reserved.</p>
           <div className="flex gap-8 md:gap-12">
             <a href="#" className="hover:text-text transition-colors duration-200">Privacy Policy</a>
