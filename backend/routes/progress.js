@@ -74,9 +74,15 @@ router.post('/update', authenticate, async (req, res, next) => {
 
     if (error) return res.status(500).json({ error: error.message });
 
-    // Award XP: 5 XP per page read (capped daily)
-    const pageXP = pagesRead * 5;
-    const DAILY_READING_CAP = 500;
+    // Award XP: configurable XP per page (capped daily)
+    const { data: gamifyData } = await supabaseAdmin
+      .from('settings')
+      .select('value')
+      .eq('key', 'gamification')
+      .single();
+    const gamify = gamifyData?.value || {};
+    const pageXP = pagesRead * (gamify.xp_per_page || 5);
+    const DAILY_READING_CAP = gamify.daily_xp_cap || 500;
 
     const today = new Date().toISOString().split('T')[0];
     const { data: todayLogs } = await supabaseAdmin

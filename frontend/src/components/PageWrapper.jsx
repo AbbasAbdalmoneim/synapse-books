@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 import { apiFetch } from '../lib/api';
 import HomePage from './HomePage';
 import RoadmapsPage from './RoadmapsPage';
@@ -58,6 +59,7 @@ const PUBLIC_PAGES = ['Home', 'Login', 'Sign Up', 'ResetPassword', 'Contact', 'L
 
 const PageWrapper = () => {
   const { user, loading, isAuthenticated, isAdmin, logout } = useAuth();
+  const { platform_name, maintenance_mode } = useSettings();
 
   const [currentPage, setCurrentPage] = useState(() => {
     const url = new URL(window.location);
@@ -301,6 +303,21 @@ const PageWrapper = () => {
     </div>
   ) : CurrentComponent;
 
+  // ── Maintenance mode ──────────────────────────────────────
+  if (maintenance_mode && !isAdmin) {
+    return (
+      <div className="min-h-screen bg-bg flex flex-col items-center justify-center gap-6 px-4">
+        <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-xl shadow-purple-500/20">
+          <Construction className="w-10 h-10 text-white" />
+        </div>
+        <h1 className="font-display font-bold text-4xl text-text text-center">{platform_name}</h1>
+        <p className="text-text2 text-lg text-center max-w-md">
+          We're currently performing scheduled maintenance. The site will be back shortly.
+        </p>
+      </div>
+    );
+  }
+
   // ── Loading screen ─────────────────────────────────────────
   if (loading) {
     return (
@@ -322,7 +339,7 @@ const PageWrapper = () => {
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
               <i className="fa-solid fa-brain text-white text-sm"></i>
             </div>
-            <span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
+            <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
           </div>
           <div className="hidden lg:flex items-center gap-10">
             {[

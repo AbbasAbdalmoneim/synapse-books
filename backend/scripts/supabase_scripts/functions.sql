@@ -97,7 +97,18 @@ END;
 $$;
 
 
--- 5. Updates the book rating
+-- 5. Returns provider (google/github/email) for each user from auth.identities
+CREATE OR REPLACE FUNCTION public.get_user_providers()
+RETURNS TABLE(user_id uuid, provider text)
+LANGUAGE sql
+SECURITY DEFINER
+AS $$
+  SELECT DISTINCT ON (user_id) user_id, provider
+  FROM auth.identities
+  ORDER BY user_id, created_at ASC;
+$$;
+
+-- 6. Updates the book rating
 CREATE OR REPLACE FUNCTION public.update_book_rating_stats()
 RETURNS TRIGGER
 LANGUAGE plpgsql

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSettings } from '../context/SettingsContext';
 import { 
   ArrowRight, 
   Zap, 
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 
 const RoadmapDetails = ({ roadmapId, onBack }) => {
+  const { platform_name } = useSettings();
   // Mock data based on the HTML files
   const roadmapData = {
     'full-stack': {
@@ -146,7 +148,7 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
       <nav className="fixed w-full z-50 bg-bg2/85 backdrop-blur-md border-b border-border transition-all duration-300">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
           <div onClick={onBack} className="flex items-center gap-3 cursor-pointer group">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
           </div>
           <div className="hidden md:flex items-center gap-8 bg-bg2/80 px-8 py-3 rounded-[20px] border border-border backdrop-blur-md shadow-sm">
             <a href="#" className="text-sm font-medium text-text2 hover:text-cyan-600 transition-colors">Home</a>
@@ -349,7 +351,7 @@ const RoadmapDetails = ({ roadmapId, onBack }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-16">
             <div className="lg:col-span-4 flex flex-col gap-6">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
               </div>
               <p className="text-text2 text-sm leading-relaxed max-w-xs">
                 The definitive AI learning platform for the next generation. Learn smarter, faster, and together.

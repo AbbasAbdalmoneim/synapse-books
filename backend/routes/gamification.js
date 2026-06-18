@@ -280,6 +280,18 @@ router.get("/streak-info/:userId", async (req, res) => {
       : 3;
     const daysToMilestone = nextMilestone - streakDays;
 
+    const { data: gamifyData } = await supabase
+      .from('settings')
+      .select('value')
+      .eq('key', 'gamification')
+      .single();
+    const gamify = gamifyData?.value || {};
+    const bonusMultiplier = streakDays >= 7
+      ? (gamify.streak_bonus_7day || 1.5)
+      : streakDays >= 3
+        ? (gamify.streak_bonus_3day || 1.2)
+        : 1.0;
+
     res.json({
       status: "success",
       streak: {
@@ -289,7 +301,7 @@ router.get("/streak-info/:userId", async (req, res) => {
         lastActivity: lastDate,
         nextMilestone,
         daysToMilestone: Math.max(0, daysToMilestone),
-        bonusMultiplier: streakDays >= 7 ? 1.5 : streakDays >= 3 ? 1.2 : 1.0
+        bonusMultiplier
       }
     });
   } catch (err) {

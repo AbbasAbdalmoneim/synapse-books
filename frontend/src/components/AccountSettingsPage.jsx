@@ -86,6 +86,38 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
   const [changingPassword, setChangingPassword] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState(null); // { type: 'success'|'error', text }
 
+  const handleUpdatePassword = async () => {
+    const { current_password, new_password, confirm_password } = passwordData;
+    if (!current_password || !new_password) {
+      return setPasswordMessage({ type: 'error', text: 'Fill in all password fields.' });
+    }
+    if (new_password.length < 6) {
+      return setPasswordMessage({ type: 'error', text: 'New password must be at least 6 characters.' });
+    }
+    if (new_password !== confirm_password) {
+      return setPasswordMessage({ type: 'error', text: 'Passwords do not match.' });
+    }
+    setChangingPassword(true);
+    setPasswordMessage(null);
+    try {
+      const res = await apiFetch('/api/auth/change-password', {
+        method: 'PUT',
+        body: JSON.stringify({ current_password, new_password }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setPasswordMessage({ type: 'success', text: 'Password updated successfully.' });
+        setPasswordData({ current_password: '', new_password: '', confirm_password: '' });
+      } else {
+        setPasswordMessage({ type: 'error', text: data.error || 'Failed to update password.' });
+      }
+    } catch {
+      setPasswordMessage({ type: 'error', text: 'Network error. Try again.' });
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
   const [notifications, setNotifications] = useState({
     email: true,
     progress: true,

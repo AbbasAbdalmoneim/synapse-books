@@ -282,11 +282,9 @@ router.get('/users', async (req, res) => {
 
         const providerMap = {};
         try {
-            const { data: { users: authUsers } = { users: [] } } = await supabaseAdmin.auth.admin.listUsers({ perPage: 10000 });
-            (authUsers || []).forEach(u => {
-                if (u.identities && u.identities.length > 0) {
-                    providerMap[u.id] = u.identities[0].provider;
-                }
+            const { data: identities } = await supabaseAdmin.rpc('get_user_providers');
+            (identities || []).forEach(id => {
+                providerMap[id.user_id] = id.provider;
             });
         } catch (authErr) {
             console.warn('Could not fetch auth identities:', authErr.message);
@@ -865,6 +863,38 @@ router.get('/logs', async (req, res) => {
         })));
     } catch (err) {
         console.error('Logs Error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// GET /api/admin/settings
+router.get('/settings', async (req, res) => {
+    try {
+        const { data, error } = await supabaseAdmin
+            .from('settings')
+            .select('key, value');
+        if (error) throw error;
+        const settings = {};
+        (data || []).forEach(s => { settings[s.key] = s.value; });
+        res.json(settings);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// PUT /api/admin/settings
+router.put('/settings', async (req, res) => {
+    try {
+        const updates = req.body;
+        for (const [key, value] of Object.entries(updates)) {
+            const { error } = await supabaseAdmin
+                .from('settings')
+                .upsert({ key, value, updated_at: new Date().toISOString() },
+                    { onConflict: 'key' });
+            if (error) throw error;
+        }
+        res.json({ success: true });
+    } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSettings } from '../context/SettingsContext';
 import { 
   Zap, 
   Home, 
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 
 const CreatePostPage = () => {
+  const { platform_name } = useSettings();
   return (
     <div className="flex min-h-screen bg-bg font-inter antialiased selection:bg-purple-100 selection:text-purple-900">
       
@@ -29,7 +31,7 @@ const CreatePostPage = () => {
         {/* Logo */}
         <div className="p-6 border-b border-border">
           <div className="flex items-center gap-3 cursor-pointer group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-base"></i></div><span className="font-display font-bold text-2xl tracking-tight text-text">Synapse</span>
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-base"></i></div><span className="font-display font-bold text-2xl tracking-tight text-text">{platform_name}</span>
           </div>
         </div>
 

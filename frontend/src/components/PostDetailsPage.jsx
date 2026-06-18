@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSettings } from '../context/SettingsContext';
 import { 
   Zap, 
   ArrowLeft, 
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react';
 
 const PostDetailsPage = () => {
+  const { platform_name } = useSettings();
   const comments = [
     {
       id: 1,
@@ -53,7 +55,7 @@ const PostDetailsPage = () => {
       <nav className="fixed w-full z-50 bg-bg2/80 backdrop-blur-xl border-b border-border h-20 transition-all duration-300">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 h-full flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-base"></i></div><span className="font-display font-bold text-2xl tracking-tight text-text">Synapse</span>
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-base"></i></div><span className="font-display font-bold text-2xl tracking-tight text-text">{platform_name}</span>
           </div>
           <div className="hidden md:flex items-center gap-8 bg-bg/50 px-8 py-2.5 rounded-2xl border border-border shadow-sm">
             <a href="#" className="text-sm font-bold text-text3 hover:text-cyan-600 transition-all uppercase tracking-widest">Home</a>

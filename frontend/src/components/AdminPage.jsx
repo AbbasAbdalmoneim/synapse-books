@@ -88,6 +88,16 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
   const [pdfFile, setPdfFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [settings, setSettings] = useState({
+    general: { platform_name: 'Synapse', support_email: '', registration_open: true, maintenance_mode: false },
+    ai: { model: 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 4096 },
+    gamification: { xp_per_page: 5, daily_xp_cap: 500, streak_bonus_3day: 1.2, streak_bonus_7day: 1.5, quiz_xp_tiers: [25, 15, 10, 5] },
+    security: { signup_open: true, blocked_email_domains: [] },
+    appearance: { primary_color: '#667eea', logo_url: null }
+  });
+  const [activeSettingsSection, setActiveSettingsSection] = useState('general');
+  const [settingsSaving, setSettingsSaving] = useState(false);
+
   const [userToDelete, setUserToDelete] = useState(null);
   const [userToEdit, setUserToEdit] = useState(null);
 
@@ -321,6 +331,9 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
     apiFetch('/api/admin/analytics/level-distribution').then(r => r.json()).then(d => setAnalytics(a => ({ ...a, levelDistribution: d }))).catch(() => {});
     apiFetch('/api/admin/analytics/summary').then(r => r.json()).then(d => setAnalyticsSummary(d)).catch(() => {});
     apiFetch('/api/admin/analytics/insights').then(r => r.json()).then(d => setInsights(d)).catch(() => {});
+    apiFetch('/api/admin/settings').then(r => r.json()).then(d => {
+      if (d && !d.error) setSettings(d);
+    }).catch(() => {});
   }, []);
 
   const [submitMessage, setSubmitMessage] = useState(null);
@@ -334,6 +347,31 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
     setIsAddingPath(false);
     setPreviewPathId(null);
     setPreviewBookId(null);
+  };
+
+  const handleSaveSettings = async () => {
+    setSettingsSaving(true);
+    try {
+      const res = await apiFetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings)
+      });
+      if (res.ok) alert('Settings saved successfully.');
+      else alert('Failed to save settings.');
+    } catch (err) {
+      console.error(err);
+      alert('Error saving settings.');
+    } finally {
+      setSettingsSaving(false);
+    }
+  };
+
+  const updateSetting = (section, field, value) => {
+    setSettings(prev => ({
+      ...prev,
+      [section]: { ...prev[section], [field]: value }
+    }));
   };
 
   const handleIngestBook = async (e) => {
@@ -625,7 +663,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
       {/* Sidebar */}
       <aside className="w-64 bg-bg2 border-r border-border flex flex-col flex-shrink-0">
         <div className="h-20 flex items-center px-6 border-b border-border">
-          <div className="flex items-center gap-2 cursor-pointer group">
+          <div onClick={() => handleTabChange('dashboard')} className="flex items-center gap-2 cursor-pointer group">
             <ShieldCheck className="w-8 h-8 text-purple-600" />
             <span className="text-xl font-display font-bold text-text">Admin Panel</span>
           </div>
@@ -639,7 +677,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
           <SidebarItem id="analytics" label="Analytics" icon={BarChart3} activeTab={activeTab} setActiveTab={handleTabChange} />
           <SidebarItem id="health" label="System Health" icon={Activity} activeTab={activeTab} setActiveTab={handleTabChange} />
           <div className="pt-4 border-t border-border mt-4">
-            <SidebarItem id="settings" label="Settings" icon={Settings} activeTab={activeTab} setActiveTab={setActiveTab} />
+            <SidebarItem id="settings" label="Settings" icon={Settings} activeTab={activeTab} setActiveTab={handleTabChange} />
           </div>
         </nav>
 
@@ -784,7 +822,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                         <BookOpen className="w-5 h-5 text-purple-600" />
                         Add Learning Path
                       </button>
-                      <button className="flex items-center gap-3 p-4 bg-bg border border-border text-text font-bold rounded-xl hover:bg-bg3 transition-all">
+                      <button onClick={() => handleTabChange('settings')} className="flex items-center gap-3 p-4 bg-bg border border-border text-text font-bold rounded-xl hover:bg-bg3 transition-all">
                         <Settings className="w-5 h-5 text-cyan-600" />
                         System Config
                       </button>
@@ -1850,35 +1888,40 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                   <h3 className="text-3xl font-display font-bold text-text">System Settings</h3>
                   <p className="text-text3 mt-1">Configure platform behavior, AI parameters and security</p>
                 </div>
-                <button className="flex items-center gap-2 px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20">
-                  <Save className="w-5 h-5" /> Save Changes
+                <button onClick={handleSaveSettings} disabled={settingsSaving} className="flex items-center gap-2 px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20 disabled:opacity-60">
+                  <Save className="w-5 h-5" /> {settingsSaving ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
                 {/* Left Column: Navigation Links */}
                 <div className="space-y-2">
-                  <button className="w-full flex items-center gap-3 px-4 py-3 bg-bg2 border border-border text-purple-600 rounded-xl font-bold shadow-sm transition-all text-left">
-                    <Globe className="w-5 h-5" /> General Configuration
-                  </button>
-                  <button className="w-full flex items-center gap-3 px-4 py-3 text-text2 hover:bg-bg2 rounded-xl font-medium transition-all text-left">
-                    <Bot className="w-5 h-5" /> AI Neural Engine
-                  </button>
-                  <button className="w-full flex items-center gap-3 px-4 py-3 text-text2 hover:bg-bg2 rounded-xl font-medium transition-all text-left">
-                    <Lock className="w-5 h-5" /> Security & Access
-                  </button>
-                  <button className="w-full flex items-center gap-3 px-4 py-3 text-text2 hover:bg-bg2 rounded-xl font-medium transition-all text-left">
-                    <Palette className="w-5 h-5" /> Visual Branding
-                  </button>
-                  <button className="w-full flex items-center gap-3 px-4 py-3 text-text2 hover:bg-bg2 rounded-xl font-medium transition-all text-left">
-                    <RefreshCw className="w-5 h-5" /> Backup & Recovery
-                  </button>
+                  {['general', 'ai', 'security', 'appearance', 'gamification'].map(section => (
+                    <button key={section} onClick={() => {
+                      setActiveSettingsSection(section);
+                      document.getElementById(`settings-${section}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all text-left ${
+                      activeSettingsSection === section ? 'bg-bg2 border border-border text-purple-600 font-bold shadow-sm' : 'text-text2 hover:bg-bg2'
+                    }`}>
+                      {section === 'general' && <Globe className="w-5 h-5" />}
+                      {section === 'ai' && <Bot className="w-5 h-5" />}
+                      {section === 'security' && <Lock className="w-5 h-5" />}
+                      {section === 'appearance' && <Palette className="w-5 h-5" />}
+                      {section === 'gamification' && <RefreshCw className="w-5 h-5" />}
+                      {section === 'general' && 'General Configuration'}
+                      {section === 'ai' && 'AI Neural Engine'}
+                      {section === 'security' && 'Security & Access'}
+                      {section === 'appearance' && 'Visual Branding'}
+                      {section === 'gamification' && 'Gamification'}
+                    </button>
+                  ))}
                 </div>
 
                 {/* Right Column: Form Fields */}
                 <div className="md:col-span-2 space-y-10">
+
                   {/* General Section */}
-                  <section className="space-y-6">
+                  <section id="settings-general" className="space-y-6">
                     <div className="flex items-center gap-3 border-b border-border pb-4">
                       <Globe className="w-5 h-5 text-purple-600" />
                       <h4 className="text-xl font-display font-bold text-text">General Configuration</h4>
@@ -1886,26 +1929,35 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                     <div className="grid grid-cols-1 gap-6">
                       <div className="space-y-2">
                         <label className="text-sm font-bold text-text2">Platform Name</label>
-                        <input type="text" defaultValue="Synapse Books" className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                        <input type="text" value={settings.general?.platform_name || ''} onChange={e => updateSetting('general', 'platform_name', e.target.value)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
                       </div>
                       <div className="space-y-2">
                         <label className="text-sm font-bold text-text2">Support Contact Email</label>
-                        <input type="email" defaultValue="support@synapse.edu" className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                        <input type="email" value={settings.general?.support_email || ''} onChange={e => updateSetting('general', 'support_email', e.target.value)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
                       </div>
                       <div className="flex items-center justify-between p-4 bg-purple-500/5 border border-purple-500/10 rounded-2xl">
                         <div className="space-y-0.5">
                           <p className="text-sm font-bold text-text">Maintenance Mode</p>
                           <p className="text-xs text-text3">Disable public access for scheduled updates</p>
                         </div>
-                        <div className="w-12 h-6 bg-border rounded-full relative cursor-pointer">
-                          <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-all" />
+                        <div onClick={() => updateSetting('general', 'maintenance_mode', !settings.general?.maintenance_mode)} className={`w-12 h-6 rounded-full relative cursor-pointer transition-colors ${settings.general?.maintenance_mode ? 'bg-purple-600' : 'bg-border'}`}>
+                          <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all ${settings.general?.maintenance_mode ? 'left-7' : 'left-1'}`} />
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between p-4 bg-purple-500/5 border border-purple-500/10 rounded-2xl">
+                        <div className="space-y-0.5">
+                          <p className="text-sm font-bold text-text">Open Registration</p>
+                          <p className="text-xs text-text3">Allow new users to sign up</p>
+                        </div>
+                        <div onClick={() => updateSetting('general', 'registration_open', !settings.general?.registration_open)} className={`w-12 h-6 rounded-full relative cursor-pointer transition-colors ${settings.general?.registration_open ? 'bg-green-600' : 'bg-border'}`}>
+                          <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all ${settings.general?.registration_open ? 'left-7' : 'left-1'}`} />
                         </div>
                       </div>
                     </div>
                   </section>
 
                   {/* AI Section */}
-                  <section className="space-y-6">
+                  <section id="settings-ai" className="space-y-6">
                     <div className="flex items-center gap-3 border-b border-border pb-4">
                       <Bot className="w-5 h-5 text-blue-600" />
                       <h4 className="text-xl font-display font-bold text-text">AI Neural Engine</h4>
@@ -1913,62 +1965,88 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                     <div className="space-y-6">
                       <div className="space-y-2">
                         <label className="text-sm font-bold text-text2">Default LLM Model</label>
-                        <select className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all appearance-none">
-                          <option>Gemini 1.5 Pro</option>
-                          <option>Gemini 1.5 Flash</option>
-                          <option>GPT-4o</option>
-                          <option>Claude 3.5 Sonnet</option>
+                        <select value={settings.ai?.model || 'llama-3.3-70b-versatile'} onChange={e => updateSetting('ai', 'model', e.target.value)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all appearance-none">
+                          <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Groq)</option>
+                          <option value="llama3-8b-8192">Llama 3 8B (Groq)</option>
+                          <option value="mixtral-8x7b-32768">Mixtral 8x7B (Groq)</option>
+                          <option value="gemma2-9b-it">Gemma 2 9B (Groq)</option>
                         </select>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">Max Tokens</label>
+                        <input type="number" value={settings.ai?.max_tokens || 4096} onChange={e => updateSetting('ai', 'max_tokens', parseInt(e.target.value) || 4096)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
                       </div>
                       <div className="space-y-4">
                         <div className="flex justify-between items-center">
                           <label className="text-sm font-bold text-text2">Creativity (Temperature)</label>
-                          <span className="text-xs font-mono font-bold text-blue-600 bg-blue-500/10 px-2 py-1 rounded-lg">0.7</span>
+                          <span className="text-xs font-mono font-bold text-blue-600 bg-blue-500/10 px-2 py-1 rounded-lg">{settings.ai?.temperature || 0.7}</span>
                         </div>
-                        <input type="range" className="w-full accent-blue-600" />
+                        <input type="range" min="0" max="2" step="0.1" value={settings.ai?.temperature || 0.7} onChange={e => updateSetting('ai', 'temperature', parseFloat(e.target.value))} className="w-full accent-blue-600" />
                         <div className="flex justify-between text-[10px] text-text3 font-bold uppercase tracking-wider">
-                          <span>Focused</span>
-                          <span>Balanced</span>
-                          <span>Creative</span>
+                          <span>Focused (0)</span>
+                          <span>Balanced (1)</span>
+                          <span>Creative (2)</span>
                         </div>
                       </div>
                     </div>
                   </section>
 
-                  {/* Integration Section */}
-                  <section className="space-y-6">
+                  {/* Security Section */}
+                  <section id="settings-security" className="space-y-6">
                     <div className="flex items-center gap-3 border-b border-border pb-4">
-                      <Key className="w-5 h-5 text-cyan-600" />
-                      <h4 className="text-xl font-display font-bold text-text">Service Integrations</h4>
+                      <Lock className="w-5 h-5 text-red-600" />
+                      <h4 className="text-xl font-display font-bold text-text">Security & Access</h4>
                     </div>
-                    <div className="space-y-4">
-                      <div className="p-4 bg-bg rounded-2xl border border-border space-y-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 bg-green-500/10 rounded-lg flex items-center justify-center text-green-500">
-                              <Database className="w-4 h-4" />
-                            </div>
-                            <span className="text-sm font-bold text-text">Supabase (Main DB)</span>
-                          </div>
-                          <span className="text-[10px] font-bold text-green-500 uppercase">Connected</span>
-                        </div>
-                        <input type="password" value="••••••••••••••••••••••••••••" readOnly className="w-full bg-bg2 border border-border rounded-xl px-4 py-2 text-xs text-text3 outline-none" />
-                      </div>
-                      
-                      <div className="p-4 bg-bg rounded-2xl border border-border space-y-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 bg-purple-500/10 rounded-lg flex items-center justify-center text-purple-500">
-                              <Activity className="w-4 h-4" />
-                            </div>
-                            <span className="text-sm font-bold text-text">Qdrant (Vector DB)</span>
-                          </div>
-                          <span className="text-[10px] font-bold text-green-500 uppercase">Connected</span>
-                        </div>
-                        <input type="password" value="••••••••••••••••••••••••••••" readOnly className="w-full bg-bg2 border border-border rounded-xl px-4 py-2 text-xs text-text3 outline-none" />
+                    <div className="space-y-6">
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">Blocked Email Domains (one per line)</label>
+                        <textarea rows={4} value={(settings.security?.blocked_email_domains || []).join('\n')} onChange={e => updateSetting('security', 'blocked_email_domains', e.target.value.split('\n').filter(d => d.trim()))} placeholder="spam.com&#10;tempmail.com" className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all resize-none" />
                       </div>
                     </div>
                   </section>
+
+                  {/* Gamification Section */}
+                  <section id="settings-gamification" className="space-y-6">
+                    <div className="flex items-center gap-3 border-b border-border pb-4">
+                      <RefreshCw className="w-5 h-5 text-orange-600" />
+                      <h4 className="text-xl font-display font-bold text-text">Gamification</h4>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">XP Per Page Read</label>
+                        <input type="number" value={settings.gamification?.xp_per_page || 5} onChange={e => updateSetting('gamification', 'xp_per_page', parseInt(e.target.value) || 5)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">Daily XP Cap</label>
+                        <input type="number" value={settings.gamification?.daily_xp_cap || 500} onChange={e => updateSetting('gamification', 'daily_xp_cap', parseInt(e.target.value) || 500)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">Streak Bonus (3-6 days, x.xx)</label>
+                        <input type="number" step="0.1" value={settings.gamification?.streak_bonus_3day || 1.2} onChange={e => updateSetting('gamification', 'streak_bonus_3day', parseFloat(e.target.value) || 1.2)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">Streak Bonus (7+ days, x.xx)</label>
+                        <input type="number" step="0.1" value={settings.gamification?.streak_bonus_7day || 1.5} onChange={e => updateSetting('gamification', 'streak_bonus_7day', parseFloat(e.target.value) || 1.5)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                      </div>
+                      <div className="md:col-span-2 space-y-2">
+                        <label className="text-sm font-bold text-text2">Quiz XP Reward Tiers (comma-separated, attempt 1,2,3,4+)</label>
+                        <input type="text" value={(settings.gamification?.quiz_xp_tiers || [25,15,10,5]).join(',')} onChange={e => updateSetting('gamification', 'quiz_xp_tiers', e.target.value.split(',').map(n => parseInt(n.trim()) || 0))} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* Appearance Section */}
+                  <section id="settings-appearance" className="space-y-6">
+                    <div className="flex items-center gap-3 border-b border-border pb-4">
+                      <Palette className="w-5 h-5 text-pink-600" />
+                      <h4 className="text-xl font-display font-bold text-text">Visual Branding</h4>
+                    </div>
+                    <div className="bg-bg2/50 border border-border/50 rounded-2xl p-8 text-center space-y-3">
+                      <Palette className="w-8 h-8 text-text3 mx-auto" />
+                      <p className="text-text2 font-medium">This feature will be available in future updates</p>
+                    </div>
+                  </section>
+
                 </div>
               </div>
             </div>

@@ -17,9 +17,11 @@ const codeRoutes = require('./routes/code');
 const quizzesRoutes = require('./routes/quizzes');
 const communityRoutes = require('./routes/community');
 const visitRoutes = require('./routes/visit');
+const settingsRoutes = require('./routes/settings');
 const analyticsRoutes = require('./routes/analytics');
 const { authenticate } = require('./middleware/authenticate');
 const { requireAdmin } = require('./middleware/requireAdmin');
+const { maintenanceMode } = require('./middleware/maintenanceMode');
 
 const app = express();
 
@@ -73,6 +75,9 @@ app.get('/', (req, res) => {
     `);
 });
 
+// ── Maintenance Mode ─────────────────────────────────────────
+app.use(maintenanceMode);
+
 // ── Routes ────────────────────────────────────────────────────
 app.use('/api/auth',   authRoutes);
 app.use('/api/chat',   chatRoutes);
@@ -86,6 +91,7 @@ app.use('/api/progress', progressRoutes);
 app.use('/api/code', codeRoutes);
 app.use('/api/quizzes', quizzesRoutes);
 app.use('/api/community/posts', communityRoutes);
+app.use('/api/settings', settingsRoutes);
 app.use('/api/visit', visitRoutes);
 app.use('/api/admin/analytics', authenticate, requireAdmin, analyticsRoutes);
 

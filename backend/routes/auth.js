@@ -15,6 +15,32 @@ router.post('/signup', async (req, res, next) => {
       return res.status(400).json({ error: 'Email, username, and password are required.' });
     }
 
+    // Check if registration is allowed
+    const { data: settings } = await supabaseAdmin
+      .from('settings')
+      .select('key, value');
+
+    let registrationOpen = true;
+    let signupOpen = true;
+    let blockedDomains = [];
+    if (settings) {
+      settings.forEach(s => {
+        if (s.key === 'general') registrationOpen = s.value.registration_open !== false;
+        if (s.key === 'security') {
+          signupOpen = s.value.signup_open !== false;
+          blockedDomains = s.value.blocked_email_domains || [];
+        }
+      });
+    }
+    if (!registrationOpen || !signupOpen) {
+      return res.status(403).json({ error: 'Registration is currently closed.' });
+    }
+
+    const emailDomain = email.split('@')[1]?.toLowerCase();
+    if (emailDomain && blockedDomains.some(d => d.trim().toLowerCase() === emailDomain)) {
+      return res.status(403).json({ error: 'Registration from this email domain is not allowed.' });
+    }
+
     // 1. Create the auth account in Supabase
     const { data, error } = await supabase.auth.signUp({
       email,

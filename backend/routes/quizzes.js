@@ -105,6 +105,13 @@ Text:
 ${chunks.substring(0, 15000)}
 `;
 
+    const { data: aiData } = await supabaseAdmin
+      .from('settings')
+      .select('value')
+      .eq('key', 'ai')
+      .single();
+    const aiConfig = aiData?.value || {};
+
     const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -112,10 +119,11 @@ ${chunks.substring(0, 15000)}
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-            model: "llama-3.1-8b-instant",
+            model: aiConfig.model || "llama-3.1-8b-instant",
             messages: [{ role: "user", content: prompt }],
             response_format: { type: "json_object" },
-            temperature: 0.7
+            temperature: aiConfig.temperature ?? 0.7,
+            ...(aiConfig.max_tokens ? { max_tokens: aiConfig.max_tokens } : {})
         })
     });
 
@@ -217,14 +225,18 @@ router.post('/:id/submit', authenticate, async (req, res, next) => {
         .eq('user_id', req.user.id)
         .gte('created_at', todayStart.toISOString());
 
-    // Diminishing returns: 25 -> 15 -> 10 -> 5
-    // attemptsToday includes the one we just inserted
+    // Diminishing returns: configurable tiers (default 25 -> 15 -> 10 -> 5)
     let xpEarned = 0;
     if (isSuccess) {
-        if (attemptsToday <= 1) xpEarned = 25;
-        else if (attemptsToday === 2) xpEarned = 15;
-        else if (attemptsToday === 3) xpEarned = 10;
-        else xpEarned = 5;
+        const { data: gamifyData } = await supabaseAdmin
+          .from('settings')
+          .select('value')
+          .eq('key', 'gamification')
+          .single();
+        const gamify = gamifyData?.value || {};
+        const tiers = gamify.quiz_xp_tiers || [25, 15, 10, 5];
+        const idx = Math.min(attemptsToday - 1, tiers.length - 1);
+        xpEarned = tiers[idx] ?? tiers[tiers.length - 1];
     }
 
     // Auto-award XP server-side (no client dance needed)
