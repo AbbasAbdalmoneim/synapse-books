@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
-import { 
+import {
   Send, 
   Mail, 
   MessageSquare, 
@@ -21,7 +21,8 @@ import {
   Library,
   Users,
   MapPin,
-  ArrowRight
+  ArrowRight,
+  TrendingUp
 } from 'lucide-react';
 
 const ContactPage = ({ onNavigate }) => {
@@ -29,6 +30,38 @@ const ContactPage = ({ onNavigate }) => {
 
   return (
     <div className="min-h-screen bg-bg text-text font-inter selection:bg-accent/30 transition-colors duration-300">
+      <style>{`
+        @keyframes float {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-8px); }
+        }
+        @keyframes pulse-glow {
+          0%, 100% { box-shadow: 0 0 20px rgba(124,109,250,0.15); }
+          50% { box-shadow: 0 0 45px rgba(124,109,250,0.3); }
+        }
+        @keyframes gradient-shift {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+        @keyframes orbit {
+          0% { transform: rotate(0deg) translateX(35px) rotate(0deg); }
+          100% { transform: rotate(360deg) translateX(35px) rotate(-360deg); }
+        }
+        @keyframes orbit-reverse {
+          0% { transform: rotate(360deg) translateX(25px) rotate(-360deg); }
+          100% { transform: rotate(0deg) translateX(25px) rotate(0deg); }
+        }
+        .animate-float { animation: float 5s ease-in-out infinite; will-change: transform; }
+        .animate-pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
+        .animate-gradient {
+          background-size: 200% 200%;
+          animation: gradient-shift 8s ease infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .animate-float, .animate-pulse-glow, .animate-gradient { animation: none; }
+        }
+      `}</style>
       {/* Header/Navbar */}
       {/* --- NAVBAR --- */}
       {!isAuthenticated && (
@@ -143,40 +176,57 @@ const ContactPage = ({ onNavigate }) => {
             <div className="lg:pt-20 space-y-12">
               {/* Illustration Placeholder / Image */}
               <div className="relative aspect-square max-w-md mx-auto">
-                <div className="absolute inset-0 bg-gradient-to-tr from-accent/10 to-pink/10 rounded-full blur-3xl animate-pulse" />
-                <div className="relative z-10 w-full h-full rounded-3xl overflow-hidden border border-border bg-bg2/30 backdrop-blur-sm flex items-center justify-center">
-                  <div className="text-center p-8">
-                    <div className="w-24 h-24 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-6">
-                      <Zap className="w-12 h-12 text-accent" />
+                {/* Background ambient glow */}
+                <div className="absolute inset-0 bg-gradient-to-tr from-accent/20 to-pink/10 rounded-full blur-3xl animate-gradient" />
+                
+                {/* Pink glow specifically behind the performance badge */}
+                <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-pink-500/20 rounded-full blur-[80px]" />
+
+                {/* Orbit decoration rings — matching HomePage hero */}
+                <div className="absolute w-[72px] h-[72px] rounded-full border border-accent/20 top-10 right-8 z-0" style={{ animation: 'orbit 10s linear infinite' }}>
+                  <div className="w-2.5 h-2.5 rounded-full bg-accent/40 absolute -top-1 left-1/2 -translate-x-1/2" />
+                </div>
+                <div className="absolute w-[100px] h-[100px] rounded-full border border-pink/10 bottom-16 left-4 z-0" style={{ animation: 'orbit-reverse 14s linear infinite' }}>
+                  <div className="w-2 h-2 rounded-full bg-pink/40 absolute -top-1 left-1/2 -translate-x-1/2" />
+                </div>
+
+                {/* Central CTA Card — matching HomePage hero glass card */}
+                <div className="relative z-10 w-full h-full rounded-[32px] md:rounded-[48px] overflow-hidden border border-border bg-gradient-to-br from-accent/20 to-pink/10 backdrop-blur-3xl flex items-center justify-center shadow-[0_0_80px_rgba(124,109,250,0.1)]">
+                  <div className="absolute inset-0 bg-gradient-to-tr from-accent/10 to-transparent" />
+                  <div className="relative z-10 text-center p-8">
+                    <div className="w-24 h-24 bg-accent rounded-full flex items-center justify-center mx-auto mb-6 shadow-[0_0_50px_rgba(124,109,250,0.4)] animate-float">
+                      <Zap className="w-12 h-12 text-white" />
                     </div>
                     <p className="text-xl font-display font-bold text-text">Innovation at your fingertips</p>
                     <p className="text-text3 mt-2">Join 12.4k users today</p>
                   </div>
                 </div>
                 
-                {/* Floating Stats */}
-                <div className="absolute -top-6 -right-6 bg-bg2/80 backdrop-blur-md border border-border p-4 rounded-2xl shadow-xl animate-bounce duration-[3000ms]">
-                   <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-cyan-500/20 flex items-center justify-center text-cyan-600">
-                        <Send className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className="text-xs text-text3">Messages Sent</p>
-                        <p className="text-lg font-bold text-text">12.4k</p>
-                      </div>
-                   </div>
+                {/* Messages Badge — matching HomePage floating stat card */}
+                <div id="unblurred-messages-badge" className="absolute -top-4 -right-4 z-20 bg-card/90 backdrop-blur-2xl border border-border rounded-2xl md:rounded-[28px] p-3 md:p-5 shadow-[0_15px_40px_rgba(0,0,0,0.15)] animate-float">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl md:rounded-2xl bg-cyan/20 flex items-center justify-center text-cyan shadow-inner shrink-0">
+                      <Send className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-text3">Messages Sent</p>
+                      <p className="text-lg font-bold text-text">12.4k</p>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="absolute -bottom-6 -left-6 bg-bg2/80 backdrop-blur-md border border-border p-4 rounded-2xl shadow-xl animate-bounce delay-700 duration-[3500ms]">
-                   <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-pink-500/20 flex items-center justify-center text-pink-500">
-                        <Zap className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className="text-xs text-text3">Avg Response</p>
-                        <p className="text-lg font-bold text-text">&lt; 2 hours</p>
-                      </div>
-                   </div>
+                {/* Performance Badge — matching HomePage floating stat card */}
+                <div id="clear-performance-badge" className="absolute -bottom-4 -left-4 z-20 bg-card/90 backdrop-blur-2xl border border-border rounded-2xl md:rounded-[28px] p-3 md:p-5 shadow-[0_15px_40px_rgba(0,0,0,0.15)]" style={{ animation: 'float 7s ease-in-out 1.5s infinite', willChange: 'transform' }}>
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl md:rounded-2xl bg-pink/20 flex items-center justify-center text-pink shadow-inner shrink-0">
+                      <TrendingUp className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-text3">Performance</p>
+                      <p className="text-lg font-bold text-text">+18%</p>
+                      <p className="text-[10px] text-text3 -mt-1">Performance Boost</p>
+                    </div>
+                  </div>
                 </div>
               </div>
 

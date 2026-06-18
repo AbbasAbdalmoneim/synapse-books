@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Settings, LogOut, ChevronRight, Menu, X, Mail } from 'lucide-react';
 
 const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   const { user, logout } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const userMenuRef = useRef(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -29,6 +30,19 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   useEffect(() => {
     setAvatarUrl(user?.avatar_url);
   }, [user?.avatar_url]);
+
+  // Close user menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setShowUserMenu(false);
+      }
+    };
+    if (showUserMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showUserMenu]);
 
   // If onNavigate is not provided (e.g. standard a tag fallback), define a fallback
   const handleNav = (e, pageName) => {
@@ -129,6 +143,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
         {/* User Profile */}
         <div className="p-4 border-t border-border">
           <div 
+            ref={userMenuRef}
             onClick={() => setShowUserMenu(!showUserMenu)}
             className={`flex items-center rounded-xl hover:bg-bg transition-all cursor-pointer relative flex-shrink-0 ${isCollapsed ? 'justify-center p-2' : 'gap-3 p-3'}`}
           >
