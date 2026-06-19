@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import { apiFetch } from '../lib/api';
 import { Trophy, Flame, Medal, Target, TrendingUp, Loader2, Award, Crown, Star, Zap, BookOpen } from 'lucide-react';
 
@@ -15,6 +16,8 @@ const TierBadge = ({ tier }) => {
 
 const AchievementsPage = () => {
   const { user } = useAuth();
+  const { toggleNotifications, notifUnreadCount, setPanelPosition, setTriggerEl } = useNotifications();
+  const notifBtnRef = useRef(null);
   const [profile, setProfile] = useState(null);
   const [badges, setBadges] = useState([]);
   const [streak, setStreak] = useState(null);
@@ -99,9 +102,30 @@ const AchievementsPage = () => {
   return (
     <div className="min-h-full bg-bg p-4 md:p-6 space-y-6">
       {/* Page Header */}
-      <div>
-        <h1 className="text-2xl font-display font-bold text-text mb-1">Achievements</h1>
-        <p className="text-xs text-text3 font-medium">Track your progress and earn badges</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-display font-bold text-text mb-1">Achievements</h1>
+          <p className="text-xs text-text3 font-medium">Track your progress and earn badges</p>
+        </div>
+        <button
+          ref={(el) => { notifBtnRef.current = el; setTriggerEl(el); }}
+          onClick={() => {
+            const rect = notifBtnRef.current?.getBoundingClientRect();
+            if (rect) {
+              setPanelPosition({
+                top: rect.bottom + 8,
+                right: window.innerWidth - rect.right,
+              });
+            }
+            toggleNotifications();
+          }}
+          className="relative w-10 h-10 rounded-full bg-bg2 border border-border hover:bg-bg3 hover:shadow-md flex items-center justify-center transition-all cursor-pointer flex-shrink-0"
+        >
+          <i className="fa-solid fa-bell text-text2 text-lg"></i>
+          {notifUnreadCount > 0 && (
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
+          )}
+        </button>
       </div>
 
       {/* Level & XP + Streak + Rank Cards */}

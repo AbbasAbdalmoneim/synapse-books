@@ -97,12 +97,34 @@ const UserDashboard = ({ onNavigate }) => {
         {/* Dashboard Content */}
         <div className="p-4 md:p-8 space-y-6 md:space-y-8">
           {/* Welcome Greeting */}
-          <div className="flex flex-col gap-1 pb-2">
-            <h1 className="text-2xl md:text-3xl font-display font-bold text-text flex items-center gap-3">
-              <i className="fa-solid fa-house-user text-purple-600 shrink-0 text-xl md:text-2xl"></i>
-              <span>{greeting}, {(user?.full_name || "User").split(' ')[0]} 👋</span>
-            </h1>
-            <p className="text-xs md:text-sm text-text3 font-medium">Here is an overview of your progress and learning achievements today.</p>
+          <div className="flex items-start justify-between gap-4 pb-2">
+            <div className="flex flex-col gap-1">
+              <h1 className="text-2xl md:text-3xl font-display font-bold text-text flex items-center gap-3">
+                <i className="fa-solid fa-house-user text-purple-600 shrink-0 text-xl md:text-2xl"></i>
+                <span>{greeting}, {(user?.full_name || "User").split(' ')[0]} 👋</span>
+              </h1>
+              <p className="text-xs md:text-sm text-text3 font-medium">Here is an overview of your progress and learning achievements today.</p>
+            </div>
+
+            <button
+              ref={(el) => { notifBtnRef.current = el; setTriggerEl(el); }}
+              onClick={() => {
+                const rect = notifBtnRef.current?.getBoundingClientRect();
+                if (rect) {
+                  setPanelPosition({
+                    top: rect.bottom + 8,
+                    right: window.innerWidth - rect.right,
+                  });
+                }
+                toggleNotifications();
+              }}
+              className="relative w-10 h-10 rounded-full bg-bg2 border border-border hover:bg-bg3 hover:shadow-md flex items-center justify-center transition-all cursor-pointer flex-shrink-0"
+            >
+              <i className="fa-solid fa-bell text-text2 text-lg"></i>
+              {notifUnreadCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
+              )}
+            </button>
           </div>
           {/* Gamification Stats Row */}
           <section id="stats-section" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">

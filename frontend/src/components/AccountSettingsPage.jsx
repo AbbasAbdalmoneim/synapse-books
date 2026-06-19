@@ -324,9 +324,6 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
                   <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
                 )}
               </button>
-              <button className="w-10 h-10 rounded-xl bg-bg border border-border hover:bg-bg2 flex items-center justify-center text-text2 transition-all">
-                <Search className="w-5 h-5" />
-              </button>
             </div>
           </div>
 
