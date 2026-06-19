@@ -52,6 +52,15 @@ const SignUpPage = ({ onNavigate }) => {
     });
   };
 
+  const handleGithubLogin = async () => {
+    await supabase.auth.signInWithOAuth({
+      provider: 'github',
+      options: {
+        redirectTo: window.location.origin + "/?page=UserDashboard"
+      }
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -342,7 +351,7 @@ const SignUpPage = ({ onNavigate }) => {
               >
                 <i className="fa-brands fa-google text-xl text-text2 group-hover:text-red-500 transition-colors"></i>
               </button>
-              <button disabled className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group opacity-60 cursor-not-allowed">
+              <button type="button" onClick={handleGithubLogin} className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group">
                 <i className="fa-brands fa-github text-xl text-text2 group-hover:text-text transition-colors"></i>
               </button>
               <button disabled className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group opacity-60 cursor-not-allowed">
