@@ -1,6 +1,7 @@
 const express = require('express');
 const { supabase, supabaseAdmin } = require('../lib/supabase');
 const { authenticate, isUserBlocked } = require('../middleware/authenticate');
+const { createNotification } = require('../lib/notifications');
 
 const router = express.Router();
 
@@ -54,6 +55,16 @@ router.post('/signup', async (req, res, next) => {
 
     // Note: the DB trigger we wrote in the SQL schema automatically
     // creates rows in public.users, user_profiles, and streaks.
+
+    // Send welcome notification
+    if (data?.user?.id) {
+      await createNotification({
+        userId: data.user.id,
+        type: 'welcome',
+        title: '🎉 Welcome to Synapse!',
+        body: 'Welcome aboard! Read your first book to start earning XP and building your learning streak.',
+      });
+    }
 
     res.status(201).json({
       message: 'Account created!',

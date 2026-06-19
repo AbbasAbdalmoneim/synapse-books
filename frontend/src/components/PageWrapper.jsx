@@ -71,6 +71,7 @@ const PageWrapper = () => {
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [selectedLearningPathId, setSelectedLearningPathId] = useState(null);
   const [selectedNoteId, setSelectedNoteId] = useState(null);
+  const [selectedPostId, setSelectedPostId] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
@@ -142,13 +143,13 @@ const PageWrapper = () => {
       if (!isAuthenticated && !PUBLIC_PAGES.includes(currentPage)) {
         window.history.replaceState({ page: 'Login' }, '', '?page=Login');
         setCurrentPage('Login');
-        setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null);
+        setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null); setSelectedPostId(null);
       } else if (isAuthenticated) {
         if (sessionStorage.getItem('synapse_just_signed_up') === 'true') {
           sessionStorage.removeItem('synapse_just_signed_up');
           window.history.replaceState({ page: 'Onboarding' }, '', '?page=Onboarding');
           setCurrentPage('Onboarding');
-          setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null);
+          setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null); setSelectedPostId(null);
         } else if (['Login', 'Sign Up', 'ResetPassword', 'Home'].includes(currentPage)) {
           const target = isAdmin ? 'Admin' : 'Dashboard';
           window.history.replaceState({ page: target }, '', `?page=${target}`);
@@ -167,6 +168,7 @@ const PageWrapper = () => {
         setSelectedTopic(e.state.topic || null);
         setSelectedLearningPathId(e.state.pathId || null);
         setSelectedNoteId(e.state.noteId || null);
+        setSelectedPostId(e.state.postId || null);
       } else {
         const url = new URL(window.location);
         setCurrentPage(url.searchParams.get('page') || 'Home');
@@ -181,14 +183,15 @@ const PageWrapper = () => {
         bookId: selectedBookId,
         topic: selectedTopic,
         pathId: selectedLearningPathId,
-        noteId: selectedNoteId
+        noteId: selectedNoteId,
+        postId: selectedPostId
       }, '', `${window.location.pathname}?page=${encodeURIComponent(currentPage)}${window.location.hash}`);
     }
     return () => window.removeEventListener('popstate', handlePopState);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Centralized navigation handler
-  const navigateTo = (page, bookId = null, topic = null, pathId = null, replace = false, noteId = null) => {
+  const navigateTo = (page, bookId = null, topic = null, pathId = null, replace = false, noteId = null, postId = null) => {
     document.getElementById('main-content')?.scrollTo(0, 0);
     window.scrollTo(0, 0);
     let finalPage = page;
@@ -197,18 +200,18 @@ const PageWrapper = () => {
     // Intercept auth
     if (!loading && !isAuthenticated && !PUBLIC_PAGES.includes(page)) {
       finalPage = 'Login';
-      bookId = null; topic = null; pathId = null; noteId = null;
+      bookId = null; topic = null; pathId = null; noteId = null; postId = null;
     } else if (!loading && isAuthenticated) {
       if (['Login', 'Sign Up', 'ResetPassword'].includes(page) || (isAdmin && page === 'Home')) {
         finalPage = isAdmin ? 'Admin' : 'Dashboard';
-        bookId = null; topic = null; pathId = null; noteId = null;
+        bookId = null; topic = null; pathId = null; noteId = null; postId = null;
       }
     }
 
     if (isReplace) {
-      window.history.replaceState({ page: finalPage, bookId, topic, pathId, noteId }, '', `?page=${encodeURIComponent(finalPage)}`);
+      window.history.replaceState({ page: finalPage, bookId, topic, pathId, noteId, postId }, '', `?page=${encodeURIComponent(finalPage)}`);
     } else {
-      window.history.pushState({ page: finalPage, bookId, topic, pathId, noteId }, '', `?page=${encodeURIComponent(finalPage)}`);
+      window.history.pushState({ page: finalPage, bookId, topic, pathId, noteId, postId }, '', `?page=${encodeURIComponent(finalPage)}`);
     }
 
     setCurrentPage(finalPage);
@@ -216,6 +219,7 @@ const PageWrapper = () => {
     setSelectedTopic(topic);
     setSelectedLearningPathId(pathId);
     setSelectedNoteId(noteId);
+    setSelectedPostId(postId);
     document.getElementById('main-content')?.scrollTo(0, 0);
     window.scrollTo(0, 0);
   };
@@ -237,7 +241,7 @@ const PageWrapper = () => {
     { name: 'Contact', icon: <Mail className="w-4 h-4" />, public: true, component: <ContactPage onNavigate={navigate} /> },
     { name: 'Library', icon: <Library className="w-4 h-4" />, public: true, component: <LibraryDashboardPage onNavigate={navigateTo} onBookSelect={(bookId) => { if (!isAuthenticated) { notify('Please log in to read this book.'); return; } navigateTo('Book Info', bookId); }} onTopicSelect={(topicId) => { if (!isAuthenticated) { notify('Please log in to explore this topic.'); return; } navigateTo('Topic', null, topicId); }} onNotify={notify} /> },
     { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, public: true, component: <RoadmapsPage onBookSelect={(bookId) => { if (!isAuthenticated) { notify('Please log in to read this book.'); return; } navigateTo('Book Info', bookId); }} onNotify={notify} /> },
-    { name: 'Community', icon: <Users className="w-4 h-4" />, public: true, component: <CommunityPage onNotify={notify} /> },
+    { name: 'Community', icon: <Users className="w-4 h-4" />, public: true, component: <CommunityPage onNotify={notify} onNavigate={navigateTo} /> },
   ];
 
   // Auth pages (only show when NOT logged in)
@@ -257,7 +261,7 @@ const PageWrapper = () => {
     });
 
     if (isAdmin) {
-      pages.push({ name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onNavigate={navigate} isDarkMode={isDarkMode} onThemeToggle={toggleGlobalTheme} /> });
+      pages.push({ name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onNavigate={navigateTo} onPathSelect={(pathId) => navigateTo('Learning Path', null, null, pathId)} isDarkMode={isDarkMode} onThemeToggle={toggleGlobalTheme} /> });
     } else {
       pages.push(
         { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
@@ -271,8 +275,8 @@ const PageWrapper = () => {
       { name: 'Editor', icon: <Code className="w-4 h-4" />, component: <CodeEditorPage /> },
       { name: 'Settings', icon: <Settings className="w-4 h-4" />, component: <AccountSettingsPage isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} onNavigate={navigate} /> },
       { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <BookInfoPage bookId={selectedBookId} onBack={() => handleBack('Library')} onStartReading={() => navigateTo('Reading', selectedBookId)} onNavigate={navigateTo} /> },
-      { name: 'Post Detail', icon: <MessageSquare className="w-4 h-4" />, hidden: true, component: <PostDetailsPage /> },
-      { name: 'Create Post', icon: <PlusSquare className="w-4 h-4" />, hidden: true, component: <CreatePostPage /> },
+      { name: 'Post Detail', icon: <MessageSquare className="w-4 h-4" />, hidden: true, component: <PostDetailsPage postId={selectedPostId} onBack={() => handleBack('Community')} onNavigate={navigateTo} /> },
+      { name: 'Create Post', icon: <PlusSquare className="w-4 h-4" />, hidden: true, component: <CreatePostPage onBack={() => handleBack('Community')} onNavigate={navigateTo} /> },
       { name: 'Topic', icon: <Library className="w-4 h-4" />, hidden: true, component: <TopicPage topicId={selectedTopic} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onBack={() => handleBack('Library')} /> },
       { name: 'Learning Path', icon: <Map className="w-4 h-4" />, hidden: true, component: <LearningPathPage pathId={selectedLearningPathId} onBack={() => handleBack('Learning Paths')} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
       { name: 'Note Detail', icon: <FileText className="w-4 h-4" />, hidden: true, component: <NoteDetailPage noteId={selectedNoteId} onBack={() => handleBack('Notes')} onNavigate={navigateTo} /> },
@@ -283,11 +287,11 @@ const PageWrapper = () => {
   // Admin-only page
   if (isAdmin) {
     pages.push(
-      { name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onPathSelect={(pathId) => navigateTo('Learning Path', null, null, pathId)} isDarkMode={isDarkMode} onThemeToggle={toggleGlobalTheme} /> },
+      { name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onNavigate={navigateTo} onPathSelect={(pathId) => navigateTo('Learning Path', null, null, pathId)} isDarkMode={isDarkMode} onThemeToggle={toggleGlobalTheme} /> },
     );
   }
 
-  const PLACEHOLDER_PAGES = ['Editor', 'Post Detail', 'Create Post'];
+  const PLACEHOLDER_PAGES = ['Editor'];
   const isPlaceholder = PLACEHOLDER_PAGES.includes(currentPage);
   const CurrentComponent = pages.find(p => p.name === currentPage)?.component || <HomePage onNavigate={navigate} />;
   const renderComponent = isPlaceholder ? (
@@ -441,7 +445,7 @@ const PageWrapper = () => {
 
       {/* Page Content */}
       <div className={`flex-1 ${!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) ? 'lg:ml-64' : ''}`}>
-        {(['Dashboard', 'Achievements', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library'].includes(currentPage) || (isAuthenticated && ['Library', 'Learning Paths', 'Community', 'Contact'].includes(currentPage))) ? (
+        {(['Dashboard', 'Achievements', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library', 'Post Detail', 'Create Post'].includes(currentPage) || (isAuthenticated && ['Library', 'Learning Paths', 'Community', 'Contact'].includes(currentPage))) ? (
           <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
             {renderComponent}
           </DashboardLayout>

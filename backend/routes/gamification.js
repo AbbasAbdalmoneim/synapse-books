@@ -3,6 +3,7 @@ const router = express.Router();
 const { supabaseAdmin: supabase } = require("../lib/supabase");
 const { authenticate } = require("../middleware/authenticate");
 const { checkBadges, getAllBadges } = require("../lib/badges");
+const { createNotification } = require("../lib/notifications");
 
 // ── XP & Level System ───────────────────────────────────────
 
@@ -206,6 +207,22 @@ router.get("/daily-quest/today", authenticate, async (req, res) => {
         .single();
 
       questRow = inserted;
+
+      await createNotification({
+        userId,
+        type: 'quest_alert',
+        title: `🎯 New Daily Quest: ${picked.description}`,
+        body: `Complete "${picked.description}" today to earn ${picked.reward} XP!`,
+        metadata: { quest_id: picked.id, action: picked.action, reward: picked.reward },
+      });
+
+      await createNotification({
+        userId,
+        type: 'daily_message',
+        title: '🌅 Good Morning, Reader!',
+        body: 'A new day means new knowledge! Check your daily quest and keep building your streak.',
+        metadata: {},
+      });
     }
 
     // Get today's progress for this action

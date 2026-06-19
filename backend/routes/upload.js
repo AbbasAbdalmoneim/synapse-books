@@ -1,24 +1,9 @@
 const express = require('express');
-const multer = require('multer');
 const { S3Client, PutObjectCommand, GetObjectCommand } = require('@aws-sdk/client-s3');
 const crypto = require('crypto');
 const path = require('path');
 
 const router = express.Router();
-
-const storage = multer.memoryStorage();
-const upload = multer({
-  storage,
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-    if (allowed.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Only JPEG, PNG, GIF, and WebP images are allowed'), false);
-    }
-  },
-});
 
 const r2 = new S3Client({
   region: 'auto',
@@ -29,26 +14,37 @@ const r2 = new S3Client({
   },
 });
 
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+
 function getContentType(key) {
   const ext = path.extname(key).toLowerCase();
   const map = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp' };
   return map[ext] || 'application/octet-stream';
 }
 
-router.post('/upload', upload.single('image'), async (req, res, next) => {
+router.post('/upload', async (req, res, next) => {
   try {
-    if (!req.file) {
+    const file = req.files?.image;
+    if (!file) {
       return res.status(400).json({ error: 'No image file uploaded' });
     }
 
-    const ext = path.extname(req.file.originalname).toLowerCase() || '.jpg';
+    if (!ALLOWED_TYPES.includes(file.mimetype)) {
+      return res.status(400).json({ error: 'Only JPEG, PNG, GIF, and WebP images are allowed' });
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      return res.status(400).json({ error: 'File size must be under 5MB' });
+    }
+
+    const ext = path.extname(file.name).toLowerCase() || '.jpg';
     const key = `images/avatars/${crypto.randomUUID()}${ext}`;
 
     const command = new PutObjectCommand({
       Bucket: process.env.R2_BUCKET_NAME,
       Key: key,
-      Body: req.file.buffer,
-      ContentType: req.file.mimetype,
+      Body: file.data,
+      ContentType: file.mimetype,
     });
 
     await r2.send(command);

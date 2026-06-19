@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
-import { Settings, LogOut, ChevronRight, Menu, X, Mail } from 'lucide-react';
+import { useNotifications } from '../context/NotificationContext';
+import { Settings, LogOut, ChevronRight, Menu, X, Mail, Bell } from 'lucide-react';
+import NotificationPanel from './NotificationPanel';
 
 const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   const { user, logout } = useAuth();
@@ -51,6 +53,8 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showUserMenu]);
 
+  const { showNotifications, notifUnreadCount, newNotifToast, panelPosition, toggleNotifications, closeNotifications } = useNotifications();
+
   // If onNavigate is not provided (e.g. standard a tag fallback), define a fallback
   const handleNav = (e, pageName) => {
     e.preventDefault();
@@ -72,8 +76,9 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   ];
 
   return (
-    <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased relative">
-      {/* Mobile Header */}
+    <>
+      <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased relative">
+        {/* Mobile Header */}
       <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-bg2 border-b border-border flex items-center justify-between px-4 z-[60]">
         <div className="flex items-center gap-2" onClick={(e) => handleNav(e, 'Dashboard')}>
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm">
@@ -122,10 +127,11 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
             </div>
             {!isCollapsed && <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>}
           </div>
-          {/* Mobile Close Button inside sidebar */}
-          <button className="lg:hidden ml-auto p-2" onClick={() => setIsMobileMenuOpen(false)}>
-            <X className="w-6 h-6" />
-          </button>
+          <div className="ml-auto flex items-center gap-1">
+            <button className="lg:hidden p-2" onClick={() => setIsMobileMenuOpen(false)}>
+              <X className="w-6 h-6" />
+            </button>
+          </div>
         </div>
 
         {/* Navigation Links */}
@@ -205,7 +211,27 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
         </div>
       </main>
     </div>
-  );
+
+    {/* Notification Panel (outside overflow-hidden to avoid clipping) */}
+    <NotificationPanel
+      isOpen={showNotifications}
+      onClose={closeNotifications}
+      position={panelPosition}
+    />
+
+    {/* Notification Toast */}
+    {newNotifToast && (
+      <div className="fixed bottom-6 right-6 z-[200] animate-in slide-in-from-bottom-4 fade-in duration-300">
+        <div className="bg-bg2/95 backdrop-blur-xl border border-border rounded-2xl shadow-2xl shadow-accent/10 p-4 flex items-center gap-3 cursor-pointer hover:bg-bg transition-all"
+          onClick={() => { setNewNotifToast(null); toggleNotifications(); }}
+        >
+          <Bell className="w-5 h-5 text-accent" />
+          <p className="text-text text-sm font-semibold">{newNotifToast}</p>
+        </div>
+      </div>
+    )}
+  </>
+);
 };
 
 export default DashboardLayout;

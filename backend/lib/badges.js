@@ -1,4 +1,5 @@
 const { supabaseAdmin } = require('./supabase');
+const { createNotification } = require('./notifications');
 
 // Cache badge definitions in memory (refreshed per process, fine for this scale)
 let badgeCache = null;
@@ -92,6 +93,13 @@ async function checkBadges(userId) {
         badge_id: badge.id
       });
       earned.push(badge);
+      await createNotification({
+        userId,
+        type: 'achievement',
+        title: `🏆 New Badge: ${badge.name}`,
+        body: badge.description,
+        metadata: { badge_id: badge.id, icon: badge.icon },
+      });
     }
   }
 

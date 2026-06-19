@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS community_posts (
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   content TEXT NOT NULL,
+  code TEXT DEFAULT '',
+  code_language TEXT DEFAULT 'text',
   author_name TEXT NOT NULL,
   author_role TEXT DEFAULT '',
   upvotes INT DEFAULT 0,
@@ -16,6 +18,10 @@ CREATE TABLE IF NOT EXISTS community_posts (
   tags TEXT[] DEFAULT '{}',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Add code/code_language columns if missing (migration)
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS code TEXT DEFAULT '';
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS code_language TEXT DEFAULT 'text';
 
 -- 2. community_votes
 CREATE TABLE IF NOT EXISTS community_votes (

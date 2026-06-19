@@ -1,12 +1,40 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import ConfirmModal from './ConfirmModal';
+import { renderContent, CodeBlock, detectLanguage } from '../lib/renderContent';
 import {
   ArrowUp, ArrowDown, MessageSquare, Share2, Bookmark, Flame,
   Plus, X, Loader2, AlertCircle, Send, Hash, Trash2, ChevronDown, ChevronUp,
-  BookmarkCheck, Search
+  BookmarkCheck, Search, Bold, Italic, Code2, Image as ImageIcon
 } from 'lucide-react';
+
+const LANGUAGES = [
+  { label: 'Python', value: 'python' },
+  { label: 'JavaScript', value: 'javascript' },
+  { label: 'TypeScript', value: 'typescript' },
+  { label: 'JSX', value: 'jsx' },
+  { label: 'TSX', value: 'tsx' },
+  { label: 'HTML', value: 'html' },
+  { label: 'CSS', value: 'css' },
+  { label: 'Java', value: 'java' },
+  { label: 'C++', value: 'cpp' },
+  { label: 'C#', value: 'csharp' },
+  { label: 'Go', value: 'go' },
+  { label: 'Rust', value: 'rust' },
+  { label: 'SQL', value: 'sql' },
+  { label: 'JSON', value: 'json' },
+  { label: 'YAML', value: 'yaml' },
+  { label: 'XML', value: 'xml' },
+  { label: 'Bash', value: 'bash' },
+  { label: 'Ruby', value: 'ruby' },
+  { label: 'PHP', value: 'php' },
+  { label: 'Dart', value: 'dart' },
+  { label: 'Swift', value: 'swift' },
+  { label: 'Kotlin', value: 'kotlin' },
+  { label: 'Scala', value: 'scala' },
+  { label: 'R', value: 'r' },
+];
 
 function formatTag(tag) {
   return tag
@@ -43,8 +71,8 @@ const ALL_SORT_TABS = [
   { key: 'saved', label: 'Saved' },
 ];
 
-const CommunityPage = ({ onNotify }) => {
-  const { user, isAuthenticated } = useAuth();
+const CommunityPage = ({ onNotify, onNavigate }) => {
+  const { user, isAuthenticated, isAdmin } = useAuth();
   const SORT_TABS = isAuthenticated ? ALL_SORT_TABS : ALL_SORT_TABS.filter(t => t.key === 'top' || t.key === 'new' || t.key === 'trending');
   const requireAuth = (msg) => {
     if (!isAuthenticated) {
@@ -71,8 +99,48 @@ const CommunityPage = ({ onNotify }) => {
   const [shareFeedback, setShareFeedback] = useState(null);
   const [deletingPosts, setDeletingPosts] = useState({});
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [langPickerOpen, setLangPickerOpen] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [newUploadedImages, setNewUploadedImages] = useState([]);
+  const imageInputRef = useRef(null);
 
   const [searchQuery, setSearchQuery] = useState('');
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImageUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      const res = await apiFetch('/api/upload', { method: 'POST', body: formData });
+      if (!res.ok) throw new Error('Upload failed');
+      const { url } = await res.json();
+      setNewUploadedImages(prev => [...prev, url]);
+    } catch (err) {
+      console.error('Image upload error:', err);
+    } finally {
+      setImageUploading(false);
+      if (imageInputRef.current) imageInputRef.current.value = '';
+    }
+  };
+
+  const removeNewImage = (url) => setNewUploadedImages(prev => prev.filter(u => u !== url));
+
+  const insertCodeBlock = (taId, lang) => {
+    setLangPickerOpen(null);
+    const ta = document.getElementById(taId);
+    if (!ta) return;
+    const start = ta.selectionStart, end = ta.selectionEnd;
+    const text = ta.value;
+    const selected = text.substring(start, end);
+    const codeContent = selected || `print("hello")`;
+    const insertion = `\`\`\`${lang}\n${codeContent}\n\`\`\``;
+    const newText = text.substring(0, start) + insertion + text.substring(end);
+    ta.value = newText;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    setTimeout(() => { ta.focus(); ta.setSelectionRange(start, start + insertion.length); }, 0);
+  };
 
   const filteredPosts = useMemo(() => {
     if (!searchQuery.trim()) return posts;
@@ -87,7 +155,20 @@ const CommunityPage = ({ onNotify }) => {
 
   const [newTitle, setNewTitle] = useState('');
   const [newContent, setNewContent] = useState('');
+  const [newCode, setNewCode] = useState('');
+  const [newCodeLang, setNewCodeLang] = useState('python');
   const [newTags, setNewTags] = useState('');
+
+  useEffect(() => {
+    if (!langPickerOpen) return;
+    const handler = (e) => {
+      if (!e.target.closest('.lang-picker') && !e.target.closest('.code-block-btn')) {
+        setLangPickerOpen(null);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [langPickerOpen]);
 
   // ── Fetch posts ─────────────────────────────────────────────
   const fetchPosts = useCallback(async () => {
@@ -285,12 +366,14 @@ const CommunityPage = ({ onNotify }) => {
   const handleCreatePost = async (e) => {
     e.preventDefault();
     if (!requireAuth()) return;
-    if (!newTitle.trim() || !newContent.trim()) return;
+    if (!newTitle.trim() || (!newContent.trim() && !newCode.trim())) return;
     setSubmitting(true);
     try {
+      const imageMd = newUploadedImages.map(u => `![image](${u})`).join('\n');
+      const finalContent = newContent.trim() + (imageMd ? '\n\n' + imageMd : '');
       const res = await apiFetch('/api/community/posts', {
         method: 'POST',
-        body: JSON.stringify({ title: newTitle.trim(), content: newContent.trim(), tags: newTags }),
+        body: JSON.stringify({ title: newTitle.trim(), content: finalContent, code: newCode.trim(), code_language: newCodeLang, tags: newTags }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -301,7 +384,10 @@ const CommunityPage = ({ onNotify }) => {
       setShowCreateModal(false);
       setNewTitle('');
       setNewContent('');
+      setNewCode('');
+      setNewCodeLang('python');
       setNewTags('');
+      setNewUploadedImages([]);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -348,39 +434,125 @@ const CommunityPage = ({ onNotify }) => {
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <span className="font-semibold text-text text-sm">{comment.author_name}</span>
                     <span className="text-text3 text-xs">{timeAgo(comment.created_at)}</span>
-                    {comment.isOwn && (
+                    {(comment.isOwn || isAdmin) && (
                       <button
                         onClick={() => handleDeleteComment(post.id, comment.id)}
                         disabled={deletingComments[comment.id]}
-                        className="ml-auto text-text3 hover:text-red-500 transition-colors cursor-pointer"
+                        className={`ml-auto transition-colors cursor-pointer ${isAdmin && !comment.isOwn ? 'text-red-400 hover:text-red-500' : 'text-text3 hover:text-red-500'}`}
+                        title={isAdmin && !comment.isOwn ? 'Delete as admin' : 'Delete comment'}
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
                     )}
                   </div>
-                  <p className="text-text2 text-sm leading-relaxed">{comment.content}</p>
+                  <div className="text-text2 text-sm leading-relaxed [&_p]:my-1">{renderContent(comment.content)}</div>
                 </div>
               </div>
             ))}
 
-            <div className="flex gap-3 pt-2">
-              <input
-                type="text"
-                value={newComment[post.id] || ''}
-                onChange={e => setNewComment(prev => ({ ...prev, [post.id]: e.target.value }))}
-                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleAddComment(post.id); } }}
-                placeholder="Write a comment..."
-                className="flex-1 px-4 py-2.5 bg-bg border border-border rounded-xl text-text placeholder:text-text3 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all"
-                maxLength={1000}
-              />
-              <button
-                onClick={() => handleAddComment(post.id)}
-                disabled={commentSubmitting[post.id] || !newComment[post.id]?.trim()}
-                className="px-4 py-2.5 bg-accent text-white rounded-xl text-sm font-medium hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
-              >
-                {commentSubmitting[post.id] ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
-                Send
-              </button>
+            <div className="pt-2">
+              <div className="flex items-center gap-1 mb-1.5 px-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ta = document.getElementById(`comment-input-${post.id}`);
+                    if (!ta) return;
+                    const start = ta.selectionStart, end = ta.selectionEnd;
+                    const text = newComment[post.id] || '';
+                    const selected = text.substring(start, end);
+                    const insertion = selected ? `**${selected}**` : '**bold**';
+                    const newText = text.substring(0, start) + insertion + text.substring(end);
+                    setNewComment(prev => ({ ...prev, [post.id]: newText }));
+                    setTimeout(() => { ta.focus(); ta.setSelectionRange(start + 2, start + insertion.length - 2); }, 0);
+                  }}
+                  className="w-7 h-7 flex items-center justify-center text-text3 hover:text-text hover:bg-bg3 rounded-lg transition-all cursor-pointer"
+                  title="Bold"
+                >
+                  <Bold className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ta = document.getElementById(`comment-input-${post.id}`);
+                    if (!ta) return;
+                    const start = ta.selectionStart, end = ta.selectionEnd;
+                    const text = newComment[post.id] || '';
+                    const selected = text.substring(start, end);
+                    const insertion = selected ? `*${selected}*` : '*italic*';
+                    const newText = text.substring(0, start) + insertion + text.substring(end);
+                    setNewComment(prev => ({ ...prev, [post.id]: newText }));
+                    setTimeout(() => { ta.focus(); ta.setSelectionRange(start + 1, start + insertion.length - 1); }, 0);
+                  }}
+                  className="w-7 h-7 flex items-center justify-center text-text3 hover:text-text hover:bg-bg3 rounded-lg transition-all cursor-pointer"
+                  title="Italic"
+                >
+                  <Italic className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ta = document.getElementById(`comment-input-${post.id}`);
+                    if (!ta) return;
+                    const start = ta.selectionStart, end = ta.selectionEnd;
+                    const text = newComment[post.id] || '';
+                    const selected = text.substring(start, end);
+                    const insertion = selected ? `\`${selected}\`` : '`code`';
+                    const newText = text.substring(0, start) + insertion + text.substring(end);
+                    setNewComment(prev => ({ ...prev, [post.id]: newText }));
+                    setTimeout(() => { ta.focus(); ta.setSelectionRange(start + 1, start + insertion.length - 1); }, 0);
+                  }}
+                  className="w-7 h-7 flex items-center justify-center text-text3 hover:text-text hover:bg-bg3 rounded-lg transition-all cursor-pointer"
+                  title="Inline Code"
+                >
+                  <Code2 className="w-3.5 h-3.5" />
+                </button>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setLangPickerOpen(langPickerOpen === `comment-${post.id}` ? null : `comment-${post.id}`)}
+                    className="code-block-btn w-7 h-7 flex items-center justify-center text-text3 hover:text-text hover:bg-bg3 rounded-lg transition-all cursor-pointer"
+                    title="Code Block"
+                  >
+                    <Code2 className="w-3.5 h-3.5" />
+                  </button>
+                    {langPickerOpen === `comment-${post.id}` && (
+                      <div className="lang-picker absolute bottom-full left-0 mb-1 z-50 bg-bg2 border border-border rounded-xl shadow-2xl p-1.5 min-w-[160px] max-h-64 overflow-y-auto">
+                        {LANGUAGES.map(lang => (
+                          <button
+                            key={lang.value}
+                            type="button"
+                            onClick={() => { insertCodeBlock(`comment-input-${post.id}`, lang.value); }}
+                            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-text2 hover:text-text hover:bg-accent/10 transition-all cursor-pointer"
+                          >
+                            {lang.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                </div>
+                <span className="text-text3/30 mx-1">|</span>
+                <span className="text-[11px] text-text3/50">Markdown supported</span>
+              </div>
+              <div className="flex gap-3">
+                <textarea
+                  id={`comment-input-${post.id}`}
+                  value={newComment[post.id] || ''}
+                  onChange={e => setNewComment(prev => ({ ...prev, [post.id]: e.target.value }))}
+                  onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleAddComment(post.id); } }}
+                  placeholder="Write a comment... (``` for code blocks)"
+                  rows={2}
+                  className="flex-1 px-4 py-2.5 bg-bg border border-border rounded-xl text-text placeholder:text-text3 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all resize-none"
+                  maxLength={1000}
+                />
+                <button
+                  onClick={() => handleAddComment(post.id)}
+                  disabled={commentSubmitting[post.id] || !newComment[post.id]?.trim()}
+                  className="px-4 py-2.5 bg-accent text-white rounded-xl text-sm font-medium hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer self-end"
+                >
+                  {commentSubmitting[post.id] ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                  Send
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -391,39 +563,13 @@ const CommunityPage = ({ onNotify }) => {
   const renderPost = (post) => (
     <article key={post.id} className="bg-bg2 rounded-2xl border border-border hover:shadow-md transition-all overflow-hidden">
       <div className="p-6">
-        <div className="flex gap-4">
-          <div className="flex flex-col items-center gap-2 shrink-0">
-            <button
-              onClick={() => handleVote(post.id, 1)}
-              disabled={votingPosts.has(post.id)}
-              className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all group cursor-pointer ${
-                post.userVote === 1 ? 'bg-accent-soft text-accent' : 'bg-bg hover:bg-accent-soft text-text2 hover:text-accent'
-              }`}
-            >
-              <ArrowUp className={`w-5 h-5 group-hover:scale-110 transition-transform`} />
-            </button>
-            <span className={`font-bold text-xl ${
-              post.upvotes > 0 ? 'text-accent' : post.upvotes < 0 ? 'text-red-500' : 'text-text'
-            }`}>
-              {post.upvotes}
-            </span>
-            <button
-              onClick={() => handleVote(post.id, -1)}
-              disabled={votingPosts.has(post.id)}
-              className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all group cursor-pointer ${
-                post.userVote === -1 ? 'bg-red-500/10 text-red-500' : 'bg-bg hover:bg-red-500/10 text-text2 hover:text-red-500'
-              }`}
-            >
-              <ArrowDown className={`w-5 h-5 group-hover:scale-110 transition-transform`} />
-            </button>
-          </div>
-
+        <div className="flex gap-3">
           <div className="flex-1 min-w-0">
-            <div className="flex items-start gap-4 mb-4">
+            <div className="flex items-start gap-2 mb-2">
               {post.author_avatar ? (
-                <img src={toAbsoluteUrl(post.author_avatar)} alt={post.author_name} className="w-12 h-12 rounded-full shadow-sm shrink-0 object-cover" />
+                <img src={toAbsoluteUrl(post.author_avatar)} alt={post.author_name} className="w-8 h-8 rounded-full shrink-0 object-cover" />
               ) : (
-                <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(post.author_name)}&background=7c6dfa&color=fff&bold=true`} alt={post.author_name} className="w-12 h-12 rounded-full shadow-sm shrink-0" />
+                <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(post.author_name)}&background=7c6dfa&color=fff&bold=true`} alt={post.author_name} className="w-8 h-8 rounded-full shrink-0" />
               )}
               <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 mb-2 flex-wrap">
@@ -435,18 +581,25 @@ const CommunityPage = ({ onNotify }) => {
                       <span className="px-2.5 py-1 bg-orange-500/10 text-orange-500 rounded-lg text-xs font-bold border border-orange-500/20">Mentor</span>
                     )}
                     <span className="text-text3 text-sm">posted {timeAgo(post.created_at)}</span>
-                    {post.user_id === user?.id && (
+                    {(post.user_id === user?.id || isAdmin) && (
                       <button
                         onClick={() => handleDeletePost(post.id)}
                         disabled={deletingPosts[post.id]}
                         className="ml-auto text-text3 hover:text-red-500 transition-colors cursor-pointer disabled:opacity-50"
+                        title={isAdmin && post.user_id !== user?.id ? 'Delete as admin' : 'Delete post'}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
                 <h3 className="text-text font-bold text-xl mb-3 leading-tight">{post.title}</h3>
-                <p className="text-text2 leading-relaxed mb-4 break-words whitespace-pre-wrap">{post.content}</p>
+                <div className="text-text2 leading-relaxed mb-4 [&_p]:my-1.5 [&_img]:my-2">{renderContent(post.content)}</div>
+
+                {post.code && (
+                  <div className="mb-4">
+                    <CodeBlock language={detectLanguage(post.code_language)} code={post.code} />
+                  </div>
+                )}
 
                 {post.tags?.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-4">
@@ -456,31 +609,64 @@ const CommunityPage = ({ onNotify }) => {
                   </div>
                 )}
 
-                <div className="flex items-center gap-5 text-text2 text-sm pt-3 border-t border-border">
+                  <div className="flex items-center gap-1 text-text2 text-sm pt-3 border-t border-border">
+                  <div className="flex items-center gap-1 pr-3 border-r border-border mr-1">
+                    <button
+                      onClick={() => handleVote(post.id, 1)}
+                      disabled={votingPosts.has(post.id)}
+                      className={`w-7 h-7 rounded-md flex items-center justify-center transition-all cursor-pointer ${
+                        post.userVote === 1 ? 'bg-accent-soft text-accent' : 'hover:bg-accent-soft text-text3 hover:text-accent'
+                      }`}
+                    >
+                      <ArrowUp className="w-4 h-4" />
+                    </button>
+                    <span className={`font-bold text-sm min-w-[20px] text-center ${
+                      post.upvotes > 0 ? 'text-accent' : post.upvotes < 0 ? 'text-red-500' : 'text-text'
+                    }`}>
+                      {post.upvotes}
+                    </span>
+                    <button
+                      onClick={() => handleVote(post.id, -1)}
+                      disabled={votingPosts.has(post.id)}
+                      className={`w-7 h-7 rounded-md flex items-center justify-center transition-all cursor-pointer ${
+                        post.userVote === -1 ? 'bg-red-500/10 text-red-500' : 'hover:bg-red-500/10 text-text3 hover:text-red-500'
+                      }`}
+                    >
+                      <ArrowDown className="w-4 h-4" />
+                    </button>
+                  </div>
                   <button
                     onClick={() => toggleComments(post.id)}
-                    className={`flex items-center gap-2 transition-colors cursor-pointer ${
-                      expandedComments[post.id] ? 'text-accent' : 'hover:text-text'
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                      expandedComments[post.id] ? 'text-accent bg-accent-soft' : 'hover:text-text hover:bg-bg3'
                     }`}
                   >
                     <MessageSquare className="w-4 h-4" />
-                    <span className="font-semibold">{post.comments_count || 0} Comments</span>
+                    <span className="font-semibold text-xs">{post.comments_count || 0}</span>
                   </button>
+                  {onNavigate && (
+                    <button
+                      onClick={() => onNavigate('Post Detail', null, null, null, false, null, post.id)}
+                      className="px-2.5 py-1.5 rounded-lg hover:text-accent hover:bg-bg3 transition-colors cursor-pointer font-semibold text-xs"
+                    >
+                      View
+                    </button>
+                  )}
                   <button
                     onClick={() => handleShare(post)}
-                    className="flex items-center gap-2 hover:text-accent transition-colors cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg hover:text-accent hover:bg-bg3 transition-colors cursor-pointer text-xs"
                   >
-                    <Share2 className="w-4 h-4" />
-                    <span>{shareFeedback === post.id ? 'Copied!' : 'Share'}</span>
+                    <Share2 className="w-3.5 h-3.5 inline mr-1" />
+                    {shareFeedback === post.id ? 'Copied!' : 'Share'}
                   </button>
                   <button
                     onClick={() => handleSave(post.id)}
-                    className={`flex items-center gap-2 transition-colors ml-auto cursor-pointer ${
-                      post.isSaved ? 'text-orange-500' : 'hover:text-orange-500'
+                    className={`ml-auto px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer text-xs ${
+                      post.isSaved ? 'text-orange-500' : 'hover:text-orange-500 hover:bg-bg3'
                     }`}
                   >
-                    {post.isSaved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
-                    <span>{post.isSaved ? 'Saved' : 'Save'}</span>
+                    {post.isSaved ? <BookmarkCheck className="w-3.5 h-3.5 inline mr-1" /> : <Bookmark className="w-3.5 h-3.5 inline mr-1" />}
+                    {post.isSaved ? 'Saved' : 'Save'}
                   </button>
                 </div>
 
@@ -637,7 +823,7 @@ const CommunityPage = ({ onNotify }) => {
           <div className="bg-bg2 rounded-2xl border border-border shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b border-border">
               <h2 className="font-display text-xl font-bold text-text">Create Post</h2>
-              <button onClick={() => setShowCreateModal(false)} className="w-8 h-8 rounded-lg bg-bg hover:bg-bg3 flex items-center justify-center text-text2 hover:text-text transition-all cursor-pointer">
+              <button onClick={() => { setShowCreateModal(false); setNewUploadedImages([]); }} className="w-8 h-8 rounded-lg bg-bg hover:bg-bg3 flex items-center justify-center text-text2 hover:text-text transition-all cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -646,14 +832,59 @@ const CommunityPage = ({ onNotify }) => {
                 <label className="block text-sm font-semibold text-text mb-2">Title</label>
                 <input type="text" value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="What's on your mind?"
                   className="w-full px-4 py-3 bg-bg border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all"
-                  required maxLength={200} />
+                  maxLength={200} />
               </div>
               <div>
                 <label className="block text-sm font-semibold text-text mb-2">Content</label>
-                <textarea value={newContent} onChange={e => setNewContent(e.target.value)} placeholder="Share your thoughts, questions, or experiences..."
-                  rows={5}
+                <div className="flex items-center gap-1 mb-1.5">
+                  <button type="button" onClick={() => imageInputRef.current?.click()} disabled={imageUploading}
+                    className="w-7 h-7 flex items-center justify-center text-text3 hover:text-text hover:bg-bg3 rounded-lg transition-all cursor-pointer disabled:opacity-50" title="Add Image">
+                    {imageUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
+                  </button>
+                  <input ref={imageInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                </div>
+                <textarea value={newContent} onChange={e => setNewContent(e.target.value)} placeholder="Describe your question, idea, or experience..."
+                  rows={4}
                   className="w-full px-4 py-3 bg-bg border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all resize-none"
-                  required maxLength={5000} />
+                  maxLength={5000} />
+                {newUploadedImages.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {newUploadedImages.map(url => (
+                      <div key={url} className="relative group">
+                        <img src={url} alt="upload" className="w-20 h-20 object-cover rounded-lg border border-border" />
+                        <button onClick={() => removeNewImage(url)}
+                          className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer hover:bg-red-600">
+                          <Trash2 className="w-2.5 h-2.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text mb-2">Code <span className="text-text3 font-normal">(optional)</span></label>
+                <div className="relative mb-2">
+                  <button type="button" onClick={() => setLangPickerOpen(langPickerOpen === 'create-post' ? null : 'create-post')}
+                    className="code-block-btn flex items-center gap-2 px-3 py-2 bg-bg border border-border rounded-lg text-sm text-text hover:border-accent/50 transition-all cursor-pointer max-w-[200px]">
+                    <Code2 className="w-4 h-4 text-accent" />
+                    <span className="font-medium">{newCodeLang ? LANGUAGES.find(l => l.value === newCodeLang)?.label || 'Language' : 'Language'}</span>
+                    <ChevronDown className="w-3.5 h-3.5 text-text3 ml-auto" />
+                  </button>
+                  {langPickerOpen === 'create-post' && (
+                    <div className="lang-picker absolute top-full left-0 mt-1 z-50 bg-bg2 border border-border rounded-xl shadow-2xl p-1.5 min-w-[180px] max-h-64 overflow-y-auto">
+                      {LANGUAGES.map(lang => (
+                        <button key={lang.value} type="button" onClick={() => { setNewCodeLang(lang.value); setLangPickerOpen(null); }}
+                          className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer ${newCodeLang === lang.value ? 'bg-accent/10 text-accent font-semibold' : 'text-text2 hover:text-text hover:bg-bg3'}`}>
+                          {lang.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <textarea value={newCode} onChange={e => setNewCode(e.target.value)} placeholder="Paste your code here..."
+                  rows={6}
+                  className="w-full px-4 py-3 text-sm font-mono text-gray-200 bg-[#1e1e1e] border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all placeholder:text-gray-500 leading-relaxed resize-none"
+                  spellCheck={false} />
               </div>
               <div>
                 <label className="block text-sm font-semibold text-text mb-2">Tags <span className="text-text3 font-normal">(comma-separated)</span></label>
@@ -664,9 +895,9 @@ const CommunityPage = ({ onNotify }) => {
                 </div>
               </div>
               <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setShowCreateModal(false)}
+                <button type="button" onClick={() => { setShowCreateModal(false); setNewUploadedImages([]); }}
                   className="flex-1 py-3 bg-bg border border-border rounded-xl text-text2 font-semibold text-sm hover:bg-bg3 transition-all cursor-pointer">Cancel</button>
-                <button type="submit" disabled={submitting || !newTitle.trim() || !newContent.trim()}
+                <button type="submit" disabled={submitting || !newTitle.trim() || (!newContent.trim() && !newCode.trim())}
                   className="flex-1 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl font-bold text-white text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   {submitting ? 'Posting...' : 'Post'}
@@ -681,3 +912,7 @@ const CommunityPage = ({ onNotify }) => {
 };
 
 export default CommunityPage;
+
+
+
+

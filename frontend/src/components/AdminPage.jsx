@@ -36,10 +36,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
-  Camera
+  Camera,
+  MessageCircle
 } from 'lucide-react';
 import LearningPathPage from './LearningPathPage';
 import BookInfoPage from './BookInfoPage';
+import AdminCommunity from './AdminCommunity';
 
 const SidebarItem = ({ id, label, icon: Icon, activeTab, setActiveTab }) => (
   <button
@@ -66,7 +68,7 @@ function formatUptime(seconds) {
   return parts.join(' ');
 }
 
-const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
+const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
   const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isAddingBook, setIsAddingBook] = useState(false);
@@ -680,6 +682,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
           <SidebarItem id="books" label="Books" icon={BookMarked} activeTab={activeTab} setActiveTab={handleTabChange} />
           <SidebarItem id="paths" label="Learning Paths" icon={BookOpen} activeTab={activeTab} setActiveTab={handleTabChange} />
           <SidebarItem id="analytics" label="Analytics" icon={BarChart3} activeTab={activeTab} setActiveTab={handleTabChange} />
+          <SidebarItem id="community" label="Community" icon={MessageCircle} activeTab={activeTab} setActiveTab={handleTabChange} />
           <SidebarItem id="health" label="System Health" icon={Activity} activeTab={activeTab} setActiveTab={handleTabChange} />
           <div className="pt-4 border-t border-border mt-4">
             <SidebarItem id="settings" label="Settings" icon={Settings} activeTab={activeTab} setActiveTab={handleTabChange} />
@@ -1782,6 +1785,11 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                 </>);
               })(analytics)}
             </div>
+          )}
+
+          {/* Community Tab */}
+          {activeTab === 'community' && (
+            <AdminCommunity onNavigate={onNavigate} />
           )}
 
           {/* System Health Tab */}
