@@ -436,69 +436,57 @@ const ContactPage = ({ onNavigate }) => {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border pt-20 pb-10 px-6 bg-bg transition-colors duration-300">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-12 mb-20">
-            <div className="col-span-2 space-y-6">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 bg-gradient-to-br from-cyan-500 to-purple-600 rounded-lg flex items-center justify-center">
-                  <Zap className="w-5 h-5 text-white fill-white" />
-                </div>
-                <span className="text-xl font-bold font-display text-text">Synapse</span>
+      <footer className="relative bg-bg2 pt-20 pb-10 border-t border-border">
+        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-blue-500 via-purple-600 to-orange-500 opacity-50"></div>
+        <div className="max-w-[1440px] mx-auto px-6 lg:px-12 relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-16">
+            <div className="lg:col-span-4 flex flex-col gap-6">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">Synapse</span>
               </div>
-              <p className="text-text3 text-sm max-w-xs leading-relaxed">
+              <p className="text-text2 text-sm leading-relaxed max-w-xs">
                 The definitive AI learning platform for the next generation. Learn smarter, faster, and together.
               </p>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 mt-2">
                 {[X, Camera, Disc, Globe].map((Icon, i) => (
-                  <a key={i} href="#" className="w-10 h-10 rounded-full border border-border flex items-center justify-center text-text3 hover:text-text hover:border-accent/30 transition-all">
-                    <Icon className="w-5 h-5" />
+                  <a key={i} href="#" className="w-10 h-10 rounded-full bg-bg2 border border-border flex items-center justify-center text-text3 hover:text-blue-600 hover:border-blue-600 transition-all shadow-sm">
+                    <Icon className="w-4 h-4" />
                   </a>
                 ))}
               </div>
             </div>
-
-            <div className="space-y-6">
-              <h4 className="font-bold text-sm uppercase tracking-widest text-text2">Product</h4>
-              <ul className="space-y-4 text-sm text-text3">
-                <li><a href="#" className="hover:text-accent transition-colors">Library</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">Learning Paths</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">Notes</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">Community</a></li>
+            <div className="lg:col-span-2">
+              <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Product</h5>
+              <ul className="flex flex-col gap-4">
+                {['Features', 'Pricing', 'Learning Paths', 'Mobile App'].map(item => (
+                  <li key={item}><a href="#" className="text-text2 hover:text-blue-600 text-sm transition-colors">{item}</a></li>
+                ))}
               </ul>
             </div>
-
-            <div className="space-y-6">
-              <h4 className="font-bold text-sm uppercase tracking-widest text-text2">Resources</h4>
-              <ul className="space-y-4 text-sm text-text3">
-                <li><a href="#" className="hover:text-accent transition-colors">Help Center</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">FAQ</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">Contact Us</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">Getting Started</a></li>
+            <div className="lg:col-span-2">
+              <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Resources</h5>
+              <ul className="flex flex-col gap-4">
+                {['Community', 'Help Center', 'Blog', 'API Docs'].map(item => (
+                  <li key={item}><a href="#" className="text-text2 hover:text-purple-600 text-sm transition-colors">{item}</a></li>
+                ))}
               </ul>
             </div>
-
-            <div className="col-span-2 space-y-6">
-              <h4 className="font-bold text-sm uppercase tracking-widest text-text2">Stay Updated</h4>
-              <p className="text-text3 text-sm">Get the latest AI learning tips and platform updates directly to your inbox.</p>
+            <div className="lg:col-span-4 bg-bg2/50 backdrop-blur-sm p-6 rounded-2xl border border-border shadow-lg">
+              <h5 className="font-bold text-text mb-3 text-lg">Stay Updated</h5>
+              <p className="text-text2 text-sm mb-6">Get learning tips and platform updates.</p>
               <form className="flex gap-2">
-                <input 
-                  type="email" 
-                  placeholder="Enter your email"
-                  className="flex-1 bg-bg border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-accent/50 transition-colors text-text"
-                />
-                <button className="bg-accent text-white px-6 py-3 rounded-xl text-sm font-bold hover:bg-accent/90 transition-all">
+                <input type="email" placeholder="Enter your email" className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-sm text-text focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-all" />
+                <button type="submit" className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl font-bold text-sm hover:shadow-lg transition-all flex-shrink-0">
                   Subscribe
                 </button>
               </form>
             </div>
           </div>
-
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-10 border-t border-border text-[10px] font-bold uppercase tracking-widest text-text3">
-            <p>© 2026 Synapse Learning. All rights reserved.</p>
-            <div className="flex items-center gap-8">
-              <a href="#" className="hover:text-text transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-text transition-colors">Terms of Service</a>
+          <div className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-border gap-4">
+            <p className="text-text3 text-sm">© 2026 Synapse Learning. All rights reserved.</p>
+            <div className="flex gap-6">
+              <a href="#" className="text-text3 hover:text-text text-sm transition-colors">Privacy Policy</a>
+              <a href="#" className="text-text3 hover:text-text text-sm transition-colors">Terms of Service</a>
             </div>
           </div>
         </div>
