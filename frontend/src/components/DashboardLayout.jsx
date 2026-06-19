@@ -199,7 +199,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto pt-16 lg:pt-0">
+      <main id="main-content" className="flex-1 overflow-y-auto pt-16 lg:pt-0">
         <div className="min-h-full">
           {children}
         </div>

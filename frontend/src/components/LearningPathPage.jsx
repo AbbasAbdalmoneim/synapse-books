@@ -76,7 +76,7 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect, onNotify }) => {
 
   useEffect(() => {
     if (pathId) {
-      apiFetch(`/api/learning-paths/${pathId}`)
+      apiFetch(`/api/learningPaths/${pathId}`)
         .then(res => res.json())
         .then(data => {
           setPathData(data.path);
@@ -132,7 +132,7 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect, onNotify }) => {
                      if (!isAuthenticated) { onNotify?.('Please log in to enroll in a learning path.'); return; }
                      if (isEnrolled) {
                        setEnrolling(true);
-                       apiFetch(`/api/learning-paths/${pathId}/unenroll`, { method: 'DELETE' })
+                       apiFetch(`/api/learningPaths/${pathId}/unenroll`, { method: 'DELETE' })
                          .then(res => res.json())
                          .then(data => {
                            if (data.success) {
@@ -146,7 +146,7 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect, onNotify }) => {
                          });
                      } else {
                        setEnrolling(true);
-                       apiFetch(`/api/learning-paths/${pathId}/enroll`, { method: 'POST' })
+                       apiFetch(`/api/learningPaths/${pathId}/enroll`, { method: 'POST' })
                          .then(res => res.json())
                          .then(data => {
                            if (data.success || data.error === 'Already enrolled in this path') {

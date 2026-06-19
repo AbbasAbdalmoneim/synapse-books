@@ -29,7 +29,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap, onNotify }) => {
   const [userPaths, setUserPaths] = useState([]);
   
   useEffect(() => {
-    apiFetch('/api/learning-paths')
+      apiFetch('/api/learningPaths')
       .then(res => res.json())
       .then(data => {
         setLearningPaths(data.learningPaths || []);
@@ -70,57 +70,59 @@ const RoadmapsExplorer = ({ onSelectRoadmap, onNotify }) => {
       </section>
 
       {/* User Paths Section */}
-      <section className="py-12 relative bg-bg2 border-b border-border">
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-12">
-          <h2 className="font-display font-bold text-3xl text-text mb-8">
-            Your Active Paths
-          </h2>
-          {userPaths.length > 0 ? (
-            <div className="grid lg:grid-cols-3 gap-8">
-              {userPaths.map((userPath) => (
-                <div key={userPath.path_id} className="group bg-bg rounded-3xl p-8 border border-border shadow-sm hover:-translate-y-2 hover:shadow-xl transition-all duration-300 relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
-                  {userPath.learning_paths?.cover_url ? (
-                    <div className="w-16 h-16 rounded-2xl overflow-hidden mb-6 shadow-lg border border-border">
-                      <img src={userPath.learning_paths.cover_url} alt={userPath.learning_paths.title} className="w-full h-full object-cover" />
+      {isAuthenticated && (
+        <section className="py-12 relative bg-bg2 border-b border-border">
+          <div className="max-w-[1440px] mx-auto px-6 lg:px-12">
+            <h2 className="font-display font-bold text-3xl text-text mb-8">
+              Your Active Paths
+            </h2>
+            {userPaths.length > 0 ? (
+              <div className="grid lg:grid-cols-3 gap-8">
+                {userPaths.map((userPath) => (
+                  <div key={userPath.path_id} className="group bg-bg rounded-3xl p-8 border border-border shadow-sm hover:-translate-y-2 hover:shadow-xl transition-all duration-300 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
+                    {userPath.learning_paths?.cover_url ? (
+                      <div className="w-16 h-16 rounded-2xl overflow-hidden mb-6 shadow-lg border border-border">
+                        <img src={userPath.learning_paths.cover_url} alt={userPath.learning_paths.title} className="w-full h-full object-cover" />
+                      </div>
+                    ) : (
+                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center mb-6 shadow-lg">
+                        <Target className="text-white text-2xl" />
+                      </div>
+                    )}
+                    <h3 className="font-display font-bold text-2xl text-text mb-2">
+                      {userPath.learning_paths?.title}
+                    </h3>
+                    <div className="mb-6">
+                      <div className="flex justify-between text-sm mb-2 text-text3 font-medium">
+                        <span>Progress</span>
+                        <span className="text-purple-600">{userPath.completed_count || 0}/{userPath.total_count || 0} books</span>
+                      </div>
+                      <div className="w-full bg-bg3 rounded-full h-2">
+                        <div className="bg-gradient-to-r from-purple-500 to-cyan-500 h-2 rounded-full" style={{ width: `${Math.round(userPath.overall_progress || 0)}%` }}></div>
+                      </div>
                     </div>
-                  ) : (
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center mb-6 shadow-lg">
-                      <Target className="text-white text-2xl" />
-                    </div>
-                  )}
-                  <h3 className="font-display font-bold text-2xl text-text mb-2">
-                    {userPath.learning_paths?.title}
-                  </h3>
-                  <div className="mb-6">
-                    <div className="flex justify-between text-sm mb-2 text-text3 font-medium">
-                      <span>Progress</span>
-                      <span className="text-purple-600">{userPath.completed_count || 0}/{userPath.total_count || 0} books</span>
-                    </div>
-                    <div className="w-full bg-bg3 rounded-full h-2">
-                      <div className="bg-gradient-to-r from-purple-500 to-cyan-500 h-2 rounded-full" style={{ width: `${Math.round(userPath.overall_progress || 0)}%` }}></div>
-                    </div>
+                    <button 
+                      onClick={() => { if (!isAuthenticated) { onNotify?.('Please log in to continue your learning journey.'); return; } onSelectRoadmap(userPath.path_id); }}
+                      className="w-full py-3 bg-accent-soft text-purple-700 dark:text-purple-400 rounded-xl font-bold hover:bg-purple-600 hover:text-white transition-all flex items-center justify-center gap-2"
+                    >
+                      Continue Journey <ArrowRight className="w-4 h-4" />
+                    </button>
                   </div>
-                  <button 
-                    onClick={() => { if (!isAuthenticated) { onNotify?.('Please log in to continue your learning journey.'); return; } onSelectRoadmap(userPath.path_id); }}
-                    className="w-full py-3 bg-accent-soft text-purple-700 dark:text-purple-400 rounded-xl font-bold hover:bg-purple-600 hover:text-white transition-all flex items-center justify-center gap-2"
-                  >
-                    Continue Journey <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="bg-bg rounded-3xl p-8 border border-border flex flex-col items-center justify-center text-center py-16">
-              <div className="w-16 h-16 rounded-full bg-bg3 flex items-center justify-center mb-4">
-                <Target className="w-8 h-8 text-text3" />
+                ))}
               </div>
-              <h3 className="text-xl font-bold text-text mb-2">No active paths</h3>
-              <p className="text-text2 mb-6">Start your journey by enrolling in a learning path below.</p>
-            </div>
-          )}
-        </div>
-      </section>
+            ) : (
+              <div className="bg-bg rounded-3xl p-8 border border-border flex flex-col items-center justify-center text-center py-16">
+                <div className="w-16 h-16 rounded-full bg-bg3 flex items-center justify-center mb-4">
+                  <Target className="w-8 h-8 text-text3" />
+                </div>
+                <h3 className="text-xl font-bold text-text mb-2">No active paths</h3>
+                <p className="text-text2 mb-6">Start your journey by enrolling in a learning path below.</p>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Explore Popular Roadmaps Section */}
       <section className="py-20 relative bg-bg">
