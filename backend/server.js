@@ -61,7 +61,7 @@ app.use('/api/chat',   chatRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/gamification', gamificationRoutes);
 app.use('/api/admin', authenticate, requireAdmin, adminRoutes);
-app.use('/api/learning-paths', learningPathsRoutes);
+app.use('/api/learningPaths', learningPathsRoutes);
 app.use('/api/books', booksRoutes);
 app.use('/api/notes', notesRoutes);
 app.use('/api/progress', progressRoutes);
