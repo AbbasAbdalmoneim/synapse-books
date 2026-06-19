@@ -72,12 +72,7 @@ const NotesPage = ({ onNavigate }) => {
     <div className="flex-1 flex flex-col min-h-screen bg-bg">
       <div className="max-w-[1440px] w-full mx-auto px-6 lg:px-12 py-12">
         <div className="flex items-center gap-4 mb-8">
-          <button 
-            onClick={() => onNavigate('UserDashboard')}
-            className="w-10 h-10 rounded-xl bg-bg2 border border-border flex items-center justify-center text-text2 hover:text-purple-600 hover:border-purple-600 transition-all shadow-sm"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
+
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-yellow-500 to-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/20">
             <FileText className="w-6 h-6 text-white" />
           </div>

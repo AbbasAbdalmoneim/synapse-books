@@ -68,8 +68,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     const handleMouseMove = (e) => {
       if (!isResizing) return;
       const newWidth = ((window.innerWidth - e.clientX) / window.innerWidth) * 100;
-      if (newWidth < 15) {
-        setSidebarWidth(15);
+      if (newWidth < 20) {
+        setSidebarWidth(20);
       } else if (newWidth > 35) {
         setSidebarWidth(35);
       } else {
@@ -1068,14 +1068,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               </div>
               <span className="text-xs font-bold text-text3 shrink-0">{ttsState === 'idle' ? 'Ready' : ttsState === 'paused' ? 'Paused' : 'Playing'}</span>
             </div>
-
-            <button 
-              onClick={() => setActiveTab('Quiz')}
-              className="w-full bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl py-3 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40 hover:-translate-y-0.5 transition-all mt-2"
-            >
-              <Sparkles className="w-4 h-4" />
-              Generate Quiz
-            </button>
           </div>
         </div>
 
@@ -1091,7 +1083,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === tab.id ? 'bg-bg2 text-accent shadow-sm border border-accent/10' : 'text-text3 hover:text-text'}`}
+                className={`shrink-0 min-w-[90px] flex-1 flex items-center justify-center gap-2 py-3 px-3 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${activeTab === tab.id ? 'bg-bg2 text-accent shadow-sm border border-accent/10' : 'text-text3 hover:text-text'}`}
               >
                 <tab.icon className="w-4 h-4" />
                 {tab.id}
