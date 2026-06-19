@@ -20,7 +20,8 @@ const TIMEOUTS = {
 router.post('/run', authenticate, async (req, res) => {
     const { language, code } = req.body;
 
-    if (!code) return res.status(400).json({ error: "No code provided" });
+    if (typeof code !== 'string') return res.status(400).json({ error: "Invalid code" });
+    if (!code.trim()) return res.status(400).json({ error: "No code provided" });
 
     const id = crypto.randomUUID();
     const tempDir = path.join(os.tmpdir(), id);
@@ -69,7 +70,7 @@ router.post('/run', authenticate, async (req, res) => {
                 }
                 return res.json({ output, error: errOutput || error.message });
             }
-            res.json({ output, error: errOutput });
+            res.json({ output, error: errOutput || null });
         });
     } catch (err) {
         try {
