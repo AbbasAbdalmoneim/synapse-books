@@ -14,6 +14,7 @@ export const supabase = (supabaseUrl && supabaseAnonKey && supabaseUrl.startsWit
         },
         signInWithPassword: () => Promise.resolve({ error: new Error('Supabase not configured') }),
         signUp: () => Promise.resolve({ error: new Error('Supabase not configured') }),
-        signOut: () => Promise.resolve({ error: null })
+        signOut: () => Promise.resolve({ error: null }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } })
       } 
     };

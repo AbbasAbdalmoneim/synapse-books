@@ -120,7 +120,6 @@ const ContactPage = ({ onNavigate }) => {
             </div>
             <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
           </button>
-          <div className="flex items-center gap-2">
           <div className="hidden lg:flex items-center gap-10">
             {navItems.map((item) => {
               const isActive = false;
