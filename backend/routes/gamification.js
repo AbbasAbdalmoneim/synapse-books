@@ -235,7 +235,7 @@ router.get("/daily-quest/today", authenticate, async (req, res) => {
         current: Math.min(currentCount, questDef.target),
         target: questDef.target
       },
-      completed: questRow.completed || isComplete,
+      completed: currentCount >= questDef.target,
       claimed: questRow.claimed
     });
   } catch (err) {

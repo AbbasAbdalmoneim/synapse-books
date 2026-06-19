@@ -284,12 +284,12 @@ const UserDashboard = ({ onNavigate }) => {
                       <div>
                         <p className="text-text font-semibold text-sm md:text-base">{dailyQuest.quest.description}</p>
                         <p className="text-[10px] md:text-xs text-text3">
-                          {dailyQuest.completed ? 'Completed!' : `${dailyQuest.progress.current} / ${dailyQuest.progress.target}`}
+                          {dailyQuest.progress.current >= dailyQuest.progress.target ? 'Completed!' : `${dailyQuest.progress.current} / ${dailyQuest.progress.target}`}
                         </p>
                       </div>
                     </div>
                     <div className="w-full bg-bg3 rounded-full h-2 overflow-hidden">
-                      <div className={`h-full rounded-full transition-all duration-500 ${dailyQuest.completed ? 'bg-green-500' : 'bg-gradient-to-r from-purple-500 to-indigo-500'}`}
+                      <div className={`h-full rounded-full transition-all duration-500 ${dailyQuest.progress.current >= dailyQuest.progress.target ? 'bg-green-500' : 'bg-gradient-to-r from-purple-500 to-indigo-500'}`}
                         style={{ width: `${Math.min(100, (dailyQuest.progress.current / dailyQuest.progress.target) * 100)}%` }}>
                       </div>
                     </div>
@@ -300,7 +300,7 @@ const UserDashboard = ({ onNavigate }) => {
                     <p className="text-xs md:text-sm text-text2 mb-1">Quest Reward</p>
                     <div className="flex items-center justify-center gap-2">
                       <i className="fa-solid fa-star text-yellow-500 text-base md:text-lg"></i>
-                      <span className="text-lg md:text-xl font-bold gradient-brand bg-clip-text text-transparent">+{dailyQuest.quest.reward} XP</span>
+                      <span className="text-lg md:text-xl font-bold bg-gradient-brand bg-clip-text text-transparent">+{dailyQuest.quest.reward} XP</span>
                     </div>
                   </div>
                 </>
