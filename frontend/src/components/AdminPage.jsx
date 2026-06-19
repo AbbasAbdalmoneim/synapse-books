@@ -92,7 +92,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
 
   const [settings, setSettings] = useState({
     general: { platform_name: 'Synapse', support_email: '', registration_open: true, maintenance_mode: false },
-    ai: { model: 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 4096 },
+    ai: { model: 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 4096, provider: 'groq' },
     gamification: { xp_per_page: 5, daily_xp_cap: 500, streak_bonus_3day: 1.2, streak_bonus_7day: 1.5, quiz_xp_tiers: [25, 15, 10, 5] },
     security: { signup_open: true, blocked_email_domains: [] },
     appearance: { primary_color: '#667eea', logo_url: null }
@@ -272,7 +272,7 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
   const [allUsersData, setAllUsersData] = useState([]);
   const [allBooksData, setAllBooksData] = useState([]);
   const [allLearningPathsData, setAllLearningPathsData] = useState([]);
-  const [healthStats, setHealthStats] = useState({ database: 'Healthy', databaseLatency: '—', aiEngine: 'Healthy', aiEngineLatency: '—', storage: 'Healthy', storageLatency: '—', qdrant: 'Healthy', qdrantLatency: '—' });
+  const [healthStats, setHealthStats] = useState({ database: 'Healthy', databaseLatency: '—', groq: 'Healthy', groqLatency: '—', openrouter: 'Healthy', openrouterLatency: '—', storage: 'Healthy', storageLatency: '—', qdrant: 'Healthy', qdrantLatency: '—' });
   const [traffic, setTraffic] = useState({ requestsPerMin: 0 });
   const [logs, setLogs] = useState([]);
   const [visibleLogs, setVisibleLogs] = useState(10);
@@ -655,7 +655,8 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
   const healthData = {
     services: [
       { name: 'Primary Database', status: healthStats.database, latency: healthStats.databaseLatency, usage: '—', icon: Database, color: 'text-green-500', bg: 'bg-green-500/10' },
-      { name: 'AI Neural Engine', status: healthStats.aiEngine, latency: healthStats.aiEngineLatency, usage: '—', icon: Cpu, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+      { name: 'Groq (Primary AI)', status: healthStats.groq, latency: healthStats.groqLatency, usage: '—', icon: Cpu, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+      { name: 'OpenRouter (Fallback AI)', status: healthStats.openrouter, latency: healthStats.openrouterLatency, usage: '—', icon: Cpu, color: 'text-indigo-500', bg: 'bg-indigo-500/10' },
       { name: 'Cloud Storage (R2)', status: healthStats.storage, latency: healthStats.storageLatency, usage: '—', icon: HardDrive, color: 'text-orange-500', bg: 'bg-orange-500/10' },
       { name: 'Vector DB (Qdrant)', status: healthStats.qdrant, latency: healthStats.qdrantLatency, usage: '—', icon: Activity, color: 'text-purple-500', bg: 'bg-purple-500/10' },
     ],
@@ -851,9 +852,15 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-text2">AI Engine</span>
-                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.aiEngine === 'Healthy' ? 'text-green-500' : 'text-red-500'}`}>
-                          {healthStats.aiEngine === 'Healthy' ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {healthStats.aiEngine}
+                        <span className="text-sm text-text2">Groq (Primary AI)</span>
+                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.groq === 'Healthy' ? 'text-green-500' : 'text-red-500'}`}>
+                          {healthStats.groq === 'Healthy' ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {healthStats.groq}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-text2">OpenRouter (Fallback AI)</span>
+                        <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.openrouter === 'Healthy' ? 'text-green-500' : 'text-red-500'}`}>
+                          {healthStats.openrouter === 'Healthy' ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {healthStats.openrouter}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
@@ -1981,12 +1988,31 @@ const AdminPage = ({ onPathSelect, isDarkMode, onThemeToggle }) => {
                     </div>
                     <div className="space-y-6">
                       <div className="space-y-2">
+                        <label className="text-sm font-bold text-text2">Default Provider</label>
+                        <select value={settings.ai?.provider || 'groq'} onChange={e => updateSetting('ai', 'provider', e.target.value)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all appearance-none">
+                          <option value="groq">Groq</option>
+                          <option value="openrouter">OpenRouter</option>
+                        </select>
+                      </div>
+                      <div className="space-y-2">
                         <label className="text-sm font-bold text-text2">Default LLM Model</label>
                         <select value={settings.ai?.model || 'llama-3.3-70b-versatile'} onChange={e => updateSetting('ai', 'model', e.target.value)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all appearance-none">
-                          <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Groq)</option>
-                          <option value="llama3-8b-8192">Llama 3 8B (Groq)</option>
-                          <option value="mixtral-8x7b-32768">Mixtral 8x7B (Groq)</option>
-                          <option value="gemma2-9b-it">Gemma 2 9B (Groq)</option>
+                          {settings.ai?.provider === 'openrouter' ? (
+                            <>
+                              <option value="openrouter/free">OpenRouter Free</option>
+                              <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku</option>
+                              <option value="anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet</option>
+                              <option value="google/gemini-2.0-flash-001">Gemini 2.0 Flash</option>
+                              <option value="mistralai/mistral-7b-instruct">Mistral 7B</option>
+                            </>
+                          ) : (
+                            <>
+                              <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Groq)</option>
+                              <option value="llama-3.1-8b-instant">Llama 3.1 8B (Groq)</option>
+                              <option value="mixtral-8x7b-32768">Mixtral 8x7B (Groq)</option>
+                              <option value="gemma2-9b-it">Gemma 2 9B (Groq)</option>
+                            </>
+                          )}
                         </select>
                       </div>
                       <div className="space-y-2">

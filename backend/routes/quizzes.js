@@ -1,5 +1,6 @@
 const express = require('express');
 const { supabase, supabaseAdmin } = require('../lib/supabase');
+const ai = require('../lib/ai');
 const { authenticate } = require('../middleware/authenticate');
 const { getQdrantClient, COLLECTIONS } = require('../lib/qdrant');
 const { checkDailyQuestCompletion, getStreakBonus } = require('../lib/quest');
@@ -105,32 +106,8 @@ Text:
 ${chunks.substring(0, 15000)}
 `;
 
-    const { data: aiData } = await supabaseAdmin
-      .from('settings')
-      .select('value')
-      .eq('key', 'ai')
-      .single();
-    const aiConfig = aiData?.value || {};
-
-    const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            model: aiConfig.model || "llama-3.1-8b-instant",
-            messages: [{ role: "user", content: prompt }],
-            response_format: { type: "json_object" },
-            temperature: aiConfig.temperature ?? 0.7,
-            ...(aiConfig.max_tokens ? { max_tokens: aiConfig.max_tokens } : {})
-        })
-    });
-
-    const groqData = await groqRes.json();
-    if (!groqRes.ok) throw new Error(groqData.error?.message || 'Failed to generate quiz from Groq');
-
-    const content = JSON.parse(groqData.choices[0].message.content);
+    const aiResult = await ai.chat('', prompt, [], {});
+    const content = aiResult.content;
     
     // Sometimes LLMs wrap it differently or just return an array
     let parsedQuestions = [];

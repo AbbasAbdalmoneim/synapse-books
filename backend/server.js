@@ -105,7 +105,7 @@ app.get('/api/health', (req, res) => {
         services: {
             database: "Supabase Connected",
             vectorStore: "Qdrant Connected",
-            ai: "Groq/OpenAI Ready"
+            ai: "Groq + OpenRouter Ready"
         }
     });
 });

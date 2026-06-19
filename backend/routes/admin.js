@@ -768,22 +768,26 @@ router.get('/health', async (req, res) => {
         const results = await Promise.allSettled([
             checkDatabase(),
             checkR2(),
-            checkAI(),
+            checkGroq(),
+            checkOpenRouter(),
             checkQdrant()
         ]);
 
-        const [dbResult, r2Result, aiResult, qdrantResult] = results;
+        const [dbResult, r2Result, groqResult, openrouterResult, qdrantResult] = results;
 
         const db = dbResult.status === 'fulfilled' ? dbResult.value : { status: 'Offline', latency: '—' };
         const r2 = r2Result.status === 'fulfilled' ? r2Result.value : { status: 'Offline', latency: '—' };
-        const ai = aiResult.status === 'fulfilled' ? aiResult.value : { status: 'Offline', latency: '—' };
+        const groq = groqResult.status === 'fulfilled' ? groqResult.value : { status: 'Offline', latency: '—' };
+        const openrouter = openrouterResult.status === 'fulfilled' ? openrouterResult.value : { status: 'Offline', latency: '—' };
         const qdrant = qdrantResult.status === 'fulfilled' ? qdrantResult.value : { status: 'Offline', latency: '—' };
 
         res.json({
             database: db.status,
             databaseLatency: db.latency,
-            aiEngine: ai.status,
-            aiEngineLatency: ai.latency,
+            groq: groq.status,
+            groqLatency: groq.latency,
+            openrouter: openrouter.status,
+            openrouterLatency: openrouter.latency,
             storage: r2.status,
             storageLatency: r2.latency,
             qdrant: qdrant.status,
@@ -809,10 +813,19 @@ async function checkR2() {
     return { status: 'Healthy', latency: `${Date.now() - start}ms` };
 }
 
-async function checkAI() {
+async function checkGroq() {
     const start = Date.now();
     const resp = await fetch('https://api.groq.com/openai/v1/models', {
         headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` }
+    });
+    if (!resp.ok) return { status: 'Offline', latency: `${Date.now() - start}ms` };
+    return { status: 'Healthy', latency: `${Date.now() - start}ms` };
+}
+
+async function checkOpenRouter() {
+    const start = Date.now();
+    const resp = await fetch('https://openrouter.ai/api/v1/models', {
+        headers: { Authorization: `Bearer ${process.env.OPEN_ROUTER_API_KEY}` }
     });
     if (!resp.ok) return { status: 'Offline', latency: `${Date.now() - start}ms` };
     return { status: 'Healthy', latency: `${Date.now() - start}ms` };

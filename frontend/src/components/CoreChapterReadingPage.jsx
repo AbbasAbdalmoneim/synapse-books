@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { apiFetch, API_BASE } from '../lib/api';
 import { 
   ArrowLeft, 
@@ -25,7 +25,8 @@ import {
   Minimize2,
   Eye,
   EyeOff,
-  List
+  List,
+  Zap
 } from 'lucide-react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -81,8 +82,13 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [chatInput, setChatInput] = useState('');
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [chatHistoryLoaded, setChatHistoryLoaded] = useState(false);
+  const [chatProvider, setChatProvider] = useState(() => localStorage.getItem('chat_provider') || 'groq');
+  const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
+  const loadingTimerRef = useRef(null);
   const [notes, setNotes] = useState('[]');
   const [isSavingNote, setIsSavingNote] = useState(false);
+
+  const loadingMessages = ['Thinking...', 'Analyzing textbooks...', 'Formulating response...', 'Almost there...'];
   
   const [codeLanguage, setCodeLanguage] = useState('python');
   const [codeContent, setCodeContent] = useState('print("Hello Synapse")');
@@ -230,6 +236,18 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       });
   }, [bookId]);
 
+  // Cycle loading messages while waiting
+  useEffect(() => {
+    if (isChatLoading) {
+      loadingTimerRef.current = setInterval(() => {
+        setLoadingMessageIndex(prev => (prev + 1) % loadingMessages.length);
+      }, 3000);
+    }
+    return () => {
+      if (loadingTimerRef.current) clearInterval(loadingTimerRef.current);
+    };
+  }, [isChatLoading]);
+
   const handleSendMessage = async () => {
     if (!chatInput.trim() || isChatLoading) return;
     const userMsg = chatInput.trim();
@@ -237,33 +255,78 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     setChatMessages(prev => [...prev, { role: 'user', content: userMsg }]);
     setIsChatLoading(true);
 
-    try {
-      let currentChapter = book?.chapters?.find(ch => pageNumber >= ch.page_start && pageNumber <= ch.page_end) || null;
-      if (!currentChapter && book?.chapters?.length > 0) {
-        currentChapter = [...book.chapters].reverse().find(ch => pageNumber >= ch.page_start) || book.chapters[0];
-      }
-      const chapterId = currentChapter ? currentChapter.id : null;
-      const bookTitle = book ? book.title : null;
-      const chapterTitle = currentChapter ? currentChapter.title : null;
-      const token = localStorage.getItem('synapse_token');
-
-      const res = await apiFetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ message: userMsg, bookId, chapterId, bookTitle, chapterTitle })
-      });
-      const data = await res.json();
-      if (data.status === 'success') {
-        setChatMessages(prev => [...prev, { role: 'ai', content: data.answer }]);
-      } else {
-        setChatMessages(prev => [...prev, { role: 'ai', content: data.message || 'Sorry, I encountered an error.' }]);
-      }
-    } catch (err) {
-      console.error(err);
-      setChatMessages(prev => [...prev, { role: 'ai', content: 'Failed to connect to the server.' }]);
-    } finally {
-      setIsChatLoading(false);
+    let currentChapter = book?.chapters?.find(ch => pageNumber >= ch.page_start && pageNumber <= ch.page_end) || null;
+    if (!currentChapter && book?.chapters?.length > 0) {
+      currentChapter = [...book.chapters].reverse().find(ch => pageNumber >= ch.page_start) || book.chapters[0];
     }
+    const chapterId = currentChapter ? currentChapter.id : null;
+    const bookTitle = book ? book.title : null;
+    const chapterTitle = currentChapter ? currentChapter.title : null;
+    const token = localStorage.getItem('synapse_token');
+
+    const res = await apiFetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: userMsg, bookId, chapterId, bookTitle, chapterTitle, stream: true, provider: chatProvider })
+    });
+
+    let providerSwitched = false;
+    let fullAnswer = '';
+
+    setChatMessages(prev => [...prev, { role: 'ai', content: '' }]);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const payload = JSON.parse(line.slice(6));
+
+        switch (payload.type) {
+          case 'provider_switched':
+            providerSwitched = true;
+            setChatMessages(prev => {
+              const updated = [...prev];
+              if (updated.length > 0) updated[updated.length - 1].providerSwitched = true;
+              return updated;
+            });
+            break;
+          case 'token':
+            fullAnswer += payload.content;
+            setChatMessages(prev => {
+              const updated = [...prev];
+              if (updated.length > 0) updated[updated.length - 1].content = fullAnswer;
+              return updated;
+            });
+            break;
+          case 'error':
+            setChatMessages(prev => {
+              const updated = [...prev];
+              if (updated.length > 0) updated[updated.length - 1].content = payload.message || 'Something went wrong.';
+              return updated;
+            });
+            break;
+          case 'done':
+            break;
+        }
+      }
+    }
+    if (!fullAnswer) {
+      setChatMessages(prev => {
+        const updated = [...prev];
+        if (updated.length > 0) updated[updated.length - 1].content = 'Sorry, I encountered an error.';
+        return updated;
+      });
+    }
+    setIsChatLoading(false);
   };
 
   const handleRunCode = async () => {
@@ -1010,9 +1073,12 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                       <Sparkles className="w-4 h-4 text-white" />
                     </div>
                     <div className="bg-bg border border-border rounded-2xl rounded-tl-none p-5 shadow-sm flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-text3 animate-bounce"></div>
-                      <div className="w-2 h-2 rounded-full bg-text3 animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                      <div className="w-2 h-2 rounded-full bg-text3 animate-bounce" style={{ animationDelay: '0.4s' }}></div>
+                      <span className="text-sm text-text3 font-medium transition-all duration-300">{loadingMessages[loadingMessageIndex]}</span>
+                      <span className="flex gap-1">
+                        <div className="w-1.5 h-1.5 rounded-full bg-text3 animate-bounce"></div>
+                        <div className="w-1.5 h-1.5 rounded-full bg-text3 animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                        <div className="w-1.5 h-1.5 rounded-full bg-text3 animate-bounce" style={{ animationDelay: '0.4s' }}></div>
+                      </span>
                     </div>
                   </div>
                 )}
@@ -1045,9 +1111,26 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                     <Send className="w-5 h-5" />
                   </button>
                 </div>
-                <div className="flex items-center justify-center gap-1.5 opacity-50">
-                  <Sparkles className="w-3 h-3 text-accent" />
-                  <span className="text-[10px] font-bold text-text3 uppercase tracking-[0.2em]">Powered by Synapse AI</span>
+                <div className="flex items-center justify-center gap-3 flex-wrap">
+                  <button
+                    onClick={() => {
+                      const next = chatProvider === 'groq' ? 'openrouter' : 'groq';
+                      setChatProvider(next);
+                      localStorage.setItem('chat_provider', next);
+                    }}
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-[0.08em] transition-all border ${
+                      chatProvider === 'groq'
+                        ? 'bg-yellow-500/10 border-yellow-500/20 text-yellow-600'
+                        : 'bg-blue-500/10 border-blue-500/20 text-blue-600'
+                    }`}
+                  >
+                    <Zap className="w-3 h-3" />
+                    {chatProvider === 'groq' ? 'Groq' : 'OpenRouter'}
+                  </button>
+                  <div className="flex items-center gap-1.5 opacity-40">
+                    <Sparkles className="w-3 h-3 text-accent" />
+                    <span className="text-[10px] font-bold text-text3 uppercase tracking-[0.2em]">Synapse</span>
+                  </div>
                 </div>
               </div>
             </>
