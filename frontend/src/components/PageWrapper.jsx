@@ -63,11 +63,26 @@ const PageWrapper = () => {
     const url = new URL(window.location);
     return url.searchParams.get('page') || 'Home';
   });
-  const [selectedBookId, setSelectedBookId] = useState(null);
-  const [selectedTopic, setSelectedTopic] = useState(null);
-  const [selectedLearningPathId, setSelectedLearningPathId] = useState(null);
-  const [selectedNoteId, setSelectedNoteId] = useState(null);
-  const [selectedPostId, setSelectedPostId] = useState(null);
+  const [selectedBookId, setSelectedBookId] = useState(() => {
+    const url = new URL(window.location);
+    return url.searchParams.get('bookId') || null;
+  });
+  const [selectedTopic, setSelectedTopic] = useState(() => {
+    const url = new URL(window.location);
+    return url.searchParams.get('topic') || null;
+  });
+  const [selectedLearningPathId, setSelectedLearningPathId] = useState(() => {
+    const url = new URL(window.location);
+    return url.searchParams.get('pathId') || null;
+  });
+  const [selectedNoteId, setSelectedNoteId] = useState(() => {
+    const url = new URL(window.location);
+    return url.searchParams.get('noteId') || null;
+  });
+  const [selectedPostId, setSelectedPostId] = useState(() => {
+    const url = new URL(window.location);
+    return url.searchParams.get('postId') || null;
+  });
   const [toastMessage, setToastMessage] = useState(null);
 
   const notify = (msg) => setToastMessage(msg);
@@ -167,12 +182,24 @@ const PageWrapper = () => {
       } else {
         const url = new URL(window.location);
         setCurrentPage(url.searchParams.get('page') || 'Home');
+        setSelectedBookId(url.searchParams.get('bookId') || null);
+        setSelectedTopic(url.searchParams.get('topic') || null);
+        setSelectedLearningPathId(url.searchParams.get('pathId') || null);
+        setSelectedNoteId(url.searchParams.get('noteId') || null);
+        setSelectedPostId(url.searchParams.get('postId') || null);
       }
     };
     window.addEventListener('popstate', handlePopState);
     
     // Set initial state for history if missing
     if (!window.history.state) {
+      const params = new URLSearchParams(window.location.search);
+      params.set('page', currentPage);
+      if (selectedBookId) params.set('bookId', selectedBookId);
+      if (selectedTopic) params.set('topic', selectedTopic);
+      if (selectedLearningPathId) params.set('pathId', selectedLearningPathId);
+      if (selectedNoteId) params.set('noteId', selectedNoteId);
+      if (selectedPostId) params.set('postId', selectedPostId);
       window.history.replaceState({ 
         page: currentPage,
         bookId: selectedBookId,
@@ -180,7 +207,7 @@ const PageWrapper = () => {
         pathId: selectedLearningPathId,
         noteId: selectedNoteId,
         postId: selectedPostId
-      }, '', `${window.location.pathname}?page=${encodeURIComponent(currentPage)}${window.location.hash}`);
+      }, '', `?${params.toString()}`);
     }
     return () => window.removeEventListener('popstate', handlePopState);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -203,10 +230,21 @@ const PageWrapper = () => {
       }
     }
 
+    const buildUrl = (page, bookId, topic, pathId, noteId, postId) => {
+      const params = new URLSearchParams();
+      params.set('page', page);
+      if (bookId) params.set('bookId', bookId);
+      if (topic) params.set('topic', topic);
+      if (pathId) params.set('pathId', pathId);
+      if (noteId) params.set('noteId', noteId);
+      if (postId) params.set('postId', postId);
+      return `?${params.toString()}`;
+    };
+
     if (isReplace) {
-      window.history.replaceState({ page: finalPage, bookId, topic, pathId, noteId, postId }, '', `?page=${encodeURIComponent(finalPage)}`);
+      window.history.replaceState({ page: finalPage, bookId, topic, pathId, noteId, postId }, '', buildUrl(finalPage, bookId, topic, pathId, noteId, postId));
     } else {
-      window.history.pushState({ page: finalPage, bookId, topic, pathId, noteId, postId }, '', `?page=${encodeURIComponent(finalPage)}`);
+      window.history.pushState({ page: finalPage, bookId, topic, pathId, noteId, postId }, '', buildUrl(finalPage, bookId, topic, pathId, noteId, postId));
     }
 
     setCurrentPage(finalPage);
