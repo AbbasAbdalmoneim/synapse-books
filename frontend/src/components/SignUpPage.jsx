@@ -343,7 +343,7 @@ const SignUpPage = ({ onNavigate }) => {
                 <span className="px-4 bg-bg2 text-text3 font-medium">Or continue with</span>
               </div>
             </div>
-            <div id="social-buttons" className="grid grid-cols-3 gap-3">
+            <div id="social-buttons" className="grid grid-cols-2 gap-3">
               <button 
                 type="button" 
                 onClick={handleGoogleLogin}
@@ -353,9 +353,6 @@ const SignUpPage = ({ onNavigate }) => {
               </button>
               <button type="button" onClick={handleGithubLogin} className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group">
                 <i className="fa-brands fa-github text-xl text-text2 group-hover:text-text transition-colors"></i>
-              </button>
-              <button disabled className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group opacity-60 cursor-not-allowed">
-                <i className="fa-brands fa-discord text-xl text-text2 group-hover:text-neon-purple transition-colors"></i>
               </button>
             </div>
             <div id="login-link" className="text-center mt-8">
