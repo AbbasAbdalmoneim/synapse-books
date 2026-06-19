@@ -158,7 +158,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   // Immersive Mode States
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFocusMode, setIsFocusMode] = useState(false);
-  const [readerTheme, setReaderTheme] = useState(localStorage.getItem('reader-theme') || 'light');
+  const [readerTheme, setReaderTheme] = useState(localStorage.getItem('reader-theme') === 'dark' ? 'dark' : 'light');
   const [isHoveringContent, setIsHoveringContent] = useState(false);
   const readerContainerRef = React.useRef(null);
   const pdfViewerRef = React.useRef(null);
@@ -880,12 +880,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <div className="w-4 h-4 rounded-full bg-white border border-border"></div>
               </button>
               <button 
-                onClick={() => handleThemeChange('sepia')}
-                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'sepia' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
-              >
-                <div className="w-4 h-4 rounded-full bg-[#e3e9f0] border border-[#c2cad6]"></div>
-              </button>
-              <button 
                 onClick={() => handleThemeChange('dark')}
                 className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'dark' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
               >
@@ -954,7 +948,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
             className={`transition-all duration-500 relative ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white`} 
             style={{ 
               minWidth: 'min-content',
-              filter: readerTheme === 'dark' ? 'invert(0.9) hue-rotate(180deg)' : readerTheme === 'sepia' ? 'sepia(0.3) contrast(1.1) brightness(0.95)' : 'none'
+              filter: readerTheme === 'dark' ? 'invert(0.9) hue-rotate(180deg)' : 'none'
             }}
           >
             {selectionPopup && (

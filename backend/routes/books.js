@@ -1,5 +1,5 @@
 const express = require('express');
-const { supabase } = require('../lib/supabase');
+const { supabase, supabaseAdmin } = require('../lib/supabase');
 const { authenticate } = require('../middleware/authenticate');
 const { checkDailyQuestCompletion } = require('../lib/quest');
 const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
@@ -240,7 +240,7 @@ router.get('/:id/text', async (req, res, next) => {
 router.get('/:id/bookmarks', authenticate, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from('bookmarks')
       .select('*')
       .eq('book_id', id)
@@ -259,7 +259,7 @@ router.post('/:id/bookmarks', authenticate, async (req, res, next) => {
     const { id } = req.params;
     const { page_number, note } = req.body;
     
-    const { data: existing } = await supabase
+    const { data: existing } = await supabaseAdmin
       .from('bookmarks')
       .select('id')
       .eq('book_id', id)
@@ -269,14 +269,14 @@ router.post('/:id/bookmarks', authenticate, async (req, res, next) => {
       
     if (existing) {
       if (note !== undefined) {
-         const { data, error } = await supabase.from('bookmarks').update({ note }).eq('id', existing.id).select().single();
+         const { data, error } = await supabaseAdmin.from('bookmarks').update({ note }).eq('id', existing.id).select().single();
          if (error) return res.status(500).json({ error: error.message });
          return res.json({ bookmark: data });
       }
       return res.json({ bookmark: existing });
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from('bookmarks')
       .insert({
         book_id: id,
@@ -299,7 +299,7 @@ router.delete('/:id/bookmarks/:page', authenticate, async (req, res, next) => {
   try {
     const { id, page } = req.params;
     
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('bookmarks')
       .delete()
       .eq('book_id', id)
@@ -317,7 +317,7 @@ router.delete('/:id/bookmarks/:page', authenticate, async (req, res, next) => {
 // Get the current user's rating for a specific book
 router.get('/:id/rating', authenticate, async (req, res, next) => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from('book_ratings')
       .select('rating')
       .eq('book_id', req.params.id)
@@ -345,7 +345,7 @@ router.post('/:id/rate', authenticate, async (req, res, next) => {
     }
 
     // Upsert rating using conflict resolution on (book_id, user_id)
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from('book_ratings')
       .upsert({
         book_id: req.params.id,

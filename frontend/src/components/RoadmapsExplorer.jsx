@@ -186,7 +186,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap, onNotify }) => {
         </div>
       </section>
 
-      {/* Footer */}
+      {!isAuthenticated && (
       <footer className="relative bg-bg2 pt-20 pb-10 border-t border-border">
         <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-blue-500 via-purple-600 to-orange-500 opacity-50"></div>
         <div className="max-w-[1440px] mx-auto px-6 lg:px-12 relative z-10">
@@ -242,6 +242,7 @@ const RoadmapsExplorer = ({ onSelectRoadmap, onNotify }) => {
           </div>
         </div>
       </footer>
+      )}
     </div>
   );
 };

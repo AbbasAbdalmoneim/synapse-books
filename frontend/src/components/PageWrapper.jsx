@@ -147,12 +147,14 @@ const PageWrapper = () => {
     }
   };
 
-  // Initial auth checks (only runs when auth state finishes loading)
+  // Initial auth checks
   useEffect(() => {
     if (!loading) {
-      if (!isAuthenticated && !PUBLIC_PAGES.includes(currentPage)) {
-        window.history.replaceState({ page: 'Login' }, '', '?page=Login');
-        setCurrentPage('Login');
+      if (!isAuthenticated) {
+        if (!PUBLIC_PAGES.includes(currentPage)) {
+          window.history.replaceState({ page: 'Login' }, '', '?page=Login');
+          setCurrentPage('Login');
+        }
         setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null); setSelectedPostId(null);
       } else if (isAuthenticated) {
         if (sessionStorage.getItem('synapse_just_signed_up') === 'true') {
@@ -168,7 +170,7 @@ const PageWrapper = () => {
         }
       }
     }
-  }, [loading, isAuthenticated, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loading, isAuthenticated, isAdmin, currentPage]);
 
   useEffect(() => {
     const handlePopState = (e) => {

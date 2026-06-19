@@ -103,11 +103,6 @@ const UserDashboard = ({ onNavigate }) => {
             </h1>
           </div>
           <div className="flex items-center gap-2 md:gap-4">
-            {/* Search Bar - Hidden on small mobile */}
-            <div className="relative hidden sm:block">
-              <input type="text" placeholder="Search..." className="w-40 md:w-80 bg-bg border border-border rounded-full pl-11 pr-4 py-2.5 text-sm text-text placeholder:text-text3 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all" />
-              <i className="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-text3"></i>
-            </div>
             {/* Notification Bell */}
             <button
               ref={(el) => { notifBtnRef.current = el; setTriggerEl(el); }}
