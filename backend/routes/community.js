@@ -166,7 +166,14 @@ router.get('/', optionalAuth, async (req, res, next) => {
       await attachUserData(posts, userId);
     }
 
-    res.json({ posts: posts || [], trending, popular, page, limit });
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const { count: todayActivity } = await supabaseAdmin
+      .from('community_posts')
+      .select('id', { count: 'exact', head: true })
+      .gte('created_at', todayStart.toISOString());
+
+    res.json({ posts: posts || [], trending, popular, page, limit, todayActivity });
   } catch (err) {
     console.error('GET /api/community/posts error:', err.message);
     next(err);

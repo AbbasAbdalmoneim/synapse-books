@@ -99,15 +99,8 @@ const AchievementsPage = () => {
   return (
     <div className="min-h-full bg-bg p-4 md:p-6 space-y-6">
       {/* Page Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-text flex items-center gap-2">
-            <Trophy className="w-6 h-6 text-yellow-500" />
-            Achievements
-          </h1>
-          <p className="text-text2 text-sm mt-1">Track your progress and earn badges</p>
-        </div>
-        {tier && <TierBadge tier={tier} />}
+      <div>
+        <p className="text-[10px] md:text-xs text-text3 font-medium">Track your progress and earn badges</p>
       </div>
 
       {/* Level & XP + Streak + Rank Cards */}

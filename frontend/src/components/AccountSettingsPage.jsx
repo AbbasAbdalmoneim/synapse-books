@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import { apiFetch } from '../lib/api';
 import { 
   Zap, 
@@ -36,6 +37,8 @@ const getInitials = (name) => {
 
 const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
   const { user, refreshUser } = useAuth();
+  const { toggleNotifications, notifUnreadCount, setPanelPosition, setTriggerEl } = useNotifications();
+  const notifBtnRef = useRef(null);
   
   const [activeTab, setActiveTab] = useState('Profile');
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -302,9 +305,24 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
               <p className="text-text3 text-sm mt-1">Manage your profile and preferences</p>
             </div>
             <div className="flex items-center gap-3">
-              <button className="w-10 h-10 rounded-xl bg-bg border border-border hover:bg-bg2 flex items-center justify-center text-text2 transition-all relative">
-                <Bell className="w-5 h-5" />
-                <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
+              <button
+                ref={(el) => { notifBtnRef.current = el; setTriggerEl(el); }}
+                onClick={() => {
+                  const rect = notifBtnRef.current?.getBoundingClientRect();
+                  if (rect) {
+                    setPanelPosition({
+                      top: rect.bottom + 8,
+                      right: window.innerWidth - rect.right,
+                    });
+                  }
+                  toggleNotifications();
+                }}
+                className="relative w-10 h-10 rounded-xl bg-bg border border-border hover:bg-bg2 flex items-center justify-center text-text2 transition-all"
+              >
+                <i className="fa-solid fa-bell text-text2 text-lg"></i>
+                {notifUnreadCount > 0 && (
+                  <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
+                )}
               </button>
               <button className="w-10 h-10 rounded-xl bg-bg border border-border hover:bg-bg2 flex items-center justify-center text-text2 transition-all">
                 <Search className="w-5 h-5" />

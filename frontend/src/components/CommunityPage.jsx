@@ -6,7 +6,7 @@ import { renderContent, CodeBlock, detectLanguage } from '../lib/renderContent';
 import {
   ArrowUp, ArrowDown, MessageSquare, Share2, Bookmark, Flame,
   Plus, X, Loader2, AlertCircle, Send, Hash, Trash2, ChevronDown, ChevronUp,
-  BookmarkCheck, Search, Bold, Italic, Code2, Image as ImageIcon
+  BookmarkCheck, Search, Bold, Italic, Code2, Image as ImageIcon, Activity
 } from 'lucide-react';
 
 const LANGUAGES = [
@@ -105,6 +105,8 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
   const imageInputRef = useRef(null);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeTag, setActiveTag] = useState(null);
+  const [todayActivity, setTodayActivity] = useState(0);
 
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -143,15 +145,22 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
   };
 
   const filteredPosts = useMemo(() => {
-    if (!searchQuery.trim()) return posts;
-    const q = searchQuery.toLowerCase().trim();
-    return posts.filter(p =>
-      p.title?.toLowerCase().includes(q) ||
-      p.content?.toLowerCase().includes(q) ||
-      (p.tags || []).some(t => t.toLowerCase().includes(q)) ||
-      p.author_name?.toLowerCase().includes(q)
-    );
-  }, [posts, searchQuery]);
+    let result = posts;
+    if (activeTag) {
+      const q = activeTag.toLowerCase();
+      result = result.filter(p => (p.tags || []).some(t => t.toLowerCase() === q));
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      result = result.filter(p =>
+        p.title?.toLowerCase().includes(q) ||
+        p.content?.toLowerCase().includes(q) ||
+        (p.tags || []).some(t => t.toLowerCase().includes(q)) ||
+        p.author_name?.toLowerCase().includes(q)
+      );
+    }
+    return result;
+  }, [posts, searchQuery, activeTag]);
 
   const [newTitle, setNewTitle] = useState('');
   const [newContent, setNewContent] = useState('');
@@ -188,6 +197,7 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
       setPosts(data.posts || []);
       setTrendingTopics(data.trending || []);
       setPopularTags(data.popular || []);
+      setTodayActivity(data.todayActivity ?? 0);
     } catch (err) {
       console.error('Fetch posts error:', err);
       setError(err.message);
@@ -604,7 +614,7 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
                 {post.tags?.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-4">
                     {post.tags.map(tag => (
-                      <span key={tag} className="px-3 py-1 bg-bg3 text-text2 rounded-full text-xs font-medium border border-border">#{formatTag(tag)}</span>
+                      <button key={tag} onClick={() => setActiveTag(activeTag === tag ? null : tag)} className="px-3 py-1 bg-bg3 text-text2 rounded-full text-xs font-medium border border-border hover:bg-accent-soft hover:text-accent hover:border-accent/20 transition-all cursor-pointer">#{formatTag(tag)}</button>
                     ))}
                   </div>
                 )}
@@ -685,8 +695,7 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
       <header className="sticky top-0 z-30 bg-bg2/85 backdrop-blur-xl border-b border-border">
         <div className="px-8 py-6 flex items-center justify-between">
           <div>
-            <h1 className="font-display text-3xl font-bold text-text mb-1">Community</h1>
-            <p className="text-text2 text-sm">Connect, share, and learn together</p>
+            <p className="text-[10px] md:text-xs text-text3 font-medium">Connect, share, and learn together</p>
           </div>
           <button
             onClick={() => { if (!requireAuth()) return; setShowCreateModal(true); }}
@@ -749,16 +758,29 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
             </div>
           )}
 
+          {activeTag && (
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-sm text-text2">Filtering by tag:</span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-accent-soft text-accent rounded-full text-sm font-medium border border-accent/20">
+                #{formatTag(activeTag)}
+                <button onClick={() => setActiveTag(null)} className="hover:bg-accent/20 rounded-full p-0.5 transition-all cursor-pointer">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </span>
+              <button onClick={() => setActiveTag(null)} className="text-xs text-text3 hover:text-text transition-colors cursor-pointer underline">Clear filter</button>
+            </div>
+          )}
+
           {!loading && !error && filteredPosts.length === 0 && (
             <div className="flex flex-col items-center justify-center py-20 text-text2">
               <MessageSquare className="w-12 h-12 mb-4 opacity-50" />
               <p className="text-lg font-semibold text-text mb-1">
-                {searchQuery ? 'No posts match your search' : sort === 'mine' ? "You haven't posted yet" : sort === 'saved' ? "You haven't saved any posts yet" : 'No posts yet'}
+                {activeTag ? `No posts tagged #${formatTag(activeTag)}` : searchQuery ? 'No posts match your search' : sort === 'mine' ? "You haven't posted yet" : sort === 'saved' ? "You haven't saved any posts yet" : 'No posts yet'}
               </p>
               <p className="text-sm mb-4">
-                {searchQuery ? 'Try different keywords or clear the search' : sort === 'mine' ? 'Share your thoughts with the community!' : sort === 'saved' ? 'Save posts you find interesting to read later' : 'Be the first to start a discussion!'}
+                {activeTag ? 'Try a different tag or clear the filter' : searchQuery ? 'Try different keywords or clear the search' : sort === 'mine' ? 'Share your thoughts with the community!' : sort === 'saved' ? 'Save posts you find interesting to read later' : 'Be the first to start a discussion!'}
               </p>
-              {!searchQuery && sort !== 'mine' && sort !== 'saved' && (
+              {!activeTag && !searchQuery && sort !== 'mine' && sort !== 'saved' && (
                 <button onClick={() => { if (!requireAuth()) return; setShowCreateModal(true); }} className="px-6 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl font-bold text-white text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all cursor-pointer">
                   Create First Post
                 </button>
@@ -780,16 +802,32 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
                 <p className="text-text3 text-sm text-center py-4">No trending topics yet. Create posts with tags to get started!</p>
               )}
                   {trendingTopics.map((item, i) => (
-                <a key={item.tag} href="#" className="flex items-center justify-between p-3 bg-bg2 hover:bg-bg rounded-xl border border-border hover:border-accent/20 transition-all group">
+                <button key={item.tag} onClick={() => setActiveTag(activeTag === item.tag.slice(1) ? null : item.tag.slice(1))} className="w-full flex items-center justify-between p-3 bg-bg2 hover:bg-bg rounded-xl border border-border hover:border-accent/20 transition-all group cursor-pointer">
                   <div className="flex items-center gap-3">
                     <div className={`w-2 h-2 rounded-full ${TAG_COLORS[i % TAG_COLORS.length]}`} />
                     <span className="text-text2 font-semibold text-sm group-hover:text-accent transition-colors">#{formatTag(item.tag.slice(1))}</span>
                   </div>
                   <span className="text-accent text-xs font-bold">{item.count}</span>
-                </a>
+                </button>
               ))}
             </div>
             <button className="w-full mt-6 py-3 bg-bg hover:bg-bg3 rounded-xl text-sm font-semibold text-text2 transition-all border border-border cursor-pointer">View All Tags</button>
+          </div>
+
+          <div className="bg-bg2/85 backdrop-blur-xl rounded-2xl p-6 border border-border shadow-sm">
+            <div className="flex items-center gap-2 mb-4 text-accent">
+              <Activity className="w-5 h-5" />
+              <h2 className="font-display text-lg font-bold text-text">Today's Activity</h2>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-accent-soft flex items-center justify-center">
+                <MessageSquare className="w-6 h-6 text-accent" />
+              </div>
+              <div>
+                <span className="text-2xl font-bold text-text">{todayActivity}</span>
+                <span className="text-sm text-text3 ml-2">posts today</span>
+              </div>
+            </div>
           </div>
 
           <div className="bg-bg2/85 backdrop-blur-xl rounded-2xl p-6 border border-border shadow-sm">
@@ -799,7 +837,7 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
                 <p className="text-text3 text-sm text-center py-4 w-full">No tags yet. Start tagging your posts!</p>
               )}
               {popularTags.map(tag => (
-                <span key={tag} className="px-3 py-2 bg-accent-soft text-accent rounded-lg text-xs font-medium border border-accent/10 hover:bg-accent-light transition-all cursor-pointer">#{formatTag(tag.slice(1))}</span>
+                <button key={tag} onClick={() => setActiveTag(activeTag === tag.slice(1) ? null : tag.slice(1))} className="px-3 py-2 bg-accent-soft text-accent rounded-lg text-xs font-medium border border-accent/10 hover:bg-accent-light transition-all cursor-pointer">#{formatTag(tag.slice(1))}</button>
               ))}
             </div>
           </div>

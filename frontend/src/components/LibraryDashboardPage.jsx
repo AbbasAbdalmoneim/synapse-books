@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import { 
   Zap, 
   Search, 
-  Bell, 
   Sparkles, 
   Filter, 
   Book, 
@@ -31,6 +31,8 @@ import {
 
 const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotify }) => {
   const { user, isAuthenticated } = useAuth();
+  const { toggleNotifications, notifUnreadCount, setPanelPosition, setTriggerEl } = useNotifications();
+  const notifBtnRef = useRef(null);
   const [genreCounts, setGenreCounts] = useState({ 'UI/UX': 0, 'Cyber Security': 0, 'Data': 0, 'Web': 0, 'Math': 0 });
 
   useEffect(() => {
@@ -147,10 +149,26 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
             <div className="flex items-center gap-3">
               {isAuthenticated ? (
                 <>
-                  <button className="w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl relative transition-all">
-                    <Bell className="w-5 h-5" />
-                    <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-orange-500 rounded-full border-2 border-bg2"></span>
+                  <button
+                    ref={(el) => { notifBtnRef.current = el; setTriggerEl(el); }}
+                    onClick={() => {
+                      const rect = notifBtnRef.current?.getBoundingClientRect();
+                      if (rect) {
+                        setPanelPosition({
+                          top: rect.bottom + 8,
+                          right: window.innerWidth - rect.right,
+                        });
+                      }
+                      toggleNotifications();
+                    }}
+                    className="relative w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl transition-all"
+                  >
+                    <i className="fa-solid fa-bell text-text2 text-lg"></i>
+                    {notifUnreadCount > 0 && (
+                      <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
+                    )}
                   </button>
+
                   {user?.avatar_url ? (
                     <img src={toAbsoluteUrl(user.avatar_url)} alt="User" className="w-10 h-10 rounded-full shadow-sm lg:hidden object-cover" />
                   ) : (

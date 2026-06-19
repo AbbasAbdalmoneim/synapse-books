@@ -10,6 +10,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   const { platform_name } = useSettings();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef(null);
+  const notifBtnRef = useRef(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -53,7 +54,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showUserMenu]);
 
-  const { showNotifications, notifUnreadCount, newNotifToast, panelPosition, toggleNotifications, closeNotifications } = useNotifications();
+  const { showNotifications, notifUnreadCount, newNotifToast, panelPosition, toggleNotifications, closeNotifications, setPanelPosition, setTriggerEl } = useNotifications();
 
   // If onNavigate is not provided (e.g. standard a tag fallback), define a fallback
   const handleNav = (e, pageName) => {
@@ -206,6 +207,32 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
       {/* Main Content Area */}
       <main id="main-content" className="flex-1 overflow-y-auto pt-16 lg:pt-0">
         <div className="min-h-full">
+
+          {!['Dashboard', 'Library', 'Settings'].includes(currentPage) && (
+          <div className="flex items-center justify-between px-4 md:px-6 py-3 bg-bg2/80 backdrop-blur-xl border-b border-border">
+            <h1 className="text-xl md:text-2xl font-display font-bold text-text truncate">{currentPage}</h1>
+            <button
+              ref={(el) => { notifBtnRef.current = el; setTriggerEl(el); }}
+              onClick={() => {
+                const rect = notifBtnRef.current?.getBoundingClientRect();
+                if (rect) {
+                  setPanelPosition({
+                    top: rect.bottom + 8,
+                    right: window.innerWidth - rect.right,
+                  });
+                }
+                toggleNotifications();
+              }}
+              className="relative w-10 h-10 rounded-full bg-bg border border-border hover:bg-bg3 hover:shadow-md flex items-center justify-center transition-all cursor-pointer"
+            >
+              <i className="fa-solid fa-bell text-text2 text-lg"></i>
+              {notifUnreadCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
+              )}
+            </button>
+          </div>
+          )}
+
           {children}
         </div>
       </main>

@@ -82,8 +82,7 @@ const NotesPage = ({ onNavigate }) => {
             <FileText className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="font-display font-bold text-3xl text-text">Your Notes</h1>
-            <p className="text-text3 text-sm">{notes.length} note{notes.length !== 1 ? 's' : ''} across your library</p>
+            <p className="text-[10px] md:text-xs text-text3 font-medium">{notes.length} note{notes.length !== 1 ? 's' : ''} across your library</p>
           </div>
         </div>
 
