@@ -8,6 +8,7 @@ import {
   Target, BookMarked, Award, FileText, Send, MoreHorizontal, Bookmark, Share2
 } from 'lucide-react';
 import { API_BASE } from '../lib/api';
+import { renderContent, CodeBlock } from '../lib/renderContent';
 
 const FALLBACK_PATHS = [
   {
@@ -65,6 +66,27 @@ const difficultyColors = {
   intermediate: 'text-orange border-orange/30 bg-orange/10',
   advanced: 'text-pink border-pink/30 bg-pink/10',
 };
+
+function formatTag(tag) {
+  return tag
+    .split(/[\s_\-./]+/)
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
+
+function timeAgo(dateStr) {
+  const now = Date.now();
+  const date = new Date(dateStr).getTime();
+  const diffMs = now - date;
+  const diffMins = Math.floor(diffMs / 60000);
+  if (diffMins < 1) return 'just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return new Date(dateStr).toLocaleDateString();
+}
 
 function SlideUp({ children, delay = 0 }) {
   const ref = useRef(null);
@@ -136,6 +158,11 @@ const HomePage = ({ onNavigate }) => {
   const [activeSection, setActiveSection] = useState('hero');
   const [books, setBooks] = useState([]);
   const [learningPaths, setLearningPaths] = useState(null);
+  const [communityPosts, setCommunityPosts] = useState([]);
+  const [trendingTopics, setTrendingTopics] = useState([]);
+  const [communityStats, setCommunityStats] = useState(null);
+  const [contributors, setContributors] = useState([]);
+  const [featuredComments, setFeaturedComments] = useState([]);
 
   useEffect(() => {
     const sectionIds = ['hero', 'library', 'learning-paths', 'community', 'contact'];
@@ -171,6 +198,45 @@ const HomePage = ({ onNavigate }) => {
       })
       .catch(() => setLearningPaths(FALLBACK_PATHS));
   }, []);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/community/posts?sort=trending&limit=3`)
+      .then(res => res.json())
+      .then(data => {
+        setCommunityPosts(data.posts || []);
+        setTrendingTopics(data.trending || []);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/community/posts/stats`)
+      .then(res => res.json())
+      .then(data => setCommunityStats(data))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/gamification/leaderboard?limit=5`)
+      .then(res => res.json())
+      .then(data => setContributors(data.leaderboard || []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (communityPosts.length > 0) {
+      fetch(`${API_BASE}/api/community/posts/${communityPosts[0].id}/comments`)
+        .then(res => res.json())
+        .then(data => setFeaturedComments(data.comments || []))
+        .catch(() => {});
+    }
+  }, [communityPosts]);
+
+  const formatNumber = (num) => {
+    if (!num) return '0';
+    if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+    return num.toLocaleString();
+  };
 
   const effectivePaths = learningPaths || FALLBACK_PATHS;
 
@@ -350,7 +416,7 @@ const HomePage = ({ onNavigate }) => {
         <section id="hero" className="relative pt-[120px] md:pt-[200px] pb-[80px] md:pb-[140px] overflow-hidden scroll-mt-20">
           <div className="absolute inset-0 opacity-[0.04] pointer-events-none z-0 mix-blend-overlay bg-repeat anim-bg-fade" style={{ backgroundImage: 'url(/brand/pattern-mauve.png)', backgroundSize: '400px' }} />
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(124,109,250,0.2)_0%,transparent_70%)] pointer-events-none animate-gradient anim-bg-fade" />
-          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl grid lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-24 items-center">
+          <div className="w-full mx-auto px-4 md:px-6 lg:px-8 max-w-7xl grid lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-24 items-center">
             <div className="space-y-6 md:space-y-10 relative z-10 text-center lg:text-left">
               <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-accent/30 bg-accent/10 text-[0.7rem] md:text-[0.75rem] text-accent2 font-bold uppercase tracking-[0.15em] anim-badge-drop">
                 <span className="w-2 h-2 rounded-full bg-green animate-pulse" />
@@ -416,7 +482,7 @@ const HomePage = ({ onNavigate }) => {
         <section id="library" className="scroll-mt-20">
           <SlideUp>
             <div className="py-16 md:py-32 bg-bg2/40">
-              <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
+              <div className="w-full mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
                 <div className="mb-12 md:mb-20">
                   <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
                     <div className="space-y-3 md:space-y-4">
@@ -478,7 +544,7 @@ const HomePage = ({ onNavigate }) => {
         <section id="learning-paths" className="scroll-mt-20">
           <SlideUp>
             <div className="py-16 md:py-32">
-              <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
+              <div className="w-full mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
                 <div className="text-center space-y-4 mb-16 md:mb-24">
                   <p className="text-accent text-xs font-bold uppercase tracking-[0.3em]">Learning Paths</p>
                   <h2 className="text-3xl md:text-6xl font-extrabold font-display tracking-tight text-text leading-tight">Choose Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent2 to-pink animate-gradient">Journey</span></h2>
@@ -493,34 +559,36 @@ const HomePage = ({ onNavigate }) => {
                     const steps = path.steps || [];
                     return (
                       <SlideUp key={path.id} delay={i * 100}>
-                        <div className="group relative bg-bg2/80 backdrop-blur-sm border border-border/80 hover:border-accent rounded-[32px] md:rounded-[40px] p-8 md:p-10 hover:-translate-y-1 transition-transform duration-300 overflow-hidden">
+                        <div className="group relative bg-bg2/80 backdrop-blur-sm border border-border/80 hover:border-accent rounded-[32px] md:rounded-[40px] p-8 md:p-10 hover:-translate-y-1 transition-transform duration-300 overflow-hidden flex flex-col h-full">
                           <div className="absolute inset-0 bg-gradient-to-b from-accent/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                           <div className="absolute -top-20 -right-20 w-40 h-40 bg-accent/5 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-500" />
-                          <div className="relative z-10">
+                          <div className="relative z-10 flex flex-col flex-1">
                             <div className="flex items-start justify-between mb-6">
                               <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-accent/10 flex items-center justify-center text-accent group-hover:scale-110 transition-transform duration-300 shadow-lg"><PathIcon className="w-7 h-7 md:w-8 md:h-8" /></div>
                               <span className={`flex items-center gap-1.5 text-[9px] md:text-[10px] font-black uppercase tracking-[0.15em] px-3 py-1.5 rounded-full border ${diffColor}`}>{path.difficulty_level || 'All Levels'}</span>
                             </div>
-                            <h3 className="text-2xl md:text-3xl font-extrabold font-display tracking-tight text-text mb-3 group-hover:text-accent transition-colors duration-300">{path.title}</h3>
-                            <p className="text-text3 text-sm md:text-base leading-relaxed font-medium mb-6 opacity-80">{path.description}</p>
-                            {displayTags.length > 0 && (
-                              <div className="flex flex-wrap gap-2 mb-8">
-                                {displayTags.map((tag, ti) => (<span key={ti} className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-accent/10 text-accent/80 border border-accent/10">{tag}</span>))}
-                              </div>
-                            )}
-                            {steps.length > 0 && (
-                              <div className="mb-8 space-y-2">
-                                {steps.map((step, si) => (
-                                  <div key={si} className="flex items-center gap-3">
-                                    <div className={`relative flex items-center justify-center w-6 h-6 rounded-full border-2 shrink-0 ${step.completed ? 'bg-green border-green text-white' : 'border-border/60 bg-bg3/50'}`}>
-                                      {step.completed ? <CheckCircle className="w-4 h-4" /> : <div className="w-2 h-2 rounded-full bg-border/40" />}
-                                      {si < steps.length - 1 && <div className={`absolute top-full left-1/2 -translate-x-1/2 w-px h-2 ${step.completed ? 'bg-green/50' : 'bg-border/30'}`} />}
+                            <div className="flex-1">
+                              <h3 className="text-2xl md:text-3xl font-extrabold font-display tracking-tight text-text mb-3 group-hover:text-accent transition-colors duration-300">{path.title}</h3>
+                              <p className="text-text3 text-sm md:text-base leading-relaxed font-medium mb-6 opacity-80">{path.description}</p>
+                              {displayTags.length > 0 && (
+                                <div className="flex flex-wrap gap-2 mb-8">
+                                  {displayTags.map((tag, ti) => (<span key={ti} className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-accent/10 text-accent/80 border border-accent/10">{tag}</span>))}
+                                </div>
+                              )}
+                              {steps.length > 0 && (
+                                <div className="mb-8 space-y-2">
+                                  {steps.map((step, si) => (
+                                    <div key={si} className="flex items-center gap-3">
+                                      <div className={`relative flex items-center justify-center w-6 h-6 rounded-full border-2 shrink-0 ${step.completed ? 'bg-green border-green text-white' : 'border-border/60 bg-bg3/50'}`}>
+                                        {step.completed ? <CheckCircle className="w-4 h-4" /> : <div className="w-2 h-2 rounded-full bg-border/40" />}
+                                        {si < steps.length - 1 && <div className={`absolute top-full left-1/2 -translate-x-1/2 w-px h-2 ${step.completed ? 'bg-green/50' : 'bg-border/30'}`} />}
+                                      </div>
+                                      <span className={`text-xs md:text-sm font-bold ${step.completed ? 'text-text' : 'text-text3'}`}>{step.title}</span>
                                     </div>
-                                    <span className={`text-xs md:text-sm font-bold ${step.completed ? 'text-text' : 'text-text3'}`}>{step.title}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                             <div className="flex items-center justify-between pt-6 border-t border-border/60">
                               <div className="flex items-center gap-3">
                                 {path.enrolled_count != null && (
@@ -553,7 +621,7 @@ const HomePage = ({ onNavigate }) => {
         <section id="community" className="scroll-mt-20">
           <SlideUp>
             <div className="py-16 md:py-32 bg-bg2/40">
-              <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
+              <div className="w-full mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
                 <div className="text-center space-y-4 mb-16 md:mb-24">
                   <p className="text-accent2 text-xs font-bold uppercase tracking-[0.3em]">Community Hivemind</p>
                   <h2 className="text-3xl md:text-6xl font-extrabold font-display tracking-tight text-text leading-tight">Where Knowledge Multiplies</h2>
@@ -566,19 +634,14 @@ const HomePage = ({ onNavigate }) => {
                     <div className="bg-card border border-border rounded-3xl md:rounded-[32px] p-6 md:p-8 space-y-6 md:space-y-8 shadow-2xl">
                       <h4 className="font-display font-bold text-sm uppercase tracking-[0.2em] text-text2">Trending Topics</h4>
                       <div className="space-y-4 md:space-y-5">
-                        {[
-                          ['#cs-algorithms', '1.2k'],
-                          ['#machine-learning', '987'],
-                          ['#web-development', '856'],
-                          ['#data-science', '743'],
-                          ['#ui-ux-design', '621'],
-                          ['#python-basics', '589'],
-                        ].map(([topic, count], i) => (
+                        {trendingTopics.length > 0 ? trendingTopics.map((topic, i) => (
                           <div key={i} className="flex items-center justify-between group cursor-pointer">
-                            <span className="text-sm font-bold text-accent group-hover:text-accent/80 transition-colors tracking-tight">{topic}</span>
-                            <span className="text-xs font-bold text-text3">{count}</span>
+                            <span className="text-sm font-bold text-accent group-hover:text-accent/80 transition-colors tracking-tight">{topic.tag}</span>
+                            <span className="text-xs font-bold text-text3">{topic.count}</span>
                           </div>
-                        ))}
+                        )) : (
+                          <p className="text-text3 text-sm font-medium">No trending topics yet</p>
+                        )}
                       </div>
                       <button className="w-full py-3 md:py-4 rounded-xl md:rounded-2xl border border-border text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-text3 hover:text-text hover:border-accent/20 transition-all bg-bg2/50">
                         Explore All Topics
@@ -589,13 +652,13 @@ const HomePage = ({ onNavigate }) => {
                       <h4 className="font-display font-bold text-sm uppercase tracking-[0.2em] text-text2">Today's Activity</h4>
                       <div className="space-y-4 md:space-y-5">
                         {[
-                          ['New Posts', '342'],
-                          ['Replies', '1.8k'],
-                          ['Active Users', '4.2k'],
+                          ['New Posts', communityStats?.totalPosts],
+                          ['Replies', communityStats?.totalComments],
+                          ['Active Users', communityStats?.activeUsers],
                         ].map(([label, val], i) => (
                           <div key={i} className="flex items-center justify-between">
                             <span className="text-sm font-bold text-text3 tracking-tight">{label}</span>
-                            <span className="text-base font-extrabold text-text">{val}</span>
+                            <span className="text-base font-extrabold text-text">{val != null ? formatNumber(val) : '...'}</span>
                           </div>
                         ))}
                       </div>
@@ -628,115 +691,126 @@ const HomePage = ({ onNavigate }) => {
                       </div>
                     </div>
 
-                    <div className="bg-card2 border border-border rounded-3xl md:rounded-[40px] p-6 md:p-10 space-y-6 md:space-y-8 shadow-2xl relative group">
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                        <div className="flex items-center gap-4 md:gap-5">
-                          <div className="w-10 h-10 md:w-14 md:h-14 rounded-full bg-gradient-to-br from-[#7c6dfa] to-[#a78bfa] flex items-center justify-center text-white font-extrabold text-base md:text-xl shadow-xl">AR</div>
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2 md:gap-3">
-                              <span className="font-extrabold text-base md:text-lg tracking-tight text-text">Alex Rivera</span>
-                              <span className="text-[8px] md:text-[10px] bg-accent/20 text-accent px-2 py-0.5 md:px-2.5 md:py-1 rounded uppercase font-extrabold tracking-[0.15em]">Expert</span>
+                    {communityPosts.length > 0 ? (() => {
+                      const post = communityPosts[0];
+                      const roleBadge = post.author_role === 'admin' ? { label: 'Admin', color: 'bg-red-500/10 text-red-500 border-red-500/20' }
+                        : post.author_role === 'mentor' ? { label: 'Mentor', color: 'bg-orange-500/10 text-orange-500 border-orange-500/20' }
+                        : null;
+                      return (
+                      <div className="bg-card2 border border-border rounded-3xl md:rounded-[40px] p-6 md:p-10 space-y-6 md:space-y-8 shadow-2xl relative group">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                          <div className="flex items-center gap-4 md:gap-5">
+                            {post.author_avatar ? (
+                              <img src={post.author_avatar} alt={post.author_name} className="w-10 h-10 md:w-14 md:h-14 rounded-full object-cover shadow-xl" />
+                            ) : (
+                              <div className="w-10 h-10 md:w-14 md:h-14 rounded-full bg-gradient-to-br from-[#7c6dfa] to-[#a78bfa] flex items-center justify-center text-white font-extrabold text-base md:text-xl shadow-xl">
+                                {post.author_name?.charAt(0) || '?'}
+                              </div>
+                            )}
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2 md:gap-3">
+                                <span className="font-extrabold text-base md:text-lg tracking-tight text-text">{post.author_name}</span>
+                                {roleBadge && (
+                                  <span className={`text-[8px] md:text-[10px] px-2 py-0.5 md:px-2.5 md:py-1 rounded uppercase font-extrabold tracking-[0.15em] border ${roleBadge.color}`}>{roleBadge.label}</span>
+                                )}
+                              </div>
+                              <span className="text-[8px] md:text-[10px] text-text3 font-bold uppercase tracking-[0.2em] mt-1 block">{timeAgo(post.created_at)}</span>
                             </div>
-                            <span className="text-[8px] md:text-[10px] text-text3 font-bold uppercase tracking-[0.2em] mt-1 block">3h ago</span>
+                          </div>
+                          <div className="flex items-center gap-3 md:gap-4 self-end sm:self-auto">
+                            {post.tags?.length > 0 && (
+                              <span className="text-[8px] md:text-[10px] font-extrabold uppercase tracking-[0.2em] text-accent2 bg-accent/10 px-3 md:px-4 py-1.5 md:py-2 rounded-full border border-accent/20 shadow-inner">#{formatTag(post.tags[0])}</span>
+                            )}
+                            <MoreHorizontal className="w-5 h-5 text-text3 cursor-pointer hover:text-text transition-colors" />
                           </div>
                         </div>
-                        <div className="flex items-center gap-3 md:gap-4 self-end sm:self-auto">
-                           <span className="text-[8px] md:text-[10px] font-extrabold uppercase tracking-[0.2em] text-accent2 bg-accent/10 px-3 md:px-4 py-1.5 md:py-2 rounded-full border border-accent/20 shadow-inner">#cs-algorithms</span>
-                           <MoreHorizontal className="w-5 h-5 text-text3 cursor-pointer hover:text-text transition-colors" />
-                        </div>
-                      </div>
-                      <div className="space-y-4 md:space-y-5">
-                        <h3 className="text-xl md:text-2xl font-extrabold leading-tight tracking-tight text-text">What's the most efficient way to implement a Binary Search Tree in Python?</h3>
-                        <p className="text-text2 text-base md:text-lg leading-relaxed font-medium opacity-90">
-                          I'm building a project that requires fast insertions and lookups. I've implemented a basic BST but wondering if there are optimizations I'm missing. Should I use a balanced tree like AVL or Red-Black instead?
-                        </p>
-                      </div>
-                      <div className="relative group/code">
-                        <div className="absolute top-4 right-4 md:top-5 md:right-6 text-[9px] md:text-[11px] font-extrabold text-accent2 uppercase tracking-[0.2em] z-10 flex items-center gap-2 md:gap-3">
-                           Python <button className="text-text3/60 px-2 py-0.5 md:px-3 md:py-1 bg-bg/50 rounded-lg hover:bg-bg hover:text-text transition-all">Copy</button>
-                        </div>
-                        <pre className="bg-bg border border-border rounded-2xl md:rounded-3xl p-6 md:p-8 font-mono text-[13px] md:text-[15px] text-accent2 overflow-x-auto leading-relaxed shadow-[inset_0_2px_10px_rgba(0,0,0,0.1)]">
-                          <code>{`class Node:\n  def __init__(self, value):\n    self.value = value\n    self.left = None\n    self.right = None`}</code>
-                        </pre>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-6 md:gap-10 pt-4 border-t border-border">
-                        <button className="flex items-center gap-2 text-text3 hover:text-text transition-all text-[10px] md:text-xs font-extrabold uppercase tracking-[0.15em] group-hover:text-accent2"><MessageCircle className="w-4 h-4 md:w-5 md:h-5" /> 24 replies</button>
-                        <button className="flex items-center gap-2 text-text3 hover:text-text transition-all text-[10px] md:text-xs font-extrabold uppercase tracking-[0.15em]"><Bookmark className="w-4 h-4 md:w-5 md:h-5" /> Save</button>
-                        <button className="flex items-center gap-2 text-text3 hover:text-text transition-all text-[10px] md:text-xs font-extrabold uppercase tracking-[0.15em]"><Share2 className="w-4 h-4 md:w-5 md:h-5" /> Share</button>
-                      </div>
-                      <div className="pl-6 md:pl-10 border-l-4 border-accent/20 space-y-4 md:space-y-6 mt-6 md:mt-8">
-                        <div className="flex items-center gap-3 md:gap-4">
-                          <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gradient-to-br from-orange to-pink flex items-center justify-center text-white font-extrabold text-xs shadow-lg">JL</div>
-                          <div>
-                            <div className="flex items-center gap-2 md:gap-3">
-                              <span className="font-extrabold text-xs md:text-sm tracking-tight text-text">Jordan Lee</span>
-                              <span className="text-[8px] md:text-[9px] bg-orange/20 text-orange px-2 py-0.5 rounded uppercase font-extrabold tracking-[0.15em]">Mentor</span>
-                            </div>
-                            <span className="text-[8px] md:text-[10px] text-text3 font-bold uppercase tracking-widest">2h ago</span>
+                        <div className="space-y-4 md:space-y-5">
+                          <h3 className="text-xl md:text-2xl font-extrabold leading-tight tracking-tight text-text">{post.title}</h3>
+                          <div className="text-text2 text-base md:text-lg leading-relaxed font-medium opacity-90 [&_p]:my-1.5">
+                            {renderContent(post.content)}
                           </div>
                         </div>
-                        <p className="text-text2 text-sm md:text-base leading-relaxed font-medium opacity-90">
-                          For most use cases, a self-balancing tree like AVL is the way to go. Python's built-in bisect module is also worth checking out if you're working with sorted lists.
-                        </p>
+                        {post.code && (
+                          <CodeBlock language={post.code_language} code={post.code} />
+                        )}
+                        <div className="flex flex-wrap items-center gap-6 md:gap-10 pt-4 border-t border-border">
+                          <button className="flex items-center gap-2 text-text3 hover:text-text transition-all text-[10px] md:text-xs font-extrabold uppercase tracking-[0.15em] group-hover:text-accent2"><MessageCircle className="w-4 h-4 md:w-5 md:h-5" /> {post.comments_count} {post.comments_count === 1 ? 'reply' : 'replies'}</button>
+                          <button className="flex items-center gap-2 text-text3 hover:text-text transition-all text-[10px] md:text-xs font-extrabold uppercase tracking-[0.15em]"><Bookmark className="w-4 h-4 md:w-5 md:h-5" /> Save</button>
+                          <button className="flex items-center gap-2 text-text3 hover:text-text transition-all text-[10px] md:text-xs font-extrabold uppercase tracking-[0.15em]"><Share2 className="w-4 h-4 md:w-5 md:h-5" /> Share</button>
+                        </div>
+                        {featuredComments.length > 0 && (() => {
+                          const comment = featuredComments[0];
+                          const commentRoleBadge = comment.author_role === 'admin' ? { label: 'Admin', color: 'bg-red-500/10 text-red-500 border-red-500/20' }
+                            : comment.author_role === 'mentor' ? { label: 'Mentor', color: 'bg-orange-500/10 text-orange-500 border-orange-500/20' }
+                            : null;
+                          return (
+                          <div className="pl-6 md:pl-10 border-l-4 border-accent/20 space-y-4 md:space-y-6 mt-6 md:mt-8">
+                            <div className="flex items-center gap-3 md:gap-4">
+                              {comment.author_avatar ? (
+                                <img src={comment.author_avatar} alt={comment.author_name} className="w-8 h-8 md:w-10 md:h-10 rounded-full object-cover shadow-lg" />
+                              ) : (
+                                <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gradient-to-br from-orange to-pink flex items-center justify-center text-white font-extrabold text-xs shadow-lg">
+                                  {comment.author_name?.charAt(0) || '?'}
+                                </div>
+                              )}
+                              <div>
+                                <div className="flex items-center gap-2 md:gap-3">
+                                  <span className="font-extrabold text-xs md:text-sm tracking-tight text-text">{comment.author_name}</span>
+                                  {commentRoleBadge && (
+                                    <span className={`text-[8px] md:text-[9px] px-2 py-0.5 rounded uppercase font-extrabold tracking-[0.15em] border ${commentRoleBadge.color}`}>{commentRoleBadge.label}</span>
+                                  )}
+                                </div>
+                                <span className="text-[8px] md:text-[10px] text-text3 font-bold uppercase tracking-widest">{timeAgo(comment.created_at)}</span>
+                              </div>
+                            </div>
+                            <p className="text-text2 text-sm md:text-base leading-relaxed font-medium opacity-90">{comment.content}</p>
+                          </div>
+                          );
+                        })()}
                       </div>
+                      );
+                    })() : (
+                      <div className="bg-card2 border border-border rounded-3xl md:rounded-[40px] p-6 md:p-10 shadow-2xl">
+                        <p className="text-text3 text-center text-sm font-medium">No community posts yet. Be the first to share!</p>
+                      </div>
+                    )}
+                    <div className="text-center">
+                      <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Community'); }} className="inline-flex items-center gap-3 bg-accent text-white font-extrabold px-8 md:px-12 py-4 md:py-5 rounded-2xl hover:opacity-90 transition-opacity text-sm md:text-base uppercase tracking-[0.2em] shadow-glow group">
+                        Join the Community <ArrowRight className="w-5 h-5 group-hover:translate-x-1.5 transition-transform duration-200" />
+                      </button>
                     </div>
                   </div>
 
-                  {/* Sidebar 2 - Contributors & Challenge */}
+                  {/* Sidebar 2 - Contributors */}
                   <div className="space-y-8 md:space-y-12 order-3">
                     <div className="bg-card border border-border rounded-3xl md:rounded-[40px] p-6 md:p-10 space-y-8 md:space-y-10 shadow-2xl">
                       <h4 className="font-display font-extrabold text-sm uppercase tracking-[0.3em] text-text2">Top Contributors</h4>
                       <div className="space-y-6 md:space-y-8">
-                        {[
-                          { name: 'Sarah Chen', points: '12,847', t: 'accent' },
-                          { name: 'Marcus Lee', points: '11,234', t: 'cyan' },
-                          { name: 'Emily Rodriguez', points: '9,876', t: 'pink' },
-                          { name: 'David Kim', points: '8,432', t: 'orange' },
-                          { name: 'Chris Taylor', points: '7,921', t: 'green' },
-                        ].map((user, i) => (
-                          <div key={i} className="flex items-center gap-4 md:gap-5 group cursor-pointer">
-                            <span className="text-[10px] md:text-xs font-black text-text3 w-4 md:w-5 text-center group-hover:text-text transition-colors">{i + 1}</span>
-                            <div className={`w-9 h-9 md:w-11 md:h-11 rounded-full bg-${user.t}/20 flex items-center justify-center text-${user.t} text-xs md:text-sm font-black border border-${user.t}/20 group-hover:scale-110 transition-transform`}>
-                              {user.name.split(' ').map(n => n[0]).join('')}
-                            </div>
+                        {contributors.length > 0 ? contributors.map((user) => (
+                          <div key={user.id} className="flex items-center gap-4 md:gap-5 group cursor-pointer">
+                            <span className="text-[10px] md:text-xs font-black text-text3 w-4 md:w-5 text-center group-hover:text-text transition-colors">{user.rank}</span>
+                            {user.avatar_url ? (
+                              <img src={user.avatar_url} alt={user.full_name} className="w-9 h-9 md:w-11 md:h-11 rounded-full object-cover border-2 border-accent/20 group-hover:scale-110 transition-transform" />
+                            ) : (
+                              <div className="w-9 h-9 md:w-11 md:h-11 rounded-full bg-accent/20 flex items-center justify-center text-accent text-xs md:text-sm font-black border border-accent/20 group-hover:scale-110 transition-transform">
+                                {user.full_name?.split(' ').map(n => n[0]).join('')}
+                              </div>
+                            )}
                             <div className="flex-1">
-                              <p className="text-sm md:text-base font-black tracking-tight group-hover:text-accent transition-colors text-text">{user.name}</p>
-                              <p className="text-[9px] md:text-[11px] text-text3 font-black uppercase tracking-[0.2em] mt-0.5">{user.points}</p>
+                              <p className="text-sm md:text-base font-black tracking-tight group-hover:text-accent transition-colors text-text">{user.full_name}</p>
+                              <p className="text-[9px] md:text-[11px] text-text3 font-black uppercase tracking-[0.2em] mt-0.5">{user.xp_points?.toLocaleString()} XP</p>
                             </div>
                           </div>
-                        ))}
+                        )) : (
+                          <p className="text-text3 text-sm font-medium">No contributors yet</p>
+                        )}
                       </div>
                       <button className="w-full py-3 md:py-4 rounded-xl md:rounded-2xl border border-border text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-text3 hover:text-text hover:border-accent/20 transition-all bg-bg2/50">
                         View Full Leaderboard
                       </button>
                     </div>
-
-                    <div className="bg-gradient-to-br from-accent/25 to-[#6366f1]/10 border border-accent/20 rounded-3xl md:rounded-[40px] p-6 md:p-10 space-y-6 md:space-y-8 shadow-2xl relative overflow-hidden group">
-                      <div className="absolute -top-10 -right-10 w-32 h-32 bg-accent/20 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-700" />
-                      <div className="flex items-center gap-3 text-accent relative z-10">
-                        <Award className="w-5 h-5 md:w-6 md:h-6 animate-pulse" />
-                        <h4 className="font-display font-extrabold text-sm uppercase tracking-[0.3em]">Weekly Challenge</h4>
-                      </div>
-                      <p className="text-white text-base md:text-lg leading-relaxed font-bold tracking-tight relative z-10">
-                        Implement Dijkstra's algorithm in your favorite language. Best solution wins 500 XP!
-                      </p>
-                      <div className="space-y-1 md:space-y-2 relative z-10">
-                        <p className="text-[9px] md:text-[11px] font-black text-text3 uppercase tracking-[0.4em]">Ends in:</p>
-                        <p className="text-xl md:text-2xl font-black text-accent2 font-display tracking-tighter">2d 14h 32m</p>
-                      </div>
-                      <button className="w-full bg-accent text-white font-black py-3.5 md:py-4.5 rounded-xl md:rounded-2xl shadow-glow transition-all hover:scale-[1.03] active:scale-[0.98] uppercase tracking-[0.3em] text-[10px] md:text-xs relative z-10">
-                        Join Challenge
-                      </button>
-                    </div>
                   </div>
                 </div>
-                <SlideUp delay={200}>
-                  <div className="text-center mt-12 md:mt-16">
-                    <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Community'); }} className="inline-flex items-center gap-3 bg-accent text-white font-extrabold px-8 md:px-12 py-4 md:py-5 rounded-2xl hover:opacity-90 transition-opacity text-sm md:text-base uppercase tracking-[0.2em] shadow-glow group">
-                      Join the Community <ArrowRight className="w-5 h-5 group-hover:translate-x-1.5 transition-transform duration-200" />
-                    </button>
-                  </div>
-                </SlideUp>
               </div>
             </div>
           </SlideUp>
@@ -746,7 +820,7 @@ const HomePage = ({ onNavigate }) => {
         <section id="contact" className="scroll-mt-20">
           <SlideUp>
             <div className="py-16 md:py-32 bg-bg2/20">
-              <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
+              <div className="w-full mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
                 <div className="text-center space-y-4 mb-16 md:mb-24">
                   <p className="text-accent2 text-xs font-bold uppercase tracking-[0.3em]">Get In Touch</p>
                   <h2 className="text-3xl md:text-6xl font-extrabold font-display tracking-tight text-text leading-tight">Let's Build Together</h2>
@@ -806,16 +880,16 @@ const HomePage = ({ onNavigate }) => {
       )}
 
       {/* Footer */}
-      <footer className="relative bg-bg2 pt-20 pb-10 border-t border-border">
+      <footer className="relative bg-bg2 pt-20 pb-10 border-t border-border px-6">
         <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-blue-500 via-purple-600 to-orange-500 opacity-50"></div>
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-12 relative z-10">
+        <div className="max-w-7xl mx-auto relative z-10">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-16">
             <div className="lg:col-span-4 flex flex-col gap-6">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
               </div>
               <p className="text-text2 text-sm leading-relaxed max-w-xs">
-                The definitive AI learning platform for the next generation. Learn smarter, faster, and together.
+                Empower your learning journey with AI-driven paths, interactive books, and a thriving community.
               </p>
               <div className="flex items-center gap-4 mt-2">
                 {[X, Camera, Disc, Globe].map((Icon, i) => (
@@ -828,7 +902,7 @@ const HomePage = ({ onNavigate }) => {
             <div className="lg:col-span-2">
               <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Product</h5>
               <ul className="flex flex-col gap-4">
-                {['Features', 'Pricing', 'Learning Paths', 'Mobile App'].map(item => (
+                {['Learning Paths', 'Library', 'Community', 'Achievements'].map(item => (
                   <li key={item}><a href="#" className="text-text2 hover:text-blue-600 text-sm transition-colors">{item}</a></li>
                 ))}
               </ul>
@@ -836,7 +910,7 @@ const HomePage = ({ onNavigate }) => {
             <div className="lg:col-span-2">
               <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Resources</h5>
               <ul className="flex flex-col gap-4">
-                {['Community', 'Help Center', 'Blog', 'API Docs'].map(item => (
+                {['Help Center', 'Documentation', 'Contact Us', 'Privacy Policy'].map(item => (
                   <li key={item}><a href="#" className="text-text2 hover:text-purple-600 text-sm transition-colors">{item}</a></li>
                 ))}
               </ul>

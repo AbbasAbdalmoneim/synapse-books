@@ -180,6 +180,25 @@ router.get('/', optionalAuth, async (req, res, next) => {
   }
 });
 
+// ── GET /api/community/stats — community statistics ────────────
+router.get('/stats', async (req, res, next) => {
+  try {
+    const [{ count: totalPosts }, { count: totalComments }, { data: postUsers }] = await Promise.all([
+      supabaseAdmin.from('community_posts').select('id', { count: 'exact', head: true }),
+      supabaseAdmin.from('community_comments').select('id', { count: 'exact', head: true }),
+      supabaseAdmin.from('community_posts').select('user_id'),
+    ]);
+
+    const activeUsers = new Set((postUsers || []).map(p => p.user_id)).size;
+
+    res.json({ totalPosts: totalPosts || 0, totalComments: totalComments || 0, activeUsers: activeUsers || 0 });
+  } catch (err) {
+    console.error('GET /api/community/stats error:', err.message);
+    next(err);
+  }
+});
+
+
 // ── GET /api/community/posts/:id — single post with user data ──
 router.get('/:id', optionalAuth, async (req, res, next) => {
   try {

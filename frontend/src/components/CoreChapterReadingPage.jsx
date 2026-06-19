@@ -38,6 +38,8 @@ import {
   AlertCircle,
   CheckCircle,
   Info,
+  Venus,
+  Mars,
 } from 'lucide-react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -1035,10 +1037,30 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               <button onClick={pauseTTS} className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:bg-bg2 transition-all border border-border shrink-0">
                 {ttsState === 'paused' ? <Play className="w-5 h-5 fill-current" /> : <Pause className="w-5 h-5" />}
               </button>
-              <select value={ttsVoice} onChange={e => setTtsVoice(e.target.value)} className="px-3 py-1.5 bg-bg border border-border rounded-xl text-xs font-bold text-text3 focus:outline-none cursor-pointer">
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-              </select>
+              <div className="flex bg-bg border border-border rounded-xl p-0.5 gap-0.5">
+                <button
+                  onClick={() => setTtsVoice('female')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    ttsVoice === 'female'
+                      ? 'bg-gradient-to-r from-accent to-cyan-500 text-white shadow-sm'
+                      : 'text-text3 hover:text-text2'
+                  }`}
+                >
+                  <Venus className="w-3.5 h-3.5" />
+                  Female
+                </button>
+                <button
+                  onClick={() => setTtsVoice('male')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    ttsVoice === 'male'
+                      ? 'bg-gradient-to-r from-accent to-cyan-500 text-white shadow-sm'
+                      : 'text-text3 hover:text-text2'
+                  }`}
+                >
+                  <Mars className="w-3.5 h-3.5" />
+                  Male
+                </button>
+              </div>
             </div>
             <div className="flex items-center gap-3">
               <div className="flex-1 h-1.5 bg-bg3 rounded-full overflow-hidden">
