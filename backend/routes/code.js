@@ -5,27 +5,47 @@ const path = require('path');
 const { exec } = require('child_process');
 const crypto = require('crypto');
 const os = require('os');
+const { authenticate } = require('../middleware/authenticate');
 
-router.post('/run', async (req, res) => {
+const MAX_OUTPUT_SIZE = 64 * 1024; // 64KB
+
+const TIMEOUTS = {
+  python: 10000,
+  javascript: 10000,
+  typescript: 10000,
+  java: 30000,
+  cpp: 30000,
+};
+
+router.post('/run', authenticate, async (req, res) => {
     const { language, code } = req.body;
-    
+
     if (!code) return res.status(400).json({ error: "No code provided" });
-    
+
     const id = crypto.randomUUID();
     const tempDir = path.join(os.tmpdir(), id);
-    fs.mkdirSync(tempDir);
-    
+
     let command = '';
-    
+    const timeout = TIMEOUTS[language] || 10000;
+
     try {
+        fs.mkdirSync(tempDir, { recursive: true });
+
         if (language === 'python') {
             const filePath = path.join(tempDir, 'script.py');
             fs.writeFileSync(filePath, code);
             command = `python3 ${filePath}`;
-        } else if (language === 'java') {
-            const filePath = path.join(tempDir, 'Main.java');
+        } else if (language === 'javascript' || language === 'typescript') {
+            const ext = language === 'typescript' ? 'ts' : 'js';
+            const filePath = path.join(tempDir, `script.${ext}`);
             fs.writeFileSync(filePath, code);
-            command = `cd ${tempDir} && javac Main.java && java Main`;
+            command = `node ${filePath}`;
+        } else if (language === 'java') {
+            const classNameMatch = code.match(/public\s+class\s+(\w+)/);
+            const className = classNameMatch ? classNameMatch[1] : 'Main';
+            const filePath = path.join(tempDir, `${className}.java`);
+            fs.writeFileSync(filePath, code);
+            command = `cd ${tempDir} && javac ${className}.java && java ${className}`;
         } else if (language === 'cpp') {
             const filePath = path.join(tempDir, 'main.cpp');
             fs.writeFileSync(filePath, code);
@@ -34,20 +54,22 @@ router.post('/run', async (req, res) => {
             fs.rmSync(tempDir, { recursive: true, force: true });
             return res.status(400).json({ error: "Unsupported language" });
         }
-        
-        exec(command, { timeout: 5000 }, (error, stdout, stderr) => {
-            // cleanup
+
+        exec(command, { timeout }, (error, stdout, stderr) => {
             try {
                 fs.rmSync(tempDir, { recursive: true, force: true });
             } catch (e) {}
-            
+
+            const output = stdout ? stdout.slice(0, MAX_OUTPUT_SIZE) : '';
+            const errOutput = stderr ? stderr.slice(0, MAX_OUTPUT_SIZE) : '';
+
             if (error) {
                 if (error.killed) {
-                    return res.json({ output: stdout, error: "Execution timed out\n" + (stderr || "") });
+                    return res.json({ output, error: "Execution timed out\n" + (errOutput || "") });
                 }
-                return res.json({ output: stdout, error: stderr || error.message });
+                return res.json({ output, error: errOutput || error.message });
             }
-            res.json({ output: stdout, error: stderr });
+            res.json({ output, error: errOutput });
         });
     } catch (err) {
         try {

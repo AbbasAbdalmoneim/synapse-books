@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { apiFetch, API_BASE } from '../lib/api';
+import CodeEditor from '@uiw/react-textarea-code-editor';
 import { 
   ArrowLeft, 
   Bookmark, 
@@ -26,7 +27,12 @@ import {
   Eye,
   EyeOff,
   List,
-  Zap
+  Zap,
+  Terminal,
+  Loader2,
+  AlertCircle,
+  CheckCircle,
+  Info,
 } from 'lucide-react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -94,6 +100,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [codeContent, setCodeContent] = useState('print("Hello Synapse")');
   const [codeOutput, setCodeOutput] = useState('');
   const [isExecuting, setIsExecuting] = useState(false);
+  const [executionTime, setExecutionTime] = useState(null);
+  const codeOutputRef = useRef(null);
   const messagesEndRef = React.useRef(null);
   const noteSaveTimerRef = React.useRef(null);
   const latestPageRef = React.useRef(pageNumber);
@@ -172,6 +180,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
   const templates = {
     python: 'print("Hello Synapse")',
+    javascript: 'console.log("Hello Synapse");',
+    typescript: 'const greeting: string = "Hello Synapse";\nconsole.log(greeting);',
     java: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello Synapse");\n    }\n}',
     cpp: '#include <iostream>\n\nint main() {\n    std::cout << "Hello Synapse" << std::endl;\n    return 0;\n}'
   };
@@ -180,7 +190,15 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     if (!codeContent.trim() || Object.values(templates).includes(codeContent)) {
       setCodeContent(templates[codeLanguage]);
     }
+    setCodeOutput('');
+    setExecutionTime(null);
   }, [codeLanguage]);
+
+  React.useEffect(() => {
+    if (codeOutput && codeOutputRef.current) {
+      codeOutputRef.current.scrollTop = codeOutputRef.current.scrollHeight;
+    }
+  }, [codeOutput]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -332,20 +350,24 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const handleRunCode = async () => {
     if (!codeContent.trim() || isExecuting) return;
     setIsExecuting(true);
-    setCodeOutput('Running...');
+    setCodeOutput('');
+    setExecutionTime(null);
+    const start = performance.now();
     try {
       const res = await apiFetch('/api/code/run', {
         method: 'POST',
         body: JSON.stringify({ language: codeLanguage, code: codeContent })
       });
       const data = await res.json();
+      setExecutionTime(((performance.now() - start) / 1000).toFixed(2));
       if (data.error && !data.output) {
-        setCodeOutput(`Error:\n${data.error}`);
+        setCodeOutput(data.error);
       } else {
-        setCodeOutput(data.output + (data.error ? `\nError:\n${data.error}` : ''));
+        setCodeOutput(data.output + (data.error ? `\n${data.error}` : ''));
       }
     } catch (err) {
-      setCodeOutput(`Failed to execute code: ${err.message}`);
+      setExecutionTime(((performance.now() - start) / 1000).toFixed(2));
+      setCodeOutput(`Failed to execute code:\n${err.message}`);
     } finally {
       setIsExecuting(false);
     }
@@ -1154,35 +1176,100 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           )}
 
           {activeTab === 'Code' && (
-            <div className="flex-1 p-4 flex flex-col h-full bg-[#1e1e1e] mt-4 rounded-t-3xl border border-gray-800">
-              <div className="flex items-center justify-between mb-2 border-b border-gray-700 pb-2">
+            <div className="flex-1 flex flex-col h-full bg-[#1e1e1e] mt-4 rounded-t-3xl border border-gray-800 overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#3c3c3c] bg-[#252526] shrink-0">
                 <select 
                   value={codeLanguage} 
                   onChange={(e) => setCodeLanguage(e.target.value)}
-                  className="bg-gray-800 text-gray-300 font-mono text-sm border-none outline-none rounded px-2 py-1"
+                  className="bg-[#1e1e1e] text-[#cccccc] font-mono text-xs border border-[#3c3c3c] outline-none rounded-md px-2 py-1.5 cursor-pointer"
                 >
-                  <option value="python">Python</option>
-                  <option value="java">Java</option>
-                  <option value="cpp">C++</option>
+                  <option value="python">🐍 Python</option>
+                  <option value="javascript">📜 JavaScript</option>
+                  <option value="typescript">🔷 TypeScript</option>
+                  <option value="java">☕ Java</option>
+                  <option value="cpp">⚡ C++</option>
                 </select>
-                <button 
-                  onClick={handleRunCode}
-                  disabled={isExecuting}
-                  className="text-cyan-400 text-xs font-bold hover:text-cyan-300 disabled:opacity-50"
-                >
-                  {isExecuting ? 'RUNNING...' : 'RUN'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCodeContent(templates[codeLanguage])}
+                    className="text-[#858585] hover:text-[#cccccc] text-[10px] font-medium uppercase tracking-wider transition-all px-2 py-1 rounded-md hover:bg-[#2d2d2d]"
+                  >
+                    Reset
+                  </button>
+                  <button 
+                    onClick={handleRunCode}
+                    disabled={isExecuting}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0e639c] hover:bg-[#1177bb] text-white text-xs font-semibold transition-all disabled:opacity-40 active:scale-[0.98]"
+                  >
+                    {isExecuting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3 fill-current" />}
+                    {isExecuting ? 'Running...' : 'Run'}
+                  </button>
+                </div>
               </div>
-              <textarea 
-                className="flex-1 w-full bg-transparent text-gray-300 font-mono text-sm focus:outline-none resize-none mb-2"
-                placeholder="Write your code here..."
-                value={codeContent}
-                onChange={(e) => setCodeContent(e.target.value)}
-                spellCheck="false"
-              ></textarea>
-              <div className="h-1/3 bg-black rounded border border-gray-700 p-2 overflow-y-auto">
-                <div className="text-gray-500 text-xs mb-1 font-mono uppercase tracking-wider">Output</div>
-                <pre className="text-green-400 font-mono text-xs whitespace-pre-wrap">{codeOutput}</pre>
+              <div className="flex-1 overflow-hidden">
+                <CodeEditor
+                  value={codeContent}
+                  language={codeLanguage}
+                  onChange={(e) => setCodeContent(e.target.value)}
+                  padding={16}
+                  minHeight="100%"
+                  style={{
+                    fontSize: 13,
+                    fontFamily: "'Fira Code', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace",
+                    backgroundColor: '#1e1e1e',
+                    color: '#d4d4d4',
+                    height: '100%',
+                    overflow: 'auto',
+                  }}
+                  data-color-mode="dark"
+                />
+              </div>
+              <div className="shrink-0 flex flex-col bg-[#1e1e1e] border-t border-[#3c3c3c]" style={{ height: codeOutput ? '140px' : '32px', transition: 'height 0.2s ease' }}>
+                <div className="flex items-center justify-between px-3 py-1 bg-[#252526] border-b border-[#3c3c3c] shrink-0">
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 text-[#cccccc]">
+                      <Terminal className="w-3 h-3" />
+                      <span className="text-[10px] font-semibold uppercase tracking-wider">Output</span>
+                    </div>
+                    {executionTime && (
+                      <span className="text-[9px] text-[#6a6a6a] font-mono">{executionTime}s</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {codeOutput && (codeOutput.startsWith('Failed') || codeOutput.startsWith('Error') || codeOutput.includes('Error:')) ? (
+                      <AlertCircle className="w-2.5 h-2.5 text-red-400" />
+                    ) : codeOutput ? (
+                      <CheckCircle className="w-2.5 h-2.5 text-green-500" />
+                    ) : null}
+                  </div>
+                </div>
+                <div ref={codeOutputRef} className="flex-1 overflow-y-auto p-0">
+                  {codeOutput ? (
+                    <div className="p-3 text-xs leading-relaxed whitespace-pre-wrap font-mono m-0">
+                      {codeOutput.split('\n').map((line, i) => {
+                        const trimmed = line.trim();
+                        const isErrLine = trimmed.startsWith('Error:') || trimmed.startsWith('Traceback') || trimmed.startsWith('  File') || trimmed.endsWith('Error');
+                        return (
+                          <div key={i} className={`${isErrLine ? 'text-red-400' : 'text-[#d4d4d4]'} leading-relaxed`}>
+                            {line || '\u00A0'}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    isExecuting ? (
+                      <div className="flex items-center gap-2 px-3 py-2 text-xs">
+                        <Loader2 className="w-3 h-3 animate-spin text-cyan-400" />
+                        <span className="text-[#6a6a6a] font-mono">Executing...</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 px-3 py-2 text-[10px] text-[#505050] font-mono">
+                        <Info className="w-2.5 h-2.5" />
+                        Press <kbd className="px-1 py-0.5 rounded bg-[#2d2d2d] border border-[#3c3c3c]">Ctrl</kbd>+<kbd className="px-1 py-0.5 rounded bg-[#2d2d2d] border border-[#3c3c3c]">Enter</kbd> to run
+                      </div>
+                    )
+                  )}
+                </div>
               </div>
             </div>
           )}

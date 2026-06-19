@@ -8,7 +8,6 @@ import CommunityPage from './CommunityPage';
 import LibraryDashboardPage from './LibraryDashboardPage';
 import AccountSettingsPage from './AccountSettingsPage';
 import CoreChapterReadingPage from './CoreChapterReadingPage';
-import CodeEditorPage from './CodeEditorPage';
 import ContactPage from './ContactPage';
 import CreatePostPage from './CreatePostPage';
 import LoginPage from './LoginPage';
@@ -35,7 +34,6 @@ import {
   Library, 
   Settings, 
   BookOpen, 
-  Code, 
   Mail, 
   PlusSquare, 
   LogIn, 
@@ -269,7 +267,6 @@ const PageWrapper = () => {
 
     pages.push(
       { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => handleBack('Library')} /> },
-      { name: 'Editor', icon: <Code className="w-4 h-4" />, component: <CodeEditorPage /> },
       { name: 'Settings', icon: <Settings className="w-4 h-4" />, component: <AccountSettingsPage isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} onNavigate={navigate} /> },
       { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <BookInfoPage bookId={selectedBookId} onBack={() => handleBack('Library')} onStartReading={() => navigateTo('Reading', selectedBookId)} onNavigate={navigateTo} /> },
       { name: 'Post Detail', icon: <MessageSquare className="w-4 h-4" />, hidden: true, component: <PostDetailsPage postId={selectedPostId} onBack={() => handleBack('Community')} onNavigate={navigateTo} /> },
@@ -288,7 +285,7 @@ const PageWrapper = () => {
     );
   }
 
-  const PLACEHOLDER_PAGES = ['Editor'];
+  const PLACEHOLDER_PAGES = [];
   const isPlaceholder = PLACEHOLDER_PAGES.includes(currentPage);
   const CurrentComponent = pages.find(p => p.name === currentPage)?.component || <HomePage onNavigate={navigate} />;
   const renderComponent = isPlaceholder ? (
