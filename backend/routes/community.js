@@ -3,6 +3,16 @@ const { supabaseAdmin } = require('../lib/supabase');
 const { authenticate, optionalAuth } = require('../middleware/authenticate');
 const router = express.Router();
 
+// ── Helper: check if user is admin ───────────────────────────
+async function isAdmin(userId) {
+  const { data } = await supabaseAdmin
+    .from('users')
+    .select('role')
+    .eq('id', userId)
+    .single();
+  return data?.role === 'admin';
+}
+
 // ── Helper: attach avatars to posts (works without auth) ─────
 async function attachAvatars(posts) {
   if (!posts?.length) return;
@@ -163,14 +173,45 @@ router.get('/', optionalAuth, async (req, res, next) => {
   }
 });
 
+// ── GET /api/community/posts/:id — single post with user data ──
+router.get('/:id', optionalAuth, async (req, res, next) => {
+  try {
+    const postId = req.params.id;
+    const userId = req.user?.id;
+
+    const { data: post, error } = await supabaseAdmin
+      .from('community_posts')
+      .select('*')
+      .eq('id', postId)
+      .single();
+
+    if (error || !post) {
+      return res.status(404).json({ error: 'Post not found.' });
+    }
+
+    await attachAvatars([post]);
+    if (userId) {
+      await attachUserData([post], userId);
+    }
+
+    res.json({ post });
+  } catch (err) {
+    console.error('GET /api/community/posts/:id error:', err.message);
+    next(err);
+  }
+});
+
 // ── POST /api/community/posts ─────────────────────────────────
 router.post('/', authenticate, async (req, res, next) => {
   try {
-    const { title, content, tags } = req.body;
+    const { title, content, code, code_language, tags } = req.body;
     const userId = req.user.id;
 
-    if (!title?.trim() || !content?.trim()) {
-      return res.status(400).json({ error: 'Title and content are required.' });
+    if (!title?.trim()) {
+      return res.status(400).json({ error: 'Title is required.' });
+    }
+    if (!content?.trim() && !code?.trim()) {
+      return res.status(400).json({ error: 'Content or code is required.' });
     }
 
     const { data: userData } = await supabaseAdmin
@@ -187,16 +228,20 @@ router.post('/', authenticate, async (req, res, next) => {
       ? tags.split(',').map(t => t.trim().replace(/^#/, '')).filter(Boolean)
       : Array.isArray(tags) ? tags : [];
 
+    const insertData = {
+      user_id: userId,
+      title: title.trim(),
+      content: (content || '').trim(),
+      author_name: authorName,
+      author_role: authorRole,
+      tags: tagArray,
+    };
+    if (code && code.trim()) insertData.code = code.trim();
+    if (code_language) insertData.code_language = code_language;
+
     const { data, error } = await supabaseAdmin
       .from('community_posts')
-      .insert({
-        user_id: userId,
-        title: title.trim(),
-        content: content.trim(),
-        author_name: authorName,
-        author_role: authorRole,
-        tags: tagArray,
-      })
+      .insert(insertData)
       .select()
       .single();
 
@@ -217,20 +262,24 @@ router.delete('/comments/:commentId', authenticate, async (req, res, next) => {
   try {
     const commentId = req.params.commentId;
     const userId = req.user.id;
+    const admin = await isAdmin(userId);
 
     const { data: comment } = await supabaseAdmin
       .from('community_comments')
-      .select('post_id')
+      .select('post_id, user_id')
       .eq('id', commentId)
       .single();
 
     if (!comment) return res.status(404).json({ error: 'Comment not found.' });
 
+    if (!admin && comment.user_id !== userId) {
+      return res.status(403).json({ error: 'You can only delete your own comments.' });
+    }
+
     const { error } = await supabaseAdmin
       .from('community_comments')
       .delete()
-      .eq('id', commentId)
-      .eq('user_id', userId);
+      .eq('id', commentId);
 
     if (error) throw error;
 
@@ -249,6 +298,7 @@ router.delete('/:id', authenticate, async (req, res, next) => {
   try {
     const postId = req.params.id;
     const userId = req.user.id;
+    const admin = await isAdmin(userId);
 
     const { data: post } = await supabaseAdmin
       .from('community_posts')
@@ -257,7 +307,9 @@ router.delete('/:id', authenticate, async (req, res, next) => {
       .single();
 
     if (!post) return res.status(404).json({ error: 'Post not found.' });
-    if (post.user_id !== userId) return res.status(403).json({ error: 'You can only delete your own posts.' });
+    if (!admin && post.user_id !== userId) {
+      return res.status(403).json({ error: 'You can only delete your own posts.' });
+    }
 
     const { error } = await supabaseAdmin.from('community_posts').delete().eq('id', postId);
     if (error) throw error;

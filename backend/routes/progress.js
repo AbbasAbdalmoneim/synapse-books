@@ -3,6 +3,7 @@ const { supabase, supabaseAdmin } = require('../lib/supabase');
 const { authenticate } = require('../middleware/authenticate');
 const { checkDailyQuestCompletion, getStreakBonus } = require('../lib/quest');
 const { checkBadges } = require('../lib/badges');
+const { createNotification } = require('../lib/notifications');
 
 const router = express.Router();
 
@@ -50,6 +51,8 @@ router.post('/update', authenticate, async (req, res, next) => {
         return res.json({ progress: existingProgress, xp_awarded: 0, message: 'Reading too fast' });
       }
     }
+
+    const isFirstBook = !existingProgress;
 
     const completion_pct = book.total_pages > 0
       ? Math.min(current_page / book.total_pages, 1.0)
@@ -101,6 +104,17 @@ router.post('/update', authenticate, async (req, res, next) => {
       await checkDailyQuestCompletion(req.user.id, 'read_10_pages', pagesRead);
       await checkDailyQuestCompletion(req.user.id, 'read_30_pages', pagesRead);
       await checkBadges(req.user.id);
+      await checkLevelUp(req.user.id);
+    }
+
+    // Send "first book" notification
+    if (isFirstBook && !isCompleted) {
+      await createNotification({
+        userId: req.user.id,
+        type: 'book_first',
+        title: '📖 First Book Started!',
+        body: 'You\'ve started reading your first book! Keep going to earn XP.',
+      });
     }
 
     // Award bonus XP for completing a book (not capped)
@@ -109,6 +123,22 @@ router.post('/update', authenticate, async (req, res, next) => {
       await awardXP(req.user.id, 200, 'book_completion', bookBonus);
       await checkDailyQuestCompletion(req.user.id, 'complete_book', 1);
       await checkBadges(req.user.id);
+      await checkLevelUp(req.user.id);
+
+      // Get book title for notification
+      const { data: bookData } = await supabaseAdmin
+        .from('books')
+        .select('title')
+        .eq('id', book_id)
+        .single();
+
+      await createNotification({
+        userId: req.user.id,
+        type: 'book_completed',
+        title: '✅ Book Completed!',
+        body: `Congratulations! You finished "${bookData?.title || 'a book'}"!`,
+        metadata: { book_id },
+      });
     }
 
     // Update streak
@@ -215,6 +245,36 @@ async function awardXP(userId, amount, source = 'reading', streakBonus = 0) {
   }).maybeSingle();
 }
 
+// ── Helper: Check and notify on level up ────────────────────
+async function checkLevelUp(userId) {
+  const { data: user } = await supabaseAdmin
+    .from('users')
+    .select('xp_points, level')
+    .eq('id', userId)
+    .single();
+
+  if (!user) return;
+
+  const calculatedLevel = Math.floor(Math.sqrt(user.xp_points / 50)) + 1;
+  const dbLevel = user.level;
+
+  // Sync level if DB is behind calculation
+  if (calculatedLevel > dbLevel) {
+    await supabaseAdmin
+      .from('users')
+      .update({ level: calculatedLevel, updated_at: new Date().toISOString() })
+      .eq('id', userId);
+
+    await createNotification({
+      userId,
+      type: 'level_up',
+      title: `🎊 Level Up! You're now Level ${calculatedLevel}!`,
+      body: `Keep reading to unlock more achievements and climb the ranks!`,
+      metadata: { level: calculatedLevel, previous_level: dbLevel },
+    });
+  }
+}
+
 // ── Helper: Update user's daily streak ───────────────────────
 async function updateStreak(userId) {
   const today = new Date().toISOString().split('T')[0]; // "YYYY-MM-DD"
@@ -228,7 +288,11 @@ async function updateStreak(userId) {
   if (!streak) return;
 
   const last = streak.last_activity_date;
-  if (last === today) return; // already updated today, skip
+  if (last === today) {
+    // Already updated today — still check for level up
+    await checkLevelUp(userId);
+    return;
+  }
 
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
@@ -237,6 +301,25 @@ async function updateStreak(userId) {
   // If last activity was yesterday → extend streak; otherwise reset to 1
   const newStreak = last === yesterdayStr ? streak.current_streak + 1 : 1;
   const newLongest = Math.max(newStreak, streak.longest_streak);
+
+  // Streak milestone notifications
+  const MILESTONES = [3, 7, 30];
+  const streakMessages = {
+    3: { title: '🔥 3-Day Streak!', body: 'You\'re on fire! Your XP bonus has increased to 1.2x!' },
+    7: { title: '⚡ 7-Day Streak!', body: 'Unstoppable! Your XP bonus is now 1.5x!' },
+    30: { title: '💪 30-Day Streak!', body: 'Dedicated learner! You\'ve earned the ultimate streak bonus!' },
+  };
+
+  if (MILESTONES.includes(newStreak) && newStreak > (streak.current_streak || 0)) {
+    const msg = streakMessages[newStreak];
+    await createNotification({
+      userId,
+      type: 'streak',
+      title: msg.title,
+      body: msg.body,
+      metadata: { streak: newStreak },
+    });
+  }
 
   await supabaseAdmin
     .from('streaks')

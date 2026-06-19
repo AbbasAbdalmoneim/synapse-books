@@ -20,6 +20,8 @@ const visitRoutes = require('./routes/visit');
 const settingsRoutes = require('./routes/settings');
 const analyticsRoutes = require('./routes/analytics');
 const uploadRoutes = require('./routes/upload');
+const notificationsRoutes = require('./routes/notifications');
+const { supabaseAdmin } = require('./lib/supabase');
 const { authenticate } = require('./middleware/authenticate');
 const { requireAdmin } = require('./middleware/requireAdmin');
 const { maintenanceMode } = require('./middleware/maintenanceMode');
@@ -96,6 +98,38 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/visit', visitRoutes);
 app.use('/api/admin/analytics', authenticate, requireAdmin, analyticsRoutes);
 app.use('/api', uploadRoutes);
+app.use('/api/notifications', notificationsRoutes);
+
+// ── Notification Cron: Daily reading reminders ───────────────
+const cron = require('node-cron');
+const { createNotification } = require('./lib/notifications');
+
+cron.schedule('0 14 * * *', async () => {
+  try {
+    const today = new Date().toISOString().split('T')[0];
+
+    const { data: activeUsers } = await supabaseAdmin
+      .from('streaks')
+      .select('user_id')
+      .lt('last_activity_date', today);
+
+    if (!activeUsers || activeUsers.length === 0) return;
+
+    const userIds = [...new Set(activeUsers.map(u => u.user_id))];
+
+    for (const userId of userIds) {
+      await createNotification({
+        userId,
+        type: 'reading_reminder',
+        title: '📚 Time to Read!',
+        body: 'You haven\'t read today. Keep your streak alive and earn XP!',
+      });
+    }
+    console.log(`Sent ${userIds.length} reading reminder notifications`);
+  } catch (err) {
+    console.error('Reading reminder cron error:', err);
+  }
+});
 
 // ── Health Check ──────────────────────────────────────────────
 app.get('/api/health', (req, res) => {

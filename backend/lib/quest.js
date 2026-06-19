@@ -1,4 +1,5 @@
 const { supabaseAdmin } = require('./supabase');
+const { createNotification } = require('./notifications');
 
 // Returns streak XP bonus for a given base amount.
 // 3-6 day streak: +20%. 7+ day streak: +50%.
@@ -85,6 +86,14 @@ async function checkDailyQuestCompletion(userId, actionToTrack, incrementBy) {
     .from('daily_quests')
     .update({ completed: true, claimed: true })
     .eq('id', questRow.id);
+
+  await createNotification({
+    userId,
+    type: 'quest_completed',
+    title: '✅ Daily Quest Complete!',
+    body: `You completed "${def.description}" and earned ${def.reward} XP!`,
+    metadata: { quest_id: questRow.id, action: def.action, reward: def.reward },
+  });
 }
 
 module.exports = { checkDailyQuestCompletion, getStreakBonus };

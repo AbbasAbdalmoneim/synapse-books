@@ -1,216 +1,257 @@
-import React from 'react';
-import { useSettings } from '../context/SettingsContext';
-import { 
-  Zap, 
-  Home, 
-  BookOpen, 
-  BarChart3, 
-  Users, 
-  Trophy, 
-  Bookmark, 
-  Settings, 
-  ChevronDown, 
-  ArrowLeft, 
-  Bold, 
-  Italic, 
-  Link, 
-  Code2, 
-  Image as ImageIcon, 
-  X, 
-  Lightbulb, 
-  CheckCircle2 
-} from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../lib/api';
+import { Code2, X, Loader2, ArrowLeft, Hash, ChevronDown, ChevronRight, Image as ImageIcon, Trash2 } from 'lucide-react';
 
-const CreatePostPage = () => {
-  const { platform_name } = useSettings();
+const LANGUAGES = [
+  { label: 'Python', value: 'python' },
+  { label: 'JavaScript', value: 'javascript' },
+  { label: 'TypeScript', value: 'typescript' },
+  { label: 'JSX', value: 'jsx' },
+  { label: 'TSX', value: 'tsx' },
+  { label: 'HTML', value: 'html' },
+  { label: 'CSS', value: 'css' },
+  { label: 'Java', value: 'java' },
+  { label: 'C++', value: 'cpp' },
+  { label: 'C#', value: 'csharp' },
+  { label: 'Go', value: 'go' },
+  { label: 'Rust', value: 'rust' },
+  { label: 'SQL', value: 'sql' },
+  { label: 'JSON', value: 'json' },
+  { label: 'YAML', value: 'yaml' },
+  { label: 'XML', value: 'xml' },
+  { label: 'Bash', value: 'bash' },
+  { label: 'Ruby', value: 'ruby' },
+  { label: 'PHP', value: 'php' },
+  { label: 'Dart', value: 'dart' },
+  { label: 'Swift', value: 'swift' },
+  { label: 'Kotlin', value: 'kotlin' },
+  { label: 'Scala', value: 'scala' },
+  { label: 'R', value: 'r' },
+];
+
+const CreatePostPage = ({ onBack, onNavigate }) => {
+  const { user } = useAuth();
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [code, setCode] = useState('');
+  const [codeLang, setCodeLang] = useState('python');
+  const [tagInput, setTagInput] = useState('');
+  const [tags, setTags] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+  const [langOpen, setLangOpen] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [uploadedImages, setUploadedImages] = useState([]);
+  const langRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImageUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      const res = await apiFetch('/api/upload', { method: 'POST', body: formData });
+      if (!res.ok) throw new Error('Upload failed');
+      const { url } = await res.json();
+      setUploadedImages(prev => [...prev, url]);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setImageUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const removeImage = (url) => setUploadedImages(prev => prev.filter(u => u !== url));
+
+  useEffect(() => {
+    if (!langOpen) return;
+    const handler = (e) => {
+      if (langRef.current && !langRef.current.contains(e.target)) setLangOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [langOpen]);
+
+  const addTag = (e) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const t = tagInput.trim().replace(/^#/, '');
+      if (t && !tags.includes(t) && tags.length < 5) setTags(prev => [...prev, t]);
+      setTagInput('');
+    }
+  };
+
+  const removeTag = (tag) => setTags(prev => prev.filter(t => t !== tag));
+
+  const handleSubmit = async () => {
+    if (!title.trim()) { setError('Title is required.'); return; }
+    if (!content.trim() && !code.trim()) { setError('Content or code is required.'); return; }
+    setSubmitting(true);
+    setError(null);
+    try {
+      const imageMd = uploadedImages.map(u => `![image](${u})`).join('\n');
+      const finalContent = content.trim() + (imageMd ? '\n\n' + imageMd : '');
+      const res = await apiFetch('/api/community/posts', {
+        method: 'POST',
+        body: JSON.stringify({ title: title.trim(), content: finalContent, code: code.trim(), code_language: codeLang, tags }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to create post');
+      if (onNavigate) onNavigate('Post Detail', null, null, null, false, null, data.post.id);
+      else if (onBack) onBack();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen bg-bg font-inter antialiased selection:bg-purple-100 selection:text-purple-900">
-      
-      {/* Left Sidebar */}
-      <aside className="fixed left-0 top-0 h-full w-72 bg-bg2 border-r border-border flex flex-col shadow-sm z-40">
-        {/* Logo */}
-        <div className="p-6 border-b border-border">
-          <div className="flex items-center gap-3 cursor-pointer group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-base"></i></div><span className="font-display font-bold text-2xl tracking-tight text-text">{platform_name}</span>
-          </div>
+    <div className="max-w-4xl mx-auto px-4 md:px-8 py-6 md:py-10">
+      {onBack && (
+        <button onClick={onBack} className="flex items-center gap-2 text-text3 hover:text-accent transition-all text-sm font-semibold mb-6 cursor-pointer">
+          <ArrowLeft className="w-4 h-4" /> Back to Community
+        </button>
+      )}
+
+      <div className="mb-8">
+        <h1 className="font-display text-3xl md:text-4xl font-bold text-text mb-2">Create a New Post</h1>
+        <p className="text-text2">Share your knowledge, ask questions, or start a discussion.</p>
+      </div>
+
+      <div className="bg-bg2 rounded-2xl p-6 md:p-8 border border-border shadow-sm space-y-7">
+        {error && (
+          <div className="px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500 text-sm">{error}</div>
+        )}
+
+        <div>
+          <label className="block text-sm font-semibold text-text mb-2">Title</label>
+          <input
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+            placeholder="e.g., Is backend engineering hard?"
+            maxLength={200}
+            className="w-full px-4 py-3 text-lg font-medium text-text bg-bg border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all placeholder:text-text3"
+          />
         </div>
 
-        {/* Navigation Links */}
-        <nav className="flex-1 px-4 py-6 space-y-2">
-          {[
-            { name: 'Home', icon: Home, color: 'cyan-500' },
-            { name: 'My Courses', icon: BookOpen, color: 'purple-600' },
-            { name: 'Progress', icon: BarChart3, color: 'orange-500' },
-            { name: 'Community', icon: Users, active: true },
-            { name: 'Achievements', icon: Trophy, color: 'orange-500' },
-            { name: 'Saved', icon: Bookmark, color: 'cyan-500' },
-          ].map((item) => (
-            <a 
-              key={item.name}
-              href="#" 
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all group ${item.active ? 'bg-purple-50 text-purple-700 font-semibold' : 'text-text2 hover:bg-bg'}`}
+        <div>
+          <label className="block text-sm font-semibold text-text mb-2">Content</label>
+          <div className="flex items-center gap-1 mb-1.5">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={imageUploading}
+              className="w-8 h-8 flex items-center justify-center text-text3 hover:text-text hover:bg-bg3 rounded-lg transition-all cursor-pointer disabled:opacity-50"
+              title="Add Image"
             >
-              <item.icon className={`w-5 h-5 ${item.active ? 'text-purple-700' : `text-text3 group-hover:text-${item.color}`} transition-colors`} />
-              <span className="text-sm font-medium">{item.name}</span>
-            </a>
-          ))}
-
-          <div className="pt-4 mt-4 border-t border-border">
-            <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-xl text-text2 hover:bg-bg transition-all group">
-              <Settings className="w-5 h-5 text-text3 group-hover:text-text transition-colors" />
-              <span className="text-sm font-medium">Settings</span>
-            </a>
+              {imageUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-4 h-4" />}
+            </button>
+            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
           </div>
-        </nav>
-
-        {/* User Profile */}
-        <div className="p-4 border-t border-border">
-          <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-bg cursor-pointer transition-all">
-            <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-1.jpg" alt="User" className="w-10 h-10 rounded-full shadow-sm" />
-            <div className="flex-1">
-              <p className="text-sm font-semibold text-text">Sarah Chen</p>
-              <p className="text-xs text-text3">Pro Member</p>
+          <textarea
+            value={content}
+            onChange={e => setContent(e.target.value)}
+            placeholder="Describe your question, idea, or experience..."
+            rows={6}
+            maxLength={10000}
+            className="w-full px-4 py-3 text-base text-text bg-bg border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all placeholder:text-text3 leading-relaxed resize-none"
+          />
+          {uploadedImages.length > 0 && (
+            <div className="flex flex-wrap gap-3 mt-3">
+              {uploadedImages.map(url => (
+                <div key={url} className="relative group">
+                  <img src={url} alt="upload" className="w-24 h-24 object-cover rounded-lg border border-border" />
+                  <button
+                    onClick={() => removeImage(url)}
+                    className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer hover:bg-red-600"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
             </div>
-            <ChevronDown className="w-4 h-4 text-text3" />
-          </div>
+          )}
         </div>
-      </aside>
 
-      {/* Main Content Area */}
-      <main className="flex-1 ml-72">
-        <div className="max-w-4xl mx-auto px-8 py-12">
-          
-          {/* Back Link */}
-          <div className="mb-8">
-            <a href="#" className="inline-flex items-center gap-2 text-text2 hover:text-purple-700 transition-colors group">
-              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-              <span className="text-sm font-medium">Back to Community</span>
-            </a>
-          </div>
-
-          {/* Header */}
-          <div className="mb-10">
-            <h1 className="font-display text-4xl lg:text-5xl font-bold text-text mb-3">Create a New Post</h1>
-            <p className="text-text2 text-lg">Share your knowledge, ask questions, or start a discussion with the community.</p>
-          </div>
-
-          {/* Create Post Form Card */}
-          <div className="bg-bg2/85 backdrop-blur-xl rounded-3xl border border-border shadow-sm p-8 lg:p-10">
-            
-            {/* Title Input */}
-            <div className="mb-8">
-              <label htmlFor="post-title" className="block text-sm font-semibold text-text mb-3">Post Title</label>
-              <input 
-                type="text" 
-                id="post-title"
-                placeholder="Post Title (e.g., Is backend engineering hard?)"
-                className="w-full px-5 py-4 text-lg font-medium text-text bg-bg2 border border-border rounded-2xl focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 transition-all placeholder:text-text3"
-              />
-            </div>
-
-            {/* Formatting Toolbar */}
-            <div className="mb-6 pb-6 border-b border-border">
-              <div className="flex items-center gap-2 flex-wrap">
-                {[
-                  { icon: Bold, label: 'Bold' },
-                  { icon: Italic, label: 'Italic' },
-                  { icon: Link, label: 'Link' },
-                  { icon: Code2, label: 'Code' },
-                  { icon: ImageIcon, label: 'Image' },
-                ].map((btn) => (
-                  <button key={btn.label} className="w-10 h-10 rounded-xl bg-bg hover:bg-bg2 border border-border flex items-center justify-center text-text2 hover:text-text transition-all group">
-                    <btn.icon className="w-4 h-4 group-hover:scale-110 transition-transform" />
+        <div>
+          <label className="block text-sm font-semibold text-text mb-2">Code <span className="text-text3 font-normal">(optional)</span></label>
+          <div ref={langRef} className="relative mb-2">
+            <button
+              type="button"
+              onClick={() => setLangOpen(prev => !prev)}
+              className="flex items-center gap-2 px-3 py-2 bg-bg border border-border rounded-lg text-sm text-text hover:border-accent/50 transition-all cursor-pointer w-full max-w-[200px]"
+            >
+              <Code2 className="w-4 h-4 text-accent" />
+              <span className="font-medium">{LANGUAGES.find(l => l.value === codeLang)?.label || 'Language'}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-text3 ml-auto" />
+            </button>
+            {langOpen && (
+              <div className="absolute top-full left-0 mt-1 z-50 bg-bg2 border border-border rounded-xl shadow-2xl p-1.5 min-w-[180px] max-h-64 overflow-y-auto">
+                {LANGUAGES.map(lang => (
+                  <button
+                    key={lang.value}
+                    type="button"
+                    onClick={() => { setCodeLang(lang.value); setLangOpen(false); }}
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer ${codeLang === lang.value ? 'bg-accent/10 text-accent font-semibold' : 'text-text2 hover:text-text hover:bg-bg3'}`}
+                  >
+                    {lang.label}
                   </button>
                 ))}
               </div>
-            </div>
-
-            {/* Content Textarea */}
-            <div className="mb-8">
-              <label htmlFor="post-content" className="block text-sm font-semibold text-text mb-3">Content</label>
-              <textarea 
-                id="post-content"
-                rows="14"
-                placeholder="What are your thoughts? Share your questions, ideas, or code..."
-                className="w-full px-5 py-4 text-base text-text bg-bg2 border border-border rounded-2xl focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-100 transition-all placeholder:text-text3 leading-relaxed resize-none"
-              ></textarea>
-            </div>
-
-            {/* Tags Section */}
-            <div className="mb-8">
-              <label className="block text-sm font-semibold text-text mb-3">Tags (Optional)</label>
-              <div className="flex flex-wrap gap-2 mb-3">
-                <span className="px-4 py-2 bg-cyan-500/10 text-cyan-600 rounded-xl text-sm font-medium border border-cyan-500/20 flex items-center gap-2">
-                  #machine-learning
-                  <button className="hover:text-cyan-700 transition-colors">
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </span>
-                <span className="px-4 py-2 bg-accent-soft text-purple-700 rounded-xl text-sm font-medium border border-accent/20 flex items-center gap-2">
-                  #python
-                  <button className="hover:text-purple-900 transition-colors">
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </span>
-              </div>
-              <input 
-                type="text" 
-                placeholder="Add tags (press Enter)"
-                className="w-full px-4 py-3 text-sm text-text bg-bg border border-border rounded-xl focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/20 transition-all placeholder:text-text3"
-              />
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex items-center justify-end gap-4 pt-6 border-t border-border">
-              <a href="#" className="px-6 py-3 text-text2 hover:text-text font-medium text-sm transition-colors">
-                Cancel
-              </a>
-              <button className="px-8 py-3.5 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl font-bold text-white text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all transform hover:-translate-y-0.5">
-                Post
-              </button>
-            </div>
-
+            )}
           </div>
-
-          {/* Tips Section */}
-          <div className="mt-8 bg-accent-soft rounded-3xl border border-accent/10 p-6">
-            <div className="flex gap-4">
-              <div className="shrink-0">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center shadow-lg">
-                  <Lightbulb className="w-6 h-6 text-white" />
-                </div>
-              </div>
-              <div>
-                <h3 className="font-display text-lg font-bold text-text mb-3">Tips for a Great Post</h3>
-                <ul className="space-y-2 text-sm text-text2">
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-purple-600 mt-1 shrink-0" />
-                    <span>Use a clear, descriptive title that summarizes your question or topic</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-purple-600 mt-1 shrink-0" />
-                    <span>Add relevant tags to help others find your post</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-purple-600 mt-1 shrink-0" />
-                    <span>Include code snippets, screenshots, or examples when relevant</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-purple-600 mt-1 shrink-0" />
-                    <span>Be respectful and constructive in your communication</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
+          <textarea
+            value={code}
+            onChange={e => setCode(e.target.value)}
+            placeholder="Paste your code here..."
+            rows={10}
+            className="w-full px-4 py-3 text-sm font-mono text-gray-200 bg-[#1e1e1e] border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all placeholder:text-gray-500 leading-relaxed resize-none"
+            spellCheck={false}
+          />
         </div>
-      </main>
 
+        <div>
+          <label className="block text-sm font-semibold text-text mb-2">Tags <span className="text-text3 font-normal">(max 5)</span></label>
+          <div className="flex flex-wrap gap-2 mb-2">
+            {tags.map(tag => (
+              <span key={tag} className="px-3 py-1.5 bg-accent/10 text-accent rounded-lg text-sm font-medium border border-accent/20 flex items-center gap-1.5">
+                <Hash className="w-3 h-3" />{tag}
+                <button onClick={() => removeTag(tag)} className="hover:text-red-500 transition-colors cursor-pointer"><X className="w-3 h-3" /></button>
+              </span>
+            ))}
+          </div>
+          <input
+            value={tagInput}
+            onChange={e => setTagInput(e.target.value)}
+            onKeyDown={addTag}
+            placeholder="Type a tag and press Enter"
+            disabled={tags.length >= 5}
+            maxLength={30}
+            className="w-full px-4 py-2.5 text-sm text-text bg-bg border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all placeholder:text-text3 disabled:opacity-50"
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+          {onBack && (
+            <button onClick={onBack} className="px-5 py-2.5 text-text3 hover:text-text font-medium text-sm transition-all cursor-pointer">Cancel</button>
+          )}
+          <button
+            onClick={handleSubmit}
+            disabled={submitting || !title.trim() || (!content.trim() && !code.trim())}
+            className="px-6 py-2.5 bg-accent text-white rounded-xl font-semibold text-sm hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
+          >
+            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            {submitting ? 'Posting...' : 'Create Post'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
 
 export default CreatePostPage;
-
-

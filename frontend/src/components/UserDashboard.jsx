@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import { apiFetch } from '../lib/api';
 
 const UserDashboard = ({ onNavigate }) => {
   const { user } = useAuth();
+  const { toggleNotifications, notifUnreadCount, setPanelPosition, setTriggerEl } = useNotifications();
+  const notifBtnRef = useRef(null);
   const [dashboardData, setDashboardData] = useState({
     books: [],
     paths: [],
@@ -106,9 +109,24 @@ const UserDashboard = ({ onNavigate }) => {
               <i className="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-text3"></i>
             </div>
             {/* Notification Bell */}
-            <button className="relative w-10 h-10 md:w-11 md:h-11 rounded-full bg-bg hover:bg-bg2 hover:shadow-md flex items-center justify-center transition-all">
+            <button
+              ref={(el) => { notifBtnRef.current = el; setTriggerEl(el); }}
+              onClick={() => {
+                const rect = notifBtnRef.current?.getBoundingClientRect();
+                if (rect) {
+                  setPanelPosition({
+                    top: rect.bottom + 8,
+                    right: window.innerWidth - rect.right,
+                  });
+                }
+                toggleNotifications();
+              }}
+              className="relative w-10 h-10 md:w-11 md:h-11 rounded-full bg-bg hover:bg-bg2 hover:shadow-md flex items-center justify-center transition-all cursor-pointer"
+            >
               <i className="fa-solid fa-bell text-text2 text-lg"></i>
-              <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-bg2"></span>
+              {notifUnreadCount > 0 && (
+                <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-bg2"></span>
+              )}
             </button>
           </div>
         </header>

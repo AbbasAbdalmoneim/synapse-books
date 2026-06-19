@@ -275,6 +275,27 @@ CREATE TABLE public.xp_transactions (
 CREATE INDEX idx_xp_transactions_user_source_date
   ON public.xp_transactions (user_id, source, created_at);
 
+CREATE TABLE public.notifications (
+  id UUID NOT NULL DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.users(id),
+  type TEXT NOT NULL CHECK (type IN (
+    'welcome', 'level_up', 'achievement', 'streak',
+    'reading_reminder', 'book_completed', 'book_first',
+    'quest_alert', 'quest_completed', 'daily_message'
+  )),
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  is_seen BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT notifications_pkey PRIMARY KEY (id)
+);
+
+CREATE INDEX idx_notifications_user_unseen
+  ON public.notifications (user_id, created_at DESC)
+  WHERE is_seen = false;
+
 CREATE TABLE public.quest_definitions (
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   action text NOT NULL UNIQUE,
