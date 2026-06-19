@@ -19,7 +19,6 @@ import AchievementsPage from './AchievementsPage';
 import NotesPage from './NotesPage';
 import AdminPage from './AdminPage';
 import BookInfoPage from './BookInfoPage';
-import TopicPage from './TopicPage';
 import LearningPathPage from './LearningPathPage';
 import DashboardLayout from './DashboardLayout';
 import NoteDetailPage from './NoteDetailPage';
@@ -272,7 +271,7 @@ const PageWrapper = () => {
   // ── Build the pages array ──────────────────────────────────
   // Public pages (visible to everyone)
   const pages = [
-    { name: 'Home', icon: <Layout className="w-4 h-4" />, public: true, component: <HomePage onNavigate={navigate} /> },
+    { name: 'Home', icon: <Layout className="w-4 h-4" />, public: true, component: <HomePage onNavigate={navigate} isDarkMode={isDarkMode} onThemeToggle={toggleGlobalTheme} /> },
     { name: 'Contact', icon: <Mail className="w-4 h-4" />, public: true, component: <ContactPage onNavigate={navigate} /> },
     { name: 'Library', icon: <Library className="w-4 h-4" />, public: true, component: <LibraryDashboardPage onNavigate={navigateTo} onBookSelect={(bookId) => { if (!isAuthenticated) { notify('Please log in to read this book.'); return; } navigateTo('Book Info', bookId); }} onTopicSelect={(topicId) => { if (!isAuthenticated) { notify('Please log in to explore this topic.'); return; } navigateTo('Topic', null, topicId); }} onNotify={notify} /> },
     { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, public: true, component: <RoadmapsPage onBookSelect={(bookId) => { if (!isAuthenticated) { notify('Please log in to read this book.'); return; } navigateTo('Book Info', bookId); }} onNotify={notify} /> },
@@ -295,15 +294,11 @@ const PageWrapper = () => {
       component: <OnboardingPage onComplete={() => navigateTo('Dashboard')} onThemeChange={setIsDarkMode} />
     });
 
-    if (isAdmin) {
-      pages.push({ name: 'Admin', icon: <ShieldAlert className="w-4 h-4" />, component: <AdminPage onNavigate={navigateTo} onPathSelect={(pathId) => navigateTo('Learning Path', null, null, pathId)} isDarkMode={isDarkMode} onThemeToggle={toggleGlobalTheme} /> });
-    } else {
-      pages.push(
-        { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
-        { name: 'Achievements', icon: <Trophy className="w-4 h-4" />, component: <AchievementsPage /> },
-        { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
-      );
-    }
+    pages.push(
+      { name: 'Dashboard', icon: <BarChart className="w-4 h-4" />, component: <UserDashboard onNavigate={navigateTo} /> },
+      { name: 'Achievements', icon: <Trophy className="w-4 h-4" />, component: <AchievementsPage /> },
+      { name: 'Notes', icon: <FileText className="w-4 h-4" />, component: <NotesPage onNavigate={navigateTo} /> },
+    );
 
     pages.push(
       { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => handleBack('Library')} /> },
@@ -311,7 +306,6 @@ const PageWrapper = () => {
       { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <BookInfoPage bookId={selectedBookId} onBack={() => handleBack('Library')} onStartReading={() => navigateTo('Reading', selectedBookId)} onNavigate={navigateTo} /> },
       { name: 'Post Detail', icon: <MessageSquare className="w-4 h-4" />, hidden: true, component: <PostDetailsPage postId={selectedPostId} onBack={() => handleBack('Community')} onNavigate={navigateTo} /> },
       { name: 'Create Post', icon: <PlusSquare className="w-4 h-4" />, hidden: true, component: <CreatePostPage onBack={() => handleBack('Community')} onNavigate={navigateTo} /> },
-      { name: 'Topic', icon: <Library className="w-4 h-4" />, hidden: true, component: <TopicPage topicId={selectedTopic} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} onBack={() => handleBack('Library')} /> },
       { name: 'Learning Path', icon: <Map className="w-4 h-4" />, hidden: true, component: <LearningPathPage pathId={selectedLearningPathId} onBack={() => handleBack('Learning Paths')} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },
       { name: 'Note Detail', icon: <FileText className="w-4 h-4" />, hidden: true, component: <NoteDetailPage noteId={selectedNoteId} onBack={() => handleBack('Notes')} onNavigate={navigateTo} /> },
       { name: 'Your Library', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <YourLibraryPage onNavigate={navigateTo} /> },
@@ -379,8 +373,9 @@ const PageWrapper = () => {
       {!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) && (
         <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/95 backdrop-blur-xl border-b border-border">
           <div className="flex items-center gap-2 group cursor-pointer" onClick={() => navigate('Home')}>
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
-              <i className="fa-solid fa-brain text-white text-sm"></i>
+            <div className="w-8 h-8 flex items-center justify-center flex-shrink-0">
+              <img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} />
+              <img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} />
             </div>
             <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
           </div>
@@ -409,7 +404,7 @@ const PageWrapper = () => {
       )}
 
       {/* Page Content */}
-      <div className={`flex-1 ${!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) ? 'lg:ml-64' : ''}`}>
+      <div className="flex-1">
         {(['Dashboard', 'Achievements', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library', 'Post Detail', 'Create Post'].includes(currentPage) || (isAuthenticated && ['Library', 'Learning Paths', 'Community', 'Contact'].includes(currentPage))) ? (
           <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
             {renderComponent}

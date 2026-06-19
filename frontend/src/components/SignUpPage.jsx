@@ -131,7 +131,7 @@ const SignUpPage = ({ onNavigate }) => {
         {/* Left Panel */}
         <div id="left-panel" className="hidden lg:flex flex-col justify-center gap-8 px-6">
           <div className="flex items-center gap-3 cursor-pointer group" onClick={() => onNavigate && onNavigate('Home')}>
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-xl"></i></div><span className="font-display font-bold text-3xl tracking-tight text-text">{platform_name}</span>
+            <div className="w-12 h-12 flex items-center justify-center flex-shrink-0"><img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} /><img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} /></div><span className="font-display font-bold text-3xl tracking-tight text-text">{platform_name}</span>
           </div>
           <div>
             <h1 className="font-display font-bold text-5xl lg:text-6xl leading-tight tracking-tight text-text mb-6">
@@ -191,8 +191,9 @@ const SignUpPage = ({ onNavigate }) => {
           <div className="glass-panel rounded-[32px] p-8 lg:p-10 border border-border shadow-glass">
             <div className="text-center mb-8 lg:hidden">
               <div className="flex items-center justify-center gap-3 mb-6 cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-neon-purple">
-                  <i className="fa-solid fa-brain text-2xl text-white"></i>
+                <div className="w-12 h-12 flex items-center justify-center flex-shrink-0">
+                  <img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} />
+                  <img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} />
                 </div>
                 <span className="font-display font-bold text-2xl tracking-tight text-text hover:text-neon-cyan transition-colors">{platform_name}</span>
               </div>

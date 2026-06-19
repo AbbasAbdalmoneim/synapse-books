@@ -122,3 +122,17 @@
   background: #7B1FA2;
 }
 
+/* Theme-specific branding logo visibility */
+.logo-light-theme {
+  display: block !important;
+}
+.logo-dark-theme {
+  display: none !important;
+}
+.dark .logo-light-theme {
+  display: none !important;
+}
+.dark .logo-dark-theme {
+  display: block !important;
+}
+

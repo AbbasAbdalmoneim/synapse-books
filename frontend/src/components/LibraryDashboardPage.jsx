@@ -29,41 +29,82 @@ import {
   Calculator
 } from 'lucide-react';
 
+const topicOptions = [
+  { value: '', label: 'Topic: All' },
+  { value: 'UI/UX', label: 'UI/UX' },
+  { value: 'Cyber Security', label: 'Cyber' },
+  { value: 'Data', label: 'Data' },
+  { value: 'ML', label: 'ML' },
+  { value: 'AI', label: 'AI' },
+  { value: 'Web', label: 'Web' },
+  { value: 'Mobile', label: 'Mobile' },
+  { value: 'Math', label: 'Math' }
+];
+
+const levelOptions = [
+  { value: '', label: 'Level: All' },
+  { value: 'beginner', label: 'Beginner' },
+  { value: 'intermediate', label: 'Intermediate' },
+  { value: 'advanced', label: 'Advanced' }
+];
+
+const CustomSelect = ({ value, onChange, options, placeholder }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const selectedOption = options.find(opt => opt.value === value);
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="px-4 py-2.5 md:py-3 bg-bg2 hover:bg-bg3 border border-border rounded-xl text-xs md:text-sm font-bold text-text hover:border-accent/40 focus:border-accent focus:ring-4 focus:ring-accent/10 focus:outline-none transition-all duration-200 cursor-pointer shadow-sm flex items-center gap-6 min-w-[140px] justify-between hover:scale-[1.01]"
+      >
+        <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
+        <i className={`fa-solid fa-chevron-down text-[10px] text-text3 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+
+      {isOpen && (
+        <div className="absolute top-full left-0 mt-2 w-full min-w-[180px] bg-bg2/95 backdrop-blur-xl border border-border rounded-2xl shadow-xl z-50 overflow-hidden py-1.5 animate-in fade-in slide-in-from-top-2 duration-150">
+          <div className="max-h-60 overflow-y-auto scrollbar-thin scrollbar-thumb-border">
+            {options.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => {
+                  onChange(opt.value);
+                  setIsOpen(false);
+                }}
+                className={`w-full text-left px-4 py-2.5 text-xs md:text-sm transition-colors duration-150 font-bold flex items-center justify-between cursor-pointer
+                  ${value === opt.value 
+                    ? 'bg-accent-soft text-accent' 
+                    : 'text-text2 hover:bg-bg hover:text-text'
+                  }`}
+              >
+                <span>{opt.label}</span>
+                {value === opt.value && <i className="fa-solid fa-check text-xs text-accent" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotify }) => {
   const { user, isAuthenticated } = useAuth();
   const { toggleNotifications, notifUnreadCount, setPanelPosition, setTriggerEl } = useNotifications();
   const notifBtnRef = useRef(null);
-  const [genreCounts, setGenreCounts] = useState({ 'UI/UX': 0, 'Cyber Security': 0, 'Data': 0, 'Web': 0, 'Math': 0 });
-
-  useEffect(() => {
-    apiFetch('/api/books?limit=1000')
-      .then(res => res.json())
-      .then(data => {
-        const counts = { 'UI/UX': 0, 'Cyber Security': 0, 'Data': 0, 'Web': 0, 'Math': 0 };
-        (data.books || []).forEach(book => {
-          const checkMatch = (val) => {
-            if (!val) return false;
-            const arr = [...(book.genres || []), ...(book.tags || [])].map(v => typeof v === 'string' ? v.toLowerCase() : '');
-            return arr.includes(val.toLowerCase());
-          };
-          if (checkMatch('UI/UX')) counts['UI/UX']++;
-          if (checkMatch('Cyber Security') || checkMatch('Cyber')) counts['Cyber Security']++;
-          if (checkMatch('Data')) counts['Data']++;
-          if (checkMatch('Web')) counts['Web']++;
-          if (checkMatch('Math')) counts['Math']++;
-        });
-        setGenreCounts(counts);
-      })
-      .catch(err => console.error('Error fetching genre counts:', err));
-  }, []);
-
-  const categories = [
-    { id: 'UI/UX', title: 'UI/UX', count: `${genreCounts['UI/UX']} books`, icon: Palette, bgClass: 'bg-accent-soft', iconClass: 'text-purple-600', borderClass: 'border-accent/10' },
-    { id: 'Cyber Security', title: 'Cyber', count: `${genreCounts['Cyber Security']} books`, icon: ShieldAlert, bgClass: 'bg-cyan-500/10', iconClass: 'text-cyan-600', borderClass: 'border-cyan-500/10' },
-    { id: 'Data', title: 'Data', count: `${genreCounts['Data']} books`, icon: Database, bgClass: 'bg-accent-soft', iconClass: 'text-purple-600', borderClass: 'border-accent/10' },
-    { id: 'Web', title: 'Web', count: `${genreCounts['Web']} books`, icon: LayoutGrid, bgClass: 'bg-orange-500/10', iconClass: 'text-orange-600', borderClass: 'border-orange-500/10' },
-    { id: 'Math', title: 'Math', count: `${genreCounts['Math']} books`, icon: Calculator, bgClass: 'bg-blue-500/10', iconClass: 'text-blue-600', borderClass: 'border-blue-500/10' },
-  ];
 
   const [books, setBooks] = useState([]);
   const [userBooks, setUserBooks] = useState([]);
@@ -357,28 +398,26 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
         <section className="px-4 md:px-8 lg:px-12 pb-6">
           <div className="max-w-5xl mx-auto">
             <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-8">
-              <div className="flex items-center gap-2 px-3 py-2 bg-bg3 rounded-lg md:rounded-xl text-[10px] md:text-xs font-bold text-text3 uppercase tracking-wider">
-                <Filter className="w-3 md:w-3.5 h-3 md:h-3.5" />
-                Filters
+              <div className="flex items-center gap-2 px-4 py-2.5 md:py-3 bg-accent-soft rounded-xl text-xs font-black text-accent uppercase tracking-widest border border-accent/10">
+                <Filter className="w-3.5 h-3.5 shrink-0" />
+                <span>Filters</span>
               </div>
-              <select value={topicFilter} onChange={e => setTopicFilter(e.target.value)} className="px-3 md:px-4 py-2 md:py-2.5 bg-bg2 border border-border rounded-lg md:rounded-xl text-xs md:text-sm font-bold text-text2 focus:outline-none transition-all cursor-pointer">
-                <option value="">Topic: All</option>
-                <option value="UI/UX">UI/UX</option>
-                <option value="Cyber Security">Cyber</option>
-                <option value="Data">Data</option>
-                <option value="ML">ML</option>
-                <option value="AI">AI</option>
-                <option value="Web">Web</option>
-                <option value="Mobile">Mobile</option>
-                <option value="Math">Math</option>
-              </select>
-              <select value={levelFilter} onChange={e => setLevelFilter(e.target.value)} className="px-3 md:px-4 py-2 md:py-2.5 bg-bg2 border border-border rounded-lg md:rounded-xl text-xs md:text-sm font-bold text-text2 focus:outline-none transition-all cursor-pointer">
-                <option value="">Level: All</option>
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </select>
-              <button onClick={() => { setTopicFilter(''); setLevelFilter(''); }} className="px-3 py-2 text-purple-600 hover:bg-accent-soft rounded-lg md:rounded-xl text-xs md:text-sm font-bold transition-all">
+              <CustomSelect 
+                value={topicFilter} 
+                onChange={setTopicFilter} 
+                options={topicOptions} 
+                placeholder="Topic: All" 
+              />
+              <CustomSelect 
+                value={levelFilter} 
+                onChange={setLevelFilter} 
+                options={levelOptions} 
+                placeholder="Level: All" 
+              />
+              <button 
+                onClick={() => { setTopicFilter(''); setLevelFilter(''); }} 
+                className="px-4 py-2.5 md:py-3 text-text3 hover:text-red-500 hover:bg-red-500/10 rounded-xl text-xs md:text-sm font-bold transition-all cursor-pointer"
+              >
                 Clear
               </button>
             </div>
@@ -563,47 +602,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
           </div>
         </section>
 
-        {/* Categories Section */}
-        <section className="px-4 md:px-8 lg:px-12 pb-12 pt-8 md:pt-12 border-t border-border bg-bg transition-colors duration-300">
-          <div className="max-w-5xl mx-auto">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 mb-8 md:mb-10">
-              <div>
-                <h3 className="text-xl md:text-2xl font-display font-bold text-text mb-1 md:mb-2 leading-tight">Browse by Category</h3>
-                <p className="text-xs md:text-sm text-text3 font-medium">Explore library organized by topic</p>
-              </div>
-              <button className="flex items-center gap-2 text-purple-700 hover:text-cyan-600 transition-colors font-bold text-xs md:text-sm uppercase tracking-wider">
-                View All
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
-              {categories.map((cat, idx) => (
-                <div 
-                  key={idx} 
-                  onClick={() => { 
-                    if (onTopicSelect) {
-                      onTopicSelect(cat.id);
-                    } else {
-                      setTopicFilter(cat.id); 
-                      window.scrollTo({ top: 0, behavior: 'smooth' }); 
-                    }
-                  }}
-                  className={`bg-bg2 rounded-[1.5rem] md:rounded-[2rem] p-4 md:p-8 border ${cat.borderClass} shadow-sm hover:shadow-2xl hover:shadow-purple-500/10 transition-all group cursor-pointer text-center flex flex-col items-center justify-center`}
-                >
-                  <div className={`w-10 h-10 md:w-16 md:h-16 rounded-xl md:rounded-3xl ${cat.bgClass} flex items-center justify-center mb-3 md:mb-6 group-hover:scale-110 transition-transform shadow-sm`}>
-                    <cat.icon className={`w-5 h-5 md:w-8 md:h-8 ${cat.iconClass}`} />
-                  </div>
-                  <h4 className="text-sm md:text-xl font-display font-bold text-text mb-1 md:mb-2 leading-tight truncate w-full">{cat.title}</h4>
-                  <p className="text-[10px] md:text-sm font-medium text-text3 mb-3 md:mb-6">{cat.count}</p>
-                  <div className={`inline-flex items-center ${cat.iconClass} text-[10px] md:text-sm font-bold uppercase tracking-widest transition-all`}>
-                    <span className="hidden sm:inline">Explore</span>
-                    <ArrowRight className="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+
       </div>
     </>
   );

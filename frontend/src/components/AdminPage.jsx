@@ -37,7 +37,8 @@ import {
   ChevronRight,
   Loader2,
   Camera,
-  MessageCircle
+  MessageCircle,
+  Eye
 } from 'lucide-react';
 import LearningPathPage from './LearningPathPage';
 import BookInfoPage from './BookInfoPage';
@@ -685,8 +686,15 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
           <SidebarItem id="analytics" label="Analytics" icon={BarChart3} activeTab={activeTab} setActiveTab={handleTabChange} />
           <SidebarItem id="community" label="Community" icon={MessageCircle} activeTab={activeTab} setActiveTab={handleTabChange} />
           <SidebarItem id="health" label="System Health" icon={Activity} activeTab={activeTab} setActiveTab={handleTabChange} />
-          <div className="pt-4 border-t border-border mt-4">
+          <div className="pt-4 border-t border-border mt-4 flex flex-col gap-2">
             <SidebarItem id="settings" label="Settings" icon={Settings} activeTab={activeTab} setActiveTab={handleTabChange} />
+            <button
+              onClick={() => onNavigate('Dashboard')}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-text2 hover:bg-bg hover:text-text font-medium cursor-pointer"
+            >
+              <Eye className="w-5 h-5 shrink-0 text-accent" />
+              <span>View as User</span>
+            </button>
           </div>
         </nav>
 

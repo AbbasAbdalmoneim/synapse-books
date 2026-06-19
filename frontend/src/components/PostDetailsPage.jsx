@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { renderContent, CodeBlock, detectLanguage } from '../lib/renderContent';
-import { ArrowUp, ArrowDown, MessageSquare, Share2, Bookmark, BookmarkCheck, Send, Loader2, ArrowLeft, Hash, Trash2 } from 'lucide-react';
+import { ArrowUp, ArrowDown, MessageSquare, Share2, Bookmark, BookmarkCheck, Send, Loader2, ArrowLeft, Hash, Trash2, ShieldAlert } from 'lucide-react';
 
 function timeAgo(dateStr) {
   const now = Date.now();
@@ -165,11 +165,21 @@ const PostDetailsPage = ({ postId, onBack, onNavigate }) => {
 
   return (
     <div className="max-w-4xl mx-auto px-4 md:px-8 py-6 md:py-10">
-      {onBack && (
-        <button onClick={onBack} className="flex items-center gap-2 text-text3 hover:text-accent transition-all text-sm font-semibold mb-6 cursor-pointer">
-          <ArrowLeft className="w-4 h-4" /> Back to Community
-        </button>
-      )}
+      <div className="flex items-center justify-between mb-6">
+        {onBack && (
+          <button onClick={onBack} className="flex items-center gap-2 text-text3 hover:text-accent transition-all text-sm font-semibold cursor-pointer">
+            <ArrowLeft className="w-4 h-4" /> Back to Community
+          </button>
+        )}
+        {isAdmin && onNavigate && (
+          <button 
+            onClick={() => onNavigate('Admin')} 
+            className="flex items-center gap-2 px-4 py-2 bg-red-500/10 text-red-500 hover:bg-red-500/20 rounded-xl transition-all text-sm font-bold cursor-pointer"
+          >
+            <ShieldAlert className="w-4 h-4" /> Back to Admin Panel
+          </button>
+        )}
+      </div>
 
       <article className="bg-bg2 rounded-2xl p-6 md:p-8 border border-border shadow-sm mb-6">
         <h1 className="text-text font-bold text-2xl md:text-3xl mb-6 leading-tight">{post.title}</h1>

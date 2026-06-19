@@ -1,8 +1,66 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { apiFetch, toAbsoluteUrl } from '../lib/api';
-import { MessageCircle, Search, Trash2, ChevronDown, ChevronUp, Loader2, ArrowUp, Hash, Calendar, ExternalLink, Eye } from 'lucide-react';
+import { MessageCircle, Search, Trash2, ChevronDown, ChevronUp, Loader2, ArrowUp, Hash, Calendar, ExternalLink, Eye, Check } from 'lucide-react';
 import ConfirmModal from './ConfirmModal';
 import { renderContent, CodeBlock } from '../lib/renderContent';
+
+const sortOptions = [
+  { value: 'new', label: 'Newest' },
+  { value: 'top', label: 'Top Voted' }
+];
+
+const CustomSelect = ({ value, onChange, options, placeholder }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const selectedOption = options.find(opt => opt.value === value);
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="px-4 py-2 bg-bg hover:bg-bg3 border border-border rounded-xl text-xs md:text-sm font-bold text-text hover:border-accent/40 focus:border-accent focus:ring-4 focus:ring-accent/10 focus:outline-none transition-all duration-200 cursor-pointer shadow-sm flex items-center gap-6 min-w-[140px] justify-between hover:scale-[1.01]"
+      >
+        <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
+        <ChevronDown className={`w-4 h-4 text-text3 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+
+      {isOpen && (
+        <div className="absolute top-full right-0 mt-2 w-full min-w-[180px] bg-bg2/95 backdrop-blur-xl border border-border rounded-2xl shadow-xl z-50 overflow-hidden py-1.5 animate-in fade-in slide-in-from-top-2 duration-150">
+          <div className="max-h-60 overflow-y-auto scrollbar-thin scrollbar-thumb-border">
+            {options.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => {
+                  onChange(opt.value);
+                  setIsOpen(false);
+                }}
+                className={`w-full text-left px-4 py-2.5 text-xs md:text-sm transition-colors duration-150 font-bold flex items-center justify-between cursor-pointer
+                  ${value === opt.value 
+                    ? 'bg-accent-soft text-accent' 
+                    : 'text-text2 hover:bg-bg hover:text-text'
+                  }`}
+              >
+                <span>{opt.label}</span>
+                {value === opt.value && <Check className="w-4 h-4 text-accent" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export default function AdminCommunity({ onNavigate }) {
   const [posts, setPosts] = useState([]);
@@ -161,11 +219,7 @@ export default function AdminCommunity({ onNavigate }) {
             <input type="text" value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search posts..." className="w-full md:w-64 bg-bg border border-border rounded-xl pl-10 pr-4 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all" />
           </div>
-          <select value={sort} onChange={e => setSort(e.target.value)}
-            className="bg-bg border border-border rounded-xl px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all">
-            <option value="new">Newest</option>
-            <option value="top">Top Voted</option>
-          </select>
+          <CustomSelect value={sort} onChange={setSort} options={sortOptions} placeholder="Newest" />
         </div>
       </div>
 
@@ -208,11 +262,6 @@ export default function AdminCommunity({ onNavigate }) {
                   <button onClick={() => togglePost(post.id)}
                     className="p-2 text-text3 hover:text-text hover:bg-bg3 rounded-lg transition-all cursor-pointer">
                     {expandedPost === post.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                  </button>
-                  <button onClick={() => { if (onNavigate) onNavigate('Post Detail', null, null, null, false, null, post.id); }}
-                    className="p-2 text-text3 hover:text-accent hover:bg-accent-soft rounded-lg transition-all cursor-pointer"
-                    title="View as user">
-                    <Eye className="w-4 h-4" />
                   </button>
                   <button onClick={() => requestDeletePost(post.id)}
                     className="p-2 text-red-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all cursor-pointer">

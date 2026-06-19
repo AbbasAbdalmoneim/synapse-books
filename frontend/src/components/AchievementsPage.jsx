@@ -100,7 +100,8 @@ const AchievementsPage = () => {
     <div className="min-h-full bg-bg p-4 md:p-6 space-y-6">
       {/* Page Header */}
       <div>
-        <p className="text-[10px] md:text-xs text-text3 font-medium">Track your progress and earn badges</p>
+        <h1 className="text-2xl font-display font-bold text-text mb-1">Achievements</h1>
+        <p className="text-xs text-text3 font-medium">Track your progress and earn badges</p>
       </div>
 
       {/* Level & XP + Streak + Rank Cards */}

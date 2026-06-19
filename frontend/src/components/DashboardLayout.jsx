@@ -2,11 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useNotifications } from '../context/NotificationContext';
-import { Settings, LogOut, ChevronRight, Menu, X, Mail, Bell } from 'lucide-react';
+import { Settings, LogOut, ChevronRight, Menu, X, Mail, Bell, ShieldAlert } from 'lucide-react';
 import NotificationPanel from './NotificationPanel';
 
 const DashboardLayout = ({ children, currentPage, onNavigate }) => {
-  const { user, logout } = useAuth();
+  const { user, logout, isAdmin } = useAuth();
   const { platform_name } = useSettings();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef(null);
@@ -77,13 +77,15 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
 
   return (
     <>
-      <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased relative">
+      <div className="flex flex-col h-screen overflow-hidden w-full">
+        <div className="flex flex-1 overflow-hidden bg-bg font-inter antialiased relative">
         {/* Mobile Header */}
       {currentPage !== 'Create Post' && (
         <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-bg2 border-b border-border flex items-center justify-between px-4 z-[60]">
           <div className="flex items-center gap-2" onClick={(e) => handleNav(e, 'Dashboard')}>
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm">
-              <i className="fa-solid fa-brain text-white text-sm"></i>
+            <div className="w-8 h-8 flex items-center justify-center">
+              <img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} />
+              <img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} />
             </div>
             <span className="font-display font-bold text-lg tracking-tight text-text">{platform_name}</span>
           </div>
@@ -125,8 +127,9 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
           {/* Logo Section */}
           <div className={`h-20 flex items-center border-b border-border transition-all duration-300 ${isCollapsed ? 'justify-center px-0' : 'px-6'}`}>
             <div className="flex items-center gap-2 cursor-pointer group" onClick={(e) => handleNav(e, 'Dashboard')}>
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
-                <i className="fa-solid fa-brain text-white text-sm"></i>
+              <div className="w-8 h-8 flex items-center justify-center flex-shrink-0">
+                <img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} />
+                <img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} />
               </div>
               {!isCollapsed && <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>}
             </div>
@@ -158,6 +161,22 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
               </a>
             ))}
           </nav>
+
+          {/* Back to Admin Button */}
+          {isAdmin && (
+            <div className="px-4 py-2 border-t border-border">
+              <button
+                onClick={(e) => handleNav(e, 'Admin')}
+                className={`w-full flex items-center gap-3 py-3 rounded-xl font-bold transition-all cursor-pointer
+                  bg-red-500 hover:bg-red-600 text-white shadow-md shadow-red-500/10 hover:shadow-red-600/20
+                  ${isCollapsed ? 'justify-center px-0' : 'px-4'}`}
+                title="Back to Admin Panel"
+              >
+                <ShieldAlert className="w-5 h-5 shrink-0" />
+                {!isCollapsed && <span className="truncate">Back to Admin</span>}
+              </button>
+            </div>
+          )}
 
           {/* User Profile */}
           <div className="p-4 border-t border-border">
@@ -214,7 +233,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
       <main id="main-content" className="flex-1 overflow-y-auto pt-16 lg:pt-0">
         <div className="min-h-full">
 
-          {!['Dashboard', 'Library', 'Settings'].includes(currentPage) && (
+          {!['Dashboard', 'Library', 'Settings', 'Book Info', 'Reading', 'Learning Path', 'Note Detail', 'Your Library', 'Post Detail', 'Create Post', 'Achievements'].includes(currentPage) && (
           <div className="flex items-center justify-between px-4 md:px-6 py-3 bg-bg2/80 backdrop-blur-xl border-b border-border">
             <h1 className="text-xl md:text-2xl font-display font-bold text-text truncate">{currentPage}</h1>
             <button
@@ -242,7 +261,8 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
           {children}
         </div>
       </main>
-    </div>
+        </div>
+      </div>
 
     {/* Notification Panel (outside overflow-hidden to avoid clipping) */}
     <NotificationPanel

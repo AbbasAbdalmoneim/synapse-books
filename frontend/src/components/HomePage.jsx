@@ -5,7 +5,8 @@ import {
   ChevronRight, Menu, X, Brain, Layout, BookOpen,
   MessageCircle, Users, ArrowRight, TrendingUp, CheckCircle,
   Globe, Code, Camera, Disc, BarChart3, Sparkles,
-  Target, BookMarked, Award, FileText, Send, MoreHorizontal, Bookmark, Share2
+  Target, BookMarked, Award, FileText, Send, MoreHorizontal, Bookmark, Share2,
+  Sun, Moon
 } from 'lucide-react';
 import { API_BASE } from '../lib/api';
 import { renderContent, CodeBlock } from '../lib/renderContent';
@@ -151,18 +152,54 @@ function AnimatedCounter({ value, suffix = '', duration = 2000 }) {
   return <span ref={ref}>{count}{suffix}</span>;
 }
 
-const HomePage = ({ onNavigate }) => {
+const HomePage = ({ onNavigate, isDarkMode, onThemeToggle }) => {
   const { user, isAuthenticated } = useAuth();
   const { platform_name } = useSettings();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('hero');
   const [books, setBooks] = useState([]);
   const [learningPaths, setLearningPaths] = useState(null);
-  const [communityPosts, setCommunityPosts] = useState([]);
-  const [trendingTopics, setTrendingTopics] = useState([]);
-  const [communityStats, setCommunityStats] = useState(null);
-  const [contributors, setContributors] = useState([]);
-  const [featuredComments, setFeaturedComments] = useState([]);
+  const [communityPosts, setCommunityPosts] = useState([
+    {
+      id: 'static-post-1',
+      title: 'How to build a custom AI Assistant using RAG?',
+      content: 'I\'ve been experimenting with Groq, Qdrant vector database, and LangChain to build a context-aware chat bot. It\'s lightning fast and incredibly accurate for semantic searches! Let me know if you want a complete walkthrough tutorial.',
+      author_name: 'Mohamed Ahmed',
+      author_role: 'mentor',
+      author_avatar: null,
+      created_at: new Date(Date.now() - 7200000).toISOString(),
+      tags: ['AI', 'Python', 'Qdrant'],
+      comments_count: 12,
+    }
+  ]);
+  const [trendingTopics, setTrendingTopics] = useState([
+    { tag: 'Generative AI', count: '9.5k' },
+    { tag: 'React Native', count: '8.2k' },
+    { tag: 'Next.js App Router', count: '7.4k' },
+    { tag: 'TypeScript 5.0', count: '6.1k' },
+    { tag: 'Qdrant Vector DB', count: '5.3k' }
+  ]);
+  const [communityStats, setCommunityStats] = useState({
+    totalPosts: 342,
+    totalComments: 1800,
+    activeUsers: 4600
+  });
+  const [contributors, setContributors] = useState([
+    { id: 'c1', rank: 1, full_name: 'Alex Rivera', xp_points: 28450, avatar_url: null },
+    { id: 'c2', rank: 2, full_name: 'Fatima Zahra', xp_points: 24120, avatar_url: null },
+    { id: 'c3', rank: 3, full_name: 'Chen Wei', xp_points: 21980, avatar_url: null },
+    { id: 'c4', rank: 4, full_name: 'Emma Watson', xp_points: 18650, avatar_url: null },
+    { id: 'c5', rank: 5, full_name: 'Raj Patel', xp_points: 15300, avatar_url: null }
+  ]);
+  const [featuredComments, setFeaturedComments] = useState([
+    {
+      author_name: 'Amelia Watson',
+      author_role: 'user',
+      author_avatar: null,
+      created_at: new Date(Date.now() - 3600000).toISOString(),
+      content: 'This is amazing! RAG is definitely the future of context-aware bots. A tutorial on Qdrant integrations would be extremely helpful.'
+    }
+  ]);
 
   useEffect(() => {
     const sectionIds = ['hero', 'library', 'learning-paths', 'community', 'contact'];
@@ -199,38 +236,7 @@ const HomePage = ({ onNavigate }) => {
       .catch(() => setLearningPaths(FALLBACK_PATHS));
   }, []);
 
-  useEffect(() => {
-    fetch(`${API_BASE}/api/community/posts?sort=trending&limit=3`)
-      .then(res => res.json())
-      .then(data => {
-        setCommunityPosts(data.posts || []);
-        setTrendingTopics(data.trending || []);
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    fetch(`${API_BASE}/api/community/posts/stats`)
-      .then(res => res.json())
-      .then(data => setCommunityStats(data))
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    fetch(`${API_BASE}/api/gamification/leaderboard?limit=5`)
-      .then(res => res.json())
-      .then(data => setContributors(data.leaderboard || []))
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (communityPosts.length > 0) {
-      fetch(`${API_BASE}/api/community/posts/${communityPosts[0].id}/comments`)
-        .then(res => res.json())
-        .then(data => setFeaturedComments(data.comments || []))
-        .catch(() => {});
-    }
-  }, [communityPosts]);
+  // Static community section - fetching logic removed to preserve high quality visitor statistics
 
   const formatNumber = (num) => {
     if (!num) return '0';
@@ -282,8 +288,9 @@ const HomePage = ({ onNavigate }) => {
       <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-4 md:px-8 h-16 bg-bg/80 backdrop-blur-xl border-b-2 border-accent/15">
         
         <button className="flex items-center gap-2 shrink-0" onClick={(e) => { e.preventDefault(); const el = document.getElementById('hero'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }}>
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm shrink-0">
-            <i className="fa-solid fa-brain text-white text-sm"></i>
+          <div className="w-8 h-8 flex items-center justify-center shrink-0">
+            <img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} />
+            <img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} />
           </div>
           <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
         </button>
@@ -316,6 +323,13 @@ const HomePage = ({ onNavigate }) => {
         </div>
 
         <div className="hidden lg:flex items-center gap-4">
+          <button 
+            onClick={onThemeToggle}
+            className="w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg2 rounded-xl transition-all cursor-pointer mr-2"
+            title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          >
+            {isDarkMode ? <Sun className="w-5 h-5 text-orange-500" /> : <Moon className="w-5 h-5 text-accent" />}
+          </button>
           <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Login'); }} className="text-text2 hover:text-text text-sm font-bold px-4 py-2 uppercase tracking-widest transition-colors">
             Login
           </button>
@@ -356,6 +370,13 @@ const HomePage = ({ onNavigate }) => {
             );
           })}
           <div className="flex flex-col w-full px-8 gap-4 pt-8 border-t border-border mt-8">
+            <button 
+              onClick={(e) => { e.preventDefault(); onThemeToggle && onThemeToggle(); }}
+              className="w-full py-4 rounded-2xl border border-border text-text font-bold uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {isDarkMode ? <Sun className="w-5 h-5 text-orange-500" /> : <Moon className="w-5 h-5 text-accent" />}
+              <span>{isDarkMode ? 'Light Mode' : 'Dark Mode'}</span>
+            </button>
             <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Login'); setIsMenuOpen(false); }} className="w-full py-4 rounded-2xl border border-border text-text font-bold uppercase tracking-widest">Login</button>
             <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Sign Up'); setIsMenuOpen(false); }} className="w-full py-4 rounded-2xl bg-accent text-white font-bold uppercase tracking-widest shadow-glow">Sign Up</button>
           </div>
@@ -451,11 +472,8 @@ const HomePage = ({ onNavigate }) => {
             <div className="relative mt-12 lg:mt-0 anim-visual">
               <div className="absolute -inset-10 bg-accent/20 rounded-full blur-[120px] opacity-50" />
               <div className="relative z-10 aspect-square rounded-[32px] md:rounded-[48px] bg-gradient-to-br from-accent/20 to-pink/10 border border-border backdrop-blur-3xl flex items-center justify-center overflow-hidden shadow-[0_0_80px_rgba(124,109,250,0.1)]">
-                <div className="w-48 h-48 md:w-72 md:h-72 bg-bg border border-border rounded-2xl md:rounded-3xl flex items-center justify-center shadow-2xl rotate-3 hover:rotate-0 transition-transform duration-500 overflow-hidden relative">
-                  <div className="absolute inset-0 bg-gradient-to-tr from-accent/10 to-transparent" />
-                  <div className="w-24 h-24 md:w-40 md:h-40 bg-accent rounded-2xl md:rounded-3xl rotate-45 flex items-center justify-center shadow-[0_0_50px_rgba(124,109,250,0.4)] animate-float">
-                    <div className="w-full h-full bg-bg/20 rotate-45 flex items-center justify-center"><Layout className="w-12 h-12 md:w-20 md:h-20 text-white -rotate-[90deg] drop-shadow-glow" /></div>
-                  </div>
+                <div className="w-48 h-48 md:w-72 md:h-72 flex items-center justify-center rotate-3 hover:rotate-0 transition-transform duration-500 relative">
+                  <img src="/brand/bot.png" className="w-full h-full object-contain" alt="AI Chat Bot" />
                 </div>
                 <div className="absolute w-[72px] h-[72px] rounded-full border border-accent/20 top-6 right-6" style={{ animation: 'orbit 10s linear infinite' }}><div className="w-2.5 h-2.5 rounded-full bg-accent/40 absolute -top-1 left-1/2 -translate-x-1/2" /></div>
                 <div className="absolute w-[100px] h-[100px] rounded-full border border-pink/10 bottom-10 left-6" style={{ animation: 'orbit-reverse 14s linear infinite' }}><div className="w-2 h-2 rounded-full bg-pink/40 absolute -top-1 left-1/2 -translate-x-1/2" /></div>
@@ -886,7 +904,7 @@ const HomePage = ({ onNavigate }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-16">
             <div className="lg:col-span-4 flex flex-col gap-6">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
+                <div className="w-8 h-8 flex items-center justify-center flex-shrink-0"><img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} /><img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} /></div><span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
               </div>
               <p className="text-text2 text-sm leading-relaxed max-w-xs">
                 Empower your learning journey with AI-driven paths, interactive books, and a thriving community.

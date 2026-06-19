@@ -219,13 +219,8 @@ const ContactPage = ({ onNavigate }) => {
 
                 {/* Central CTA Card — matching HomePage hero glass card */}
                 <div className="relative z-10 w-full h-full rounded-[32px] md:rounded-[48px] overflow-hidden border border-border bg-gradient-to-br from-accent/20 to-pink/10 backdrop-blur-3xl flex items-center justify-center shadow-[0_0_80px_rgba(124,109,250,0.1)]">
-                  <div className="absolute inset-0 bg-gradient-to-tr from-accent/10 to-transparent" />
-                  <div className="relative z-10 text-center p-8">
-                    <div className="w-24 h-24 bg-accent rounded-full flex items-center justify-center mx-auto mb-6 shadow-[0_0_50px_rgba(124,109,250,0.4)] animate-float">
-                      <Zap className="w-12 h-12 text-white" />
-                    </div>
-                    <p className="text-xl font-display font-bold text-text">Innovation at your fingertips</p>
-                    <p className="text-text3 mt-2">Join 12.4k users today</p>
+                  <div className="w-48 h-48 md:w-72 md:h-72 flex items-center justify-center rotate-3 hover:rotate-0 transition-transform duration-500 relative">
+                    <img src="/brand/bot.png" className="w-full h-full object-contain" alt="AI Chat Bot" />
                   </div>
                 </div>
                 
@@ -392,7 +387,7 @@ const ContactPage = ({ onNavigate }) => {
               
               <div className="relative z-10 space-y-8">
                 <div className="flex items-center justify-center mx-auto">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-xl"></i></div><span className="font-display font-bold text-3xl tracking-tight text-text">{platform_name}</span>
+                  <div className="w-12 h-12 flex items-center justify-center flex-shrink-0"><img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} /><img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} /></div><span className="font-display font-bold text-3xl tracking-tight text-text">{platform_name}</span>
                 </div>              <h2 className="text-4xl md:text-5xl font-bold font-display text-text">Ready to Start Learning?</h2>
                 <p className="text-text2 text-lg max-w-xl mx-auto">
                   Join 50,000+ students already transforming their future with AI-powered education. Your journey begins now.
@@ -419,7 +414,7 @@ const ContactPage = ({ onNavigate }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-16">
             <div className="lg:col-span-4 flex flex-col gap-6">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
+                <div className="w-8 h-8 flex items-center justify-center flex-shrink-0"><img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} /><img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} /></div><span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
               </div>
               <p className="text-text2 text-sm leading-relaxed max-w-xs">
                 The definitive AI learning platform for the next generation. Learn smarter, faster, and together.
