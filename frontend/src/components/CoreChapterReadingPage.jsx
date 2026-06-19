@@ -27,6 +27,8 @@ import {
   ZoomOut,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
+  ChevronDown,
   Maximize2,
   Minimize2,
   Eye,
@@ -56,6 +58,7 @@ import QuizGenerator from './QuizGenerator';
 
 const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [showTutor, setShowTutor] = useState(true);
+  const [showTTS, setShowTTS] = useState(true);
   const [showBookmarksSidebar, setShowBookmarksSidebar] = useState(false);
   const [activeTab, setActiveTab] = useState('AI Tutor');
   const [book, setBook] = useState(null);
@@ -757,13 +760,14 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
       {/* Left Section: Reading Canvas */}
       <div 
+        style={{ direction: 'rtl' }}
         className={`w-full flex-1 flex flex-col bg-bg2 overflow-y-auto border-r border-border ${!isResizing ? 'transition-all duration-500' : ''}`}
         onMouseEnter={() => setIsHoveringContent(true)}
         onMouseLeave={() => setIsHoveringContent(false)}
       >
         
         {/* Top Navigation Bar - Hidden in Focus Mode */}
-        <div className={`sticky top-0 z-40 bg-bg2/80 backdrop-blur-md border-b border-border px-6 lg:px-12 py-4 shadow-sm transition-all duration-500 ${isFocusMode ? '-translate-y-full opacity-0 pointer-events-none absolute w-full' : 'translate-y-0 opacity-100'}`}>
+        <div style={{ direction: 'ltr' }} className={`sticky top-0 z-40 bg-bg2/80 backdrop-blur-md border-b border-border px-6 lg:px-12 py-4 shadow-sm transition-all duration-500 ${isFocusMode ? '-translate-y-full opacity-0 pointer-events-none absolute w-full' : 'translate-y-0 opacity-100'}`}>
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-6">
               <button onClick={onBack} className="flex items-center gap-2 text-text2 hover:text-cyan-500 transition-colors group">
@@ -943,136 +947,155 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
         )}
 
         {/* Reading Content Area */}
-        <div className={`flex-1 overflow-y-auto bg-bg flex justify-center transition-all duration-500 ${isFocusMode ? 'py-0' : 'py-8'}`}>
-          <div
-            ref={pdfViewerRef}
-            onMouseUp={handleTextSelection}
-            className={`transition-all duration-500 relative ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white`} 
-            style={{ 
-              minWidth: 'min-content',
-              filter: readerTheme === 'dark' ? 'invert(0.9) hue-rotate(180deg)' : 'none'
-            }}
-          >
-            {selectionPopup && (
-              <div data-selection-popup
-                className="fixed z-50 flex items-center gap-2 bg-bg2 border border-border rounded-2xl shadow-2xl px-4 py-3 animate-in fade-in zoom-in-75 duration-150"
-                style={{ left: selectionPopup.x - 100, top: selectionPopup.y - 60 }}
-              >
-                <button onClick={askAIAboutSelection} className="flex items-center gap-1.5 px-3 py-1.5 bg-accent-soft text-accent rounded-xl text-xs font-bold hover:bg-accent hover:text-white transition-all">
-                  <Bot className="w-3.5 h-3.5" />
-                  Ask AI
-                </button>
-                <button onClick={() => speakSelection(selectionPopup.text)} className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan-500/10 text-cyan-600 rounded-xl text-xs font-bold hover:bg-cyan-500 hover:text-white transition-all">
-                  <Volume2 className="w-3.5 h-3.5" />
-                  Read Aloud
-                </button>
-              </div>
-            )}
-            {book && (
-              <Document
-                file={`${API_BASE}/api/books/${book.id}/pdf`}
-                onLoadSuccess={onDocumentLoadSuccess}
-                loading={
-                  <div className="flex items-center justify-center p-24 text-text2">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-500 mr-4"></div>
-                    Loading PDF...
-                  </div>
-                }
-              >
-                <Page 
-                  pageNumber={pageNumber} 
-                  scale={scale} 
-                  renderTextLayer={true}
-                  renderAnnotationLayer={true}
-                  className="bg-white"
-                />
-              </Document>
-            )}
-            {!book && (
-              <div className="flex items-center justify-center p-24 text-text2 h-full">
-                No book loaded.
-              </div>
-            )}
+        <div style={{ direction: 'rtl' }} className={`flex-1 overflow-y-auto bg-bg transition-all duration-500 ${isFocusMode ? 'py-0' : 'py-8'}`}>
+          <div style={{ direction: 'ltr' }} className="flex justify-center min-h-full">
+            <div
+              ref={pdfViewerRef}
+              onMouseUp={handleTextSelection}
+              className={`transition-all duration-500 relative ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white`} 
+              style={{ 
+                minWidth: 'min-content',
+                filter: readerTheme === 'dark' ? 'invert(0.9) hue-rotate(180deg)' : 'none'
+              }}
+            >
+              {selectionPopup && (
+                <div data-selection-popup
+                  className="fixed z-50 flex items-center gap-2 bg-bg2 border border-border rounded-2xl shadow-2xl px-4 py-3 animate-in fade-in zoom-in-75 duration-150"
+                  style={{ left: selectionPopup.x - 100, top: selectionPopup.y - 60 }}
+                >
+                  <button onClick={askAIAboutSelection} className="flex items-center gap-1.5 px-3 py-1.5 bg-accent-soft text-accent rounded-xl text-xs font-bold hover:bg-accent hover:text-white transition-all">
+                    <Bot className="w-3.5 h-3.5" />
+                    Ask AI
+                  </button>
+                  <button onClick={() => speakSelection(selectionPopup.text)} className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan-500/10 text-cyan-600 rounded-xl text-xs font-bold hover:bg-cyan-500 hover:text-white transition-all">
+                    <Volume2 className="w-3.5 h-3.5" />
+                    Read Aloud
+                  </button>
+                </div>
+              )}
+              {book && (
+                <Document
+                  file={`${API_BASE}/api/books/${book.id}/pdf`}
+                  onLoadSuccess={onDocumentLoadSuccess}
+                  loading={
+                    <div className="flex items-center justify-center p-24 text-text2">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-500 mr-4"></div>
+                      Loading PDF...
+                    </div>
+                  }
+                >
+                  <Page 
+                    pageNumber={pageNumber} 
+                    scale={scale} 
+                    renderTextLayer={true}
+                    renderAnnotationLayer={true}
+                    className="bg-white"
+                  />
+                </Document>
+              )}
+              {!book && (
+                <div className="flex items-center justify-center p-24 text-text2 h-full">
+                  No book loaded.
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Right Section: Interactive Panel */}
       <div 
-        className={`hidden lg:flex flex-col bg-bg2 shadow-2xl overflow-hidden relative ${!isResizing ? 'transition-all duration-500' : ''} ${showTutor && !isFocusMode ? 'translate-x-0 opacity-100 border-l border-border' : 'w-0 translate-x-full opacity-0 border-none'}`}
+        className={`hidden lg:flex flex-col bg-bg2 shadow-2xl overflow-visible relative ${!isResizing ? 'transition-all duration-500' : ''} ${showTutor && !isFocusMode ? 'translate-x-0 opacity-100 border-l border-border' : 'w-0 translate-x-full opacity-0 border-none'}`}
         style={{ width: showTutor && !isFocusMode ? `${sidebarWidth}vw` : '0px', flexShrink: 0 }}
       >
         <div 
           className="absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-accent/50 z-50 transition-colors"
           onMouseDown={() => setIsResizing(true)}
         />
+        <button 
+          onClick={() => setShowTutor(false)}
+          className="hidden lg:flex absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-12 bg-bg2 border border-border rounded-full items-center justify-center z-50 hover:bg-accent hover:text-white transition-all shadow-md group cursor-pointer"
+          title="Collapse sidebar"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
         
         {/* Audio Player */}
-        <div className="p-6 border-b border-border bg-accent-soft/30 transition-colors duration-300">
-          <div className="bg-bg2/80 backdrop-blur rounded-2xl p-5 border border-accent/10 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-accent-soft flex items-center justify-center text-accent">
-                  <Volume2 className="w-5 h-5" />
+        {showTTS ? (
+          <div className="p-4 border-b border-border bg-accent-soft/30 transition-colors duration-300">
+            <div className="bg-bg2/80 backdrop-blur rounded-2xl p-4 border border-accent/10 shadow-sm">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-accent-soft flex items-center justify-center text-accent">
+                    <Volume2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-text">Text-to-Speech</p>
+                    <p className="text-[10px] text-text3">Listen while you learn</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-bold text-text">Text-to-Speech</p>
-                  <p className="text-xs text-text3">Listen while you learn</p>
+                <button onClick={() => setShowTTS(false)} className="w-7 h-7 rounded-lg hover:bg-bg3 flex items-center justify-center text-text3 hover:text-text transition-all">
+                  <ChevronUp className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex items-center gap-2 mb-3">
+                {ttsState === 'idle' ? (
+                  <button onClick={playTTS} className="w-10 h-10 rounded-full bg-gradient-to-r from-accent to-cyan-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0">
+                    <Play className="w-4 h-4 fill-current" />
+                  </button>
+                ) : (
+                  <button onClick={stopTTS} className="w-10 h-10 rounded-full bg-red-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0">
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+                <button onClick={pauseTTS} className="w-9 h-9 rounded-xl bg-bg flex items-center justify-center text-text2 hover:bg-bg2 transition-all border border-border shrink-0">
+                  {ttsState === 'paused' ? <Play className="w-4 h-4 fill-current" /> : <Pause className="w-4 h-4" />}
+                </button>
+                <div className="flex bg-bg border border-border rounded-xl p-0.5 gap-0.5">
+                  <button
+                    onClick={() => setTtsVoice('female')}
+                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      ttsVoice === 'female'
+                        ? 'bg-gradient-to-r from-accent to-cyan-500 text-white shadow-sm'
+                        : 'text-text3 hover:text-text2'
+                    }`}
+                  >
+                    <Venus className="w-3 h-3" />
+                    Female
+                  </button>
+                  <button
+                    onClick={() => setTtsVoice('male')}
+                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      ttsVoice === 'male'
+                        ? 'bg-gradient-to-r from-accent to-cyan-500 text-white shadow-sm'
+                        : 'text-text3 hover:text-text2'
+                    }`}
+                  >
+                    <Mars className="w-3 h-3" />
+                    Male
+                  </button>
                 </div>
               </div>
-              <button onClick={() => setShowTutor(false)} className="w-8 h-8 rounded-lg hover:bg-bg3 flex items-center justify-center text-text3 transition-all">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="flex items-center gap-3 mb-3">
-              {ttsState === 'idle' ? (
-                <button onClick={playTTS} className="w-12 h-12 rounded-full bg-gradient-to-r from-accent to-cyan-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0">
-                  <Play className="w-5 h-5 fill-current" />
-                </button>
-              ) : (
-                <button onClick={stopTTS} className="w-12 h-12 rounded-full bg-red-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0">
-                  <X className="w-5 h-5" />
-                </button>
-              )}
-              <button onClick={pauseTTS} className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:bg-bg2 transition-all border border-border shrink-0">
-                {ttsState === 'paused' ? <Play className="w-5 h-5 fill-current" /> : <Pause className="w-5 h-5" />}
-              </button>
-              <div className="flex bg-bg border border-border rounded-xl p-0.5 gap-0.5">
-                <button
-                  onClick={() => setTtsVoice('female')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    ttsVoice === 'female'
-                      ? 'bg-gradient-to-r from-accent to-cyan-500 text-white shadow-sm'
-                      : 'text-text3 hover:text-text2'
-                  }`}
-                >
-                  <Venus className="w-3.5 h-3.5" />
-                  Female
-                </button>
-                <button
-                  onClick={() => setTtsVoice('male')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    ttsVoice === 'male'
-                      ? 'bg-gradient-to-r from-accent to-cyan-500 text-white shadow-sm'
-                      : 'text-text3 hover:text-text2'
-                  }`}
-                >
-                  <Mars className="w-3.5 h-3.5" />
-                  Male
-                </button>
+              <div className="flex items-center gap-2">
+                <div className="flex-1 h-1.5 bg-bg3 rounded-full overflow-hidden">
+                  <div className="bg-gradient-to-r from-accent to-cyan-500 h-full transition-all duration-200" style={{ width: ttsProgress + '%' }}></div>
+                </div>
+                <span className="text-xs font-bold text-text3 shrink-0">{ttsState === 'idle' ? 'Ready' : ttsState === 'paused' ? 'Paused' : 'Playing'}</span>
               </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex-1 h-1.5 bg-bg3 rounded-full overflow-hidden">
-                <div className="bg-gradient-to-r from-accent to-cyan-500 h-full transition-all duration-200" style={{ width: ttsProgress + '%' }}></div>
-              </div>
-              <span className="text-xs font-bold text-text3 shrink-0">{ttsState === 'idle' ? 'Ready' : ttsState === 'paused' ? 'Paused' : 'Playing'}</span>
             </div>
           </div>
-        </div>
+        ) : (
+          <button onClick={() => setShowTTS(true)} className="w-full flex items-center gap-2 px-4 py-2.5 border-b border-border hover:bg-bg3 transition-colors cursor-pointer group">
+            <div className="w-7 h-7 rounded-lg bg-accent-soft flex items-center justify-center text-accent">
+              <Volume2 className="w-3.5 h-3.5" />
+            </div>
+            <span className="text-xs font-bold text-text3 group-hover:text-text transition-colors">Text-to-Speech</span>
+            <ChevronDown className="w-3.5 h-3.5 text-text3 ml-auto" />
+          </button>
+        )}
 
         {/* Tab Navigation */}
-        <div className="px-6 pt-6 border-b border-border transition-colors duration-300">
+        <div className="px-4 pt-4 border-b border-border transition-colors duration-300">
           <div className="flex gap-2 p-1 bg-bg rounded-2xl border border-border overflow-x-auto scrollbar-none">
             {[
               { id: 'AI Tutor', icon: Sparkles },
@@ -1083,9 +1106,9 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`shrink-0 min-w-[90px] flex-1 flex items-center justify-center gap-2 py-3 px-3 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${activeTab === tab.id ? 'bg-bg2 text-accent shadow-sm border border-accent/10' : 'text-text3 hover:text-text'}`}
+                className={`shrink-0 min-w-[80px] flex-1 flex items-center justify-center gap-2 py-2.5 px-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${activeTab === tab.id ? 'bg-bg2 text-accent shadow-sm border border-accent/10' : 'text-text3 hover:text-text'}`}
               >
-                <tab.icon className="w-4 h-4" />
+                <tab.icon className="w-3.5 h-3.5" />
                 {tab.id}
               </button>
             ))}
@@ -1330,7 +1353,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
       {/* Expand Panel Tab */}
       <button 
-        onClick={() => setShowTutor(true)}
+        onClick={() => { setShowTutor(true); if (isFocusMode) setIsFocusMode(false); }}
         className={`fixed top-1/2 right-0 -translate-y-1/2 w-8 h-24 rounded-l-2xl bg-bg2 border border-r-0 border-border shadow-[-5px_0_20px_rgba(0,0,0,0.1)] flex items-center justify-center text-text2 hover:text-cyan-500 hover:w-10 z-50 transition-all duration-500 ease-in-out ${showTutor ? 'translate-x-full opacity-0' : 'translate-x-0 opacity-100'} lg:flex`}
       >
         <ChevronLeft className="w-5 h-5" />
