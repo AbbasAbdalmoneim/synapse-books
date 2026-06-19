@@ -51,7 +51,9 @@ import {
   Loader2,
   FileText,
   Trophy,
-  Construction
+  Construction,
+  Menu,
+  X
   } from 'lucide-react';
 
 // Pages that anyone can see without logging in
@@ -70,6 +72,7 @@ const PageWrapper = () => {
   const [selectedLearningPathId, setSelectedLearningPathId] = useState(null);
   const [selectedNoteId, setSelectedNoteId] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const notify = (msg) => setToastMessage(msg);
   const closeToast = () => setToastMessage(null);
@@ -334,47 +337,116 @@ const PageWrapper = () => {
 
   return (
     <div className="flex flex-col min-h-screen transition-colors duration-300">
-      {/* Guest top navbar for browseable pages */}
+      {/* Guest sidebar for browseable pages */}
       {!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) && (
-        <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/95 backdrop-blur-xl border-b border-border">
-          <div className="flex items-center gap-2 group cursor-pointer" onClick={() => navigate('Home')}>
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
-              <i className="fa-solid fa-brain text-white text-sm"></i>
+        <>
+          <style>{`
+            @keyframes gradient-shift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+            @keyframes sidebar-glow { 0%, 100% { box-shadow: 0 0 20px rgba(124,109,250,0.15); } 50% { box-shadow: 0 0 40px rgba(124,109,250,0.3); } }
+            .animate-gradient { background-size: 200% 200%; animation: gradient-shift 8s ease infinite; }
+          `}</style>
+
+          {/* Mobile top bar */}
+          <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-bg/95 backdrop-blur-xl border-b border-border/50 flex items-center justify-between px-4 z-[110]">
+            <button onClick={() => setIsMobileSidebarOpen(true)} className="p-2 text-text hover:bg-bg2 rounded-lg transition-colors">
+              <Menu className="w-6 h-6" />
+            </button>
+            <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('Home')}>
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm">
+                <i className="fa-solid fa-brain text-white text-sm"></i>
+              </div>
+              <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
             </div>
-            <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
-          </div>
-          <div className="hidden lg:flex items-center gap-10">
-            {[
-              { name: 'Home', target: 'Home' },
-              { name: 'Library', target: 'Library' },
-              { name: 'Roadmaps', target: 'Learning Paths' },
-              { name: 'Community', target: 'Community' },
-              { name: 'Contact', target: 'Contact' },
-            ].map((item) => (
-              <button
-                key={item.name}
-                onClick={() => navigate(item.target)}
-                className={`flex items-center gap-2 text-sm font-bold transition-all uppercase tracking-widest ${currentPage === item.target ? 'text-accent' : 'text-text2 hover:text-accent'}`}
-              >
-                {item.name}
+            <div className="flex items-center gap-1.5">
+              <button onClick={() => navigate('Login')} className="flex items-center gap-1.5 text-text3 hover:text-text text-[10px] font-bold px-2.5 py-1.5 uppercase tracking-widest transition-colors rounded-lg hover:bg-bg2/50">
+                <i className="fa-solid fa-right-to-bracket text-[9px]" />
+                Login
               </button>
-            ))}
+              <button onClick={() => navigate('Sign Up')} className="flex items-center gap-1.5 bg-gradient-to-r from-accent to-purple-600 text-white text-[10px] font-extrabold px-3.5 py-1.5 rounded-full shadow-glow2 hover:scale-105 transition-all duration-200 tracking-wide">
+                <i className="fa-solid fa-user-plus text-[9px]" />
+                Sign Up
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-4">
-            <button onClick={() => navigate('Login')} className="text-text2 hover:text-text text-sm font-bold transition-all px-4 py-2 uppercase tracking-widest">Login</button>
-            <button onClick={() => navigate('Sign Up')} className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-all tracking-wide">Sign Up</button>
-          </div>
-        </nav>
+
+          {/* Mobile overlay */}
+          {isMobileSidebarOpen && (
+            <div className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[105]" onClick={() => setIsMobileSidebarOpen(false)} />
+          )}
+
+          {/* Sidebar */}
+          <aside className={`fixed left-0 top-0 h-full w-64 z-[110] flex flex-col bg-bg/60 backdrop-blur-2xl border-r border-border/20 shadow-2xl transition-transform duration-300 ease-in-out ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+
+            {/* Animated gradient border */}
+            <div className="absolute right-0 top-0 bottom-0 w-[2px] bg-gradient-to-b from-accent via-accent2 to-purple-600 animate-gradient" />
+
+            {/* Logo */}
+            <div className="h-20 flex items-center gap-3 px-6 border-b border-border/20 relative">
+              <button className="lg:hidden absolute -right-12 top-1/2 -translate-y-1/2 w-8 h-8 bg-bg/80 backdrop-blur rounded-lg border border-border/30 flex items-center justify-center text-text3 hover:text-text transition-colors" onClick={() => setIsMobileSidebarOpen(false)}>
+                <X className="w-4 h-4" />
+              </button>
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm shrink-0">
+                <i className="fa-solid fa-brain text-white text-sm"></i>
+              </div>
+              <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
+            </div>
+
+            {/* Nav items */}
+            <nav className="flex-1 py-6 px-3 space-y-1.5 overflow-y-auto overflow-x-hidden">
+              {[
+                { name: 'Home', target: 'Home', icon: 'fa-house' },
+                { name: 'Library', target: 'Library', icon: 'fa-book-open' },
+                { name: 'Roadmaps', target: 'Learning Paths', icon: 'fa-road' },
+                { name: 'Community', target: 'Community', icon: 'fa-users' },
+                { name: 'Contact', target: 'Contact', icon: 'fa-envelope' },
+              ].map((item, i) => {
+                const isActive = currentPage === item.target;
+                return (
+                  <button
+                    key={item.name}
+                    onClick={() => { setIsMobileSidebarOpen(false); navigate(item.target); }}
+                    style={{ animationDelay: `${i * 80}ms` }}
+                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-300 text-sm uppercase tracking-widest group relative overflow-hidden
+                      ${isActive 
+                        ? 'text-accent bg-gradient-to-r from-accent/20 to-transparent shadow-[0_0_20px_-5px_rgba(124,109,250,0.3)]' 
+                        : 'text-text2 hover:text-accent hover:bg-accent/5 hover:scale-[1.02]'
+                      }
+                      animate-in fade-in slide-in-from-left-4 fill-mode-both`}
+                  >
+                    {isActive && (
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 rounded-r-full bg-gradient-to-b from-accent to-accent2 shadow-[0_0_8px_rgba(124,109,250,0.5)]" />
+                    )}
+                    <i className={`fa-solid ${item.icon} text-base w-6 text-center transition-all duration-300 group-hover:scale-110 ${isActive ? 'drop-shadow-[0_0_8px_rgba(124,109,250,0.5)]' : ''}`} />
+                    <span>{item.name}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Auth buttons */}
+            <div className="px-4 py-5 border-t border-border/20 space-y-3">
+              <p className="text-[9px] font-bold text-text3 uppercase tracking-[0.3em] text-center">Account</p>
+              <button onClick={() => navigate('Login')} className="w-full flex items-center justify-center gap-2.5 py-2.5 rounded-xl border border-border/40 text-text3 hover:text-accent hover:border-accent/40 hover:bg-accent/5 hover:scale-[1.02] transition-all duration-200 text-[11px] font-bold uppercase tracking-[0.2em] group">
+                <i className="fa-solid fa-right-to-bracket text-xs transition-transform group-hover:-translate-x-0.5" />
+                Login
+              </button>
+              <button onClick={() => navigate('Sign Up')} className="w-full flex items-center justify-center gap-2.5 py-3 rounded-xl bg-gradient-to-r from-accent via-accent to-purple-600 text-white font-extrabold text-[11px] uppercase tracking-[0.2em] shadow-lg hover:shadow-[0_0_30px_-5px_rgba(124,109,250,0.6)] hover:scale-[1.03] active:scale-[0.97] transition-all duration-200 group">
+                <i className="fa-solid fa-user-plus text-xs transition-transform group-hover:scale-110" />
+                Sign Up
+              </button>
+            </div>
+          </aside>
+        </>
       )}
 
       {/* Page Content */}
-      <div className="flex-1">
+      <div className={`flex-1 ${!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) ? 'lg:ml-64' : ''}`}>
         {(['Dashboard', 'Achievements', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library'].includes(currentPage) || (isAuthenticated && ['Library', 'Learning Paths', 'Community', 'Contact'].includes(currentPage))) ? (
           <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
             {renderComponent}
           </DashboardLayout>
         ) : (
-          <div id="main-content" className={!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) ? 'pt-16' : ''}>
+          <div id="main-content" className={!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) ? 'pt-16 lg:pt-0' : ''}>
             {renderComponent}
           </div>
         )}
