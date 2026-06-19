@@ -161,8 +161,8 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
   }
 
   return (
-    <div className="flex min-h-screen bg-bg font-inter antialiased transition-colors duration-300">
-      <main className="flex-1 flex flex-col min-h-screen relative">
+    <div className="flex min-h-screen bg-bg font-inter antialiased transition-colors duration-300 overflow-x-hidden">
+      <main className="flex-1 flex flex-col min-h-screen relative w-full min-w-0">
         {/* Decorative Background */}
         <div className="absolute top-0 left-0 w-full h-[400px] bg-gradient-to-b from-purple-900/20 to-bg pointer-events-none"></div>
 
@@ -174,18 +174,43 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
             <span className="font-bold uppercase tracking-wider text-sm">Back to Library</span>
           </button>
 
-          <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
-            {/* Left Column - Cover & Actions */}
-            <div className="lg:w-1/3 flex flex-col gap-8 shrink-0">
-              <div className="w-full aspect-[2/3] rounded-3xl overflow-hidden shadow-2xl shadow-purple-500/10 border border-border bg-bg2 relative group">
-                {book.cover_url ? (
-                  <img src={book.cover_url} alt={book.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-500/10 to-cyan-500/10">
-                    <BookOpen className="w-24 h-24 text-purple-600/50" />
+          <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
+            
+            {/* Mobile Header (Cover + Title) & Actions */}
+            <div className="w-full lg:w-1/3 flex flex-col gap-6 md:gap-8 shrink-0">
+              
+              {/* Cover + Title Row (Mobile) / Cover only (Desktop) */}
+              <div className="flex flex-row lg:flex-col gap-6 items-start">
+                
+                {/* Cover */}
+                <div className="w-32 sm:w-48 lg:w-full shrink-0 aspect-[2/3] rounded-2xl lg:rounded-3xl overflow-hidden shadow-2xl shadow-purple-500/10 border border-border bg-bg2 relative group">
+                  {book.cover_url ? (
+                    <img src={book.cover_url} alt={book.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-500/10 to-cyan-500/10">
+                      <BookOpen className="w-12 h-12 lg:w-24 lg:h-24 text-purple-600/50" />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl lg:rounded-3xl pointer-events-none"></div>
+                </div>
+
+                {/* Title (Mobile only) */}
+                <div className="flex-1 lg:hidden flex flex-col justify-center min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-3">
+                    {book.difficulty_level && (
+                      <span className="px-2 py-1 bg-accent-soft text-purple-700 border-accent/20 rounded-lg text-[10px] sm:text-xs font-bold border uppercase tracking-widest">
+                        {book.difficulty_level}
+                      </span>
+                    )}
                   </div>
-                )}
-                <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-3xl pointer-events-none"></div>
+                  <h1 className="text-2xl sm:text-3xl font-display font-bold text-text mb-3 leading-tight break-words">
+                    {book.title}
+                  </h1>
+                  <div className="text-base sm:text-lg text-cyan-600 font-medium flex items-center gap-2 break-words">
+                    <Users className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                    {book.author}
+                  </div>
+                </div>
               </div>
 
               <div className="flex flex-col gap-4">
@@ -228,39 +253,50 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
             </div>
 
             {/* Right Column - Info */}
-            <div className="flex-1 flex flex-col justify-center">
-              <div className="flex flex-wrap items-center gap-3 mb-4">
-                {book.difficulty_level && (
-                  <span className="px-3 py-1.5 bg-accent-soft text-purple-700 border-accent/20 rounded-xl text-xs font-bold border uppercase tracking-widest">
-                    {book.difficulty_level}
-                  </span>
-                )}
+            <div className="flex-1 flex flex-col justify-start min-w-0">
+              
+              {/* Title & Desktop Tags (Desktop only) */}
+              <div className="hidden lg:block mb-8">
+                <div className="flex flex-wrap items-center gap-3 mb-4">
+                  {book.difficulty_level && (
+                    <span className="px-3 py-1.5 bg-accent-soft text-purple-700 border-accent/20 rounded-xl text-xs font-bold border uppercase tracking-widest">
+                      {book.difficulty_level}
+                    </span>
+                  )}
+                  {book.genres && book.genres.length > 0 && book.genres.map(genre => (
+                    <span key={genre} className="px-3 py-1.5 bg-cyan-500/10 text-cyan-700 border-cyan-500/20 rounded-xl text-xs font-bold border uppercase tracking-widest">
+                      {genre}
+                    </span>
+                  ))}
+                </div>
+                <h1 className="text-4xl lg:text-6xl font-display font-bold text-text mb-4 leading-tight break-words">
+                  {book.title}
+                </h1>
+                <div className="text-xl text-cyan-600 font-medium flex items-center gap-3 break-words">
+                  <Users className="w-6 h-6 shrink-0" />
+                  {book.author}
+                </div>
+              </div>
+
+              {/* Mobile Genres (since they were moved to desktop title area) */}
+              <div className="flex lg:hidden flex-wrap items-center gap-2 mb-6">
                 {book.genres && book.genres.length > 0 && book.genres.map(genre => (
-                  <span key={genre} className="px-3 py-1.5 bg-cyan-500/10 text-cyan-700 border-cyan-500/20 rounded-xl text-xs font-bold border uppercase tracking-widest">
+                  <span key={genre} className="px-2 py-1 sm:px-3 sm:py-1.5 bg-cyan-500/10 text-cyan-700 border-cyan-500/20 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold border uppercase tracking-widest">
                     {genre}
                   </span>
                 ))}
               </div>
 
-              <h1 className="text-4xl lg:text-6xl font-display font-bold text-text mb-4 leading-tight break-words">
-                {book.title}
-              </h1>
-
-              <div className="text-xl text-cyan-600 font-medium mb-8 flex items-center gap-3 break-words">
-                <Users className="w-6 h-6 shrink-0" />
-                {book.author}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-8 mb-10 pb-10 border-b border-border">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-6 md:gap-8 mb-8 md:mb-10 pb-8 md:pb-10 border-b border-border">
                 <div className="flex flex-col gap-1">
-                  <span className="text-xs font-bold text-text3 uppercase tracking-widest">Rating</span>
-                  <span className="text-lg font-bold text-text flex items-center gap-2">
-                    <Star className="w-5 h-5 text-orange-500 fill-current" /> {book.avg_rating > 0 ? book.avg_rating : 'New'} <span className="text-sm font-normal text-text3">({book.total_ratings || 0})</span>
+                  <span className="text-[10px] md:text-xs font-bold text-text3 uppercase tracking-widest">Rating</span>
+                  <span className="text-base md:text-lg font-bold text-text flex items-center gap-2">
+                    <Star className="w-4 h-4 md:w-5 md:h-5 text-orange-500 fill-current" /> {book.avg_rating > 0 ? book.avg_rating : 'New'} <span className="text-xs md:text-sm font-normal text-text3">({book.total_ratings || 0})</span>
                   </span>
                 </div>
                 {!isAdmin && (
-                  <div className="flex flex-col gap-1 border-l border-border pl-8">
-                    <span className="text-xs font-bold text-text3 uppercase tracking-widest">Your Rating</span>
+                  <div className="flex flex-col gap-1 sm:border-l sm:border-border sm:pl-8">
+                    <span className="text-[10px] md:text-xs font-bold text-text3 uppercase tracking-widest">Your Rating</span>
                     <div className="flex items-center gap-1">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
@@ -268,22 +304,22 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
                           onClick={() => handleRate(star)}
                           className={`focus:outline-none transition-transform hover:scale-110 ${star <= userRating ? 'text-orange-500' : 'text-text3/50 hover:text-orange-300'}`}
                         >
-                          <Star className={`w-5 h-5 ${star <= userRating ? 'fill-current' : ''}`} />
+                          <Star className={`w-4 h-4 md:w-5 md:h-5 ${star <= userRating ? 'fill-current' : ''}`} />
                         </button>
                       ))}
                     </div>
                   </div>
                 )}
-                <div className="flex flex-col gap-1 border-l border-border pl-8">
-                  <span className="text-xs font-bold text-text3 uppercase tracking-widest">Pages</span>
-                  <span className="text-lg font-bold text-text flex items-center gap-2">
-                    <BookOpen className="w-5 h-5 text-text2" /> {book.total_pages || '?'}
+                <div className="flex flex-col gap-1 sm:border-l sm:border-border sm:pl-8">
+                  <span className="text-[10px] md:text-xs font-bold text-text3 uppercase tracking-widest">Pages</span>
+                  <span className="text-base md:text-lg font-bold text-text flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 md:w-5 md:h-5 text-text2" /> {book.total_pages || '?'}
                   </span>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-bold text-text3 uppercase tracking-widest">Est. Time</span>
-                  <span className="text-lg font-bold text-text flex items-center gap-2">
-                    <Clock className="w-5 h-5 text-text2" /> {Math.max(1, Math.floor((book.total_pages || 100) / 30))}h read
+                <div className="flex flex-col gap-1 sm:border-l sm:border-border sm:pl-8">
+                  <span className="text-[10px] md:text-xs font-bold text-text3 uppercase tracking-widest">Est. Time</span>
+                  <span className="text-base md:text-lg font-bold text-text flex items-center gap-2">
+                    <Clock className="w-4 h-4 md:w-5 md:h-5 text-text2" /> {Math.max(1, Math.floor((book.total_pages || 100) / 30))}h read
                   </span>
                 </div>
               </div>
