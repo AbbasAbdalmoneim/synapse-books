@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
-import { Settings, LogOut, ChevronRight, Menu, X } from 'lucide-react';
+import { Settings, LogOut, ChevronRight, Menu, X, Mail } from 'lucide-react';
 
 const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   const { user, logout } = useAuth();
   const { platform_name } = useSettings();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const userMenuRef = useRef(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -37,6 +38,20 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
   };
 
+  // Close user menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setShowUserMenu(false);
+      }
+    };
+    if (showUserMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showUserMenu]);
+
+  // If onNavigate is not provided (e.g. standard a tag fallback), define a fallback
   const handleNav = (e, pageName) => {
     e.preventDefault();
     if (onNavigate) {
@@ -136,6 +151,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
         {/* User Profile */}
         <div className="p-4 border-t border-border">
           <div 
+            ref={userMenuRef}
             onClick={() => setShowUserMenu(!showUserMenu)}
             className={`flex items-center rounded-xl hover:bg-bg transition-all cursor-pointer relative flex-shrink-0 ${isCollapsed ? 'justify-center p-2' : 'gap-3 p-3'}`}
           >
@@ -147,6 +163,10 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
                   <Settings className="w-4 h-4" />
                   <span>Settings</span>
                 </button>
+                <button onClick={(e) => { setShowUserMenu(false); handleNav(e, 'Contact'); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-text hover:bg-bg transition-colors">
+                  <Mail className="w-4 h-4" />
+                  <span>Contact Us</span>
+                </button>
                 <button onClick={() => { setShowUserMenu(false); logout(); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-red-500/10 transition-colors">
                   <LogOut className="w-4 h-4" />
                   <span>Log out</span>
@@ -156,7 +176,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
             
             {avatarUrl ? (
               <img 
-                src={avatarUrl} 
+                src={avatarUrl}
                 alt={user?.full_name || "User"} 
                 className="border-2 border-accent/20 shadow-sm transition-all duration-300 w-10 h-10 min-w-[40px] min-h-[40px] rounded-full object-cover flex-shrink-0" 
               />

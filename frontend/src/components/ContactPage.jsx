@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { apiFetch } from '../lib/api';
-import { 
+import {
   Send, 
   Mail, 
   MessageSquare, 
   Phone, 
   Camera, 
   X, 
+  Menu,
   Disc, 
   Play,
   CheckCircle2,
@@ -25,7 +26,8 @@ import {
   Users,
   MapPin,
   ArrowRight,
-  Loader2
+  Loader2,
+  TrendingUp
 } from 'lucide-react';
 
 const ContactPage = ({ onNavigate }) => {
@@ -36,6 +38,7 @@ const ContactPage = ({ onNavigate }) => {
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState('idle');
   const [feedback, setFeedback] = useState('');
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -61,41 +64,121 @@ const ContactPage = ({ onNavigate }) => {
     }
   };
 
+  const navItems = [
+    { name: 'Home', isScroll: false, target: 'Home' },
+    { name: 'Library', isScroll: false, target: 'Library' },
+    { name: 'Learning Paths', isScroll: false, target: 'Learning Paths' },
+    { name: 'Community', isScroll: false, target: 'Community' },
+    { name: 'Contact', isScroll: false, target: 'Contact' },
+  ];
+
   return (
     <div className="min-h-screen bg-bg text-text font-inter selection:bg-accent/30 transition-colors duration-300">
-      {/* Header/Navbar */}
+      <style>{`
+        @keyframes float {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-8px); }
+        }
+        @keyframes pulse-glow {
+          0%, 100% { box-shadow: 0 0 20px rgba(124,109,250,0.15); }
+          50% { box-shadow: 0 0 45px rgba(124,109,250,0.3); }
+        }
+        @keyframes gradient-shift {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+        @keyframes orbit {
+          0% { transform: rotate(0deg) translateX(35px) rotate(0deg); }
+          100% { transform: rotate(360deg) translateX(35px) rotate(-360deg); }
+        }
+        @keyframes orbit-reverse {
+          0% { transform: rotate(360deg) translateX(25px) rotate(-360deg); }
+          100% { transform: rotate(0deg) translateX(25px) rotate(0deg); }
+        }
+        @keyframes shimmer {
+          0% { background-position: -200% center; }
+          100% { background-position: 200% center; }
+        }
+        .animate-float { animation: float 5s ease-in-out infinite; will-change: transform; }
+        .animate-pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
+        .animate-gradient {
+          background-size: 200% 200%;
+          animation: gradient-shift 8s ease infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .animate-float, .animate-pulse-glow, .animate-gradient { animation: none; }
+        }
+      `}</style>
       {/* --- NAVBAR --- */}
       {!isAuthenticated && (
-        <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
-          <div className="flex items-center gap-2 group cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
-          </div>
+        <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-4 md:px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
+          
+          <button className="flex items-center gap-2 shrink-0" onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Home'); }}>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm shrink-0">
+              <i className="fa-solid fa-brain text-white text-sm"></i>
+            </div>
+            <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
+          </button>
+          <div className="flex items-center gap-2">
           <div className="hidden lg:flex items-center gap-10">
-            {[
-              { name: 'Home', target: 'Home' },
-              { name: 'Library', target: 'Library' },
-              { name: 'Roadmaps', target: 'Learning Paths' },
-              { name: 'Community', target: 'Community' },
-              { name: 'Contact', target: 'Contact' },
-            ].map((item) => (
-              <button 
-                key={item.name} 
-                onClick={() => onNavigate && onNavigate(item.target)}
-                className="flex items-center gap-2 text-sm font-bold transition-all uppercase tracking-widest text-text2 hover:text-text"
-              >
-                {item.name}
-              </button>
-            ))}
+            {navItems.map((item) => {
+              const isActive = false;
+              return (
+                <button
+                  key={item.name}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate && onNavigate(item.target);
+                  }}
+                  className={`text-sm font-bold uppercase tracking-widest transition-all duration-300 relative pb-1 ${
+                    isActive ? 'text-text' : 'text-text2 hover:text-text'
+                  } after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-accent after:origin-left after:transition-transform after:duration-300 ${
+                    isActive ? 'after:scale-x-100' : 'after:scale-x-0 hover:after:scale-x-100'
+                  }`}
+                >
+                  {item.name}
+                </button>
+              );
+            })}
           </div>
-          <div className="flex items-center gap-4">
-            <button onClick={() => onNavigate && onNavigate('Login')} className="text-text2 hover:text-text text-sm font-bold transition-all px-4 py-2 uppercase tracking-widest">
+
+          <div className="hidden lg:flex items-center gap-4">
+            <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Login'); }} className="text-text2 hover:text-text text-sm font-bold px-4 py-2 uppercase tracking-widest transition-colors">
               Login
             </button>
-            <button onClick={() => onNavigate && onNavigate('Sign Up')} className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-all tracking-wide">
-              Sign Up
+            <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Sign Up'); }} className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-transform duration-200 tracking-wide overflow-hidden group relative">
+              <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer opacity-0 group-hover:opacity-100" />
+              <span className="relative z-10">Sign Up</span>
             </button>
           </div>
+
+          <button className="lg:hidden p-2 text-text hover:bg-bg2 rounded-lg transition-colors" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+            {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
         </nav>
+      )}
+
+      {isMenuOpen && (
+        <div className="fixed inset-0 z-[99] lg:hidden bg-bg/95 backdrop-blur-xl flex flex-col items-center justify-center space-y-8">
+          {navItems.map((item) => (
+            <button
+              key={item.name}
+              onClick={(e) => {
+                e.preventDefault();
+                setIsMenuOpen(false);
+                onNavigate && onNavigate(item.target);
+              }}
+              className="text-2xl font-display font-bold uppercase tracking-widest transition-colors relative pb-1 text-text hover:text-accent"
+            >
+              {item.name}
+            </button>
+          ))}
+          <div className="flex flex-col w-full px-8 gap-4 pt-8 border-t border-border mt-8">
+            <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Login'); setIsMenuOpen(false); }} className="w-full py-4 rounded-2xl border border-border text-text font-bold uppercase tracking-widest">Login</button>
+            <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Sign Up'); setIsMenuOpen(false); }} className="w-full py-4 rounded-2xl bg-accent text-white font-bold uppercase tracking-widest shadow-glow">Sign Up</button>
+          </div>
+        </div>
       )}
 
       <main>
@@ -201,40 +284,57 @@ const ContactPage = ({ onNavigate }) => {
             <div className="lg:pt-20 space-y-12">
               {/* Illustration Placeholder / Image */}
               <div className="relative aspect-square max-w-md mx-auto">
-                <div className="absolute inset-0 bg-gradient-to-tr from-accent/10 to-pink/10 rounded-full blur-3xl animate-pulse" />
-                <div className="relative z-10 w-full h-full rounded-3xl overflow-hidden border border-border bg-bg2/30 backdrop-blur-sm flex items-center justify-center">
-                  <div className="text-center p-8">
-                    <div className="w-24 h-24 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-6">
-                      <Zap className="w-12 h-12 text-accent" />
+                {/* Background ambient glow */}
+                <div className="absolute inset-0 bg-gradient-to-tr from-accent/20 to-pink/10 rounded-full blur-3xl animate-gradient" />
+                
+                {/* Pink glow specifically behind the performance badge */}
+                <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-pink-500/20 rounded-full blur-[80px]" />
+
+                {/* Orbit decoration rings — matching HomePage hero */}
+                <div className="absolute w-[72px] h-[72px] rounded-full border border-accent/20 top-10 right-8 z-0" style={{ animation: 'orbit 10s linear infinite' }}>
+                  <div className="w-2.5 h-2.5 rounded-full bg-accent/40 absolute -top-1 left-1/2 -translate-x-1/2" />
+                </div>
+                <div className="absolute w-[100px] h-[100px] rounded-full border border-pink/10 bottom-16 left-4 z-0" style={{ animation: 'orbit-reverse 14s linear infinite' }}>
+                  <div className="w-2 h-2 rounded-full bg-pink/40 absolute -top-1 left-1/2 -translate-x-1/2" />
+                </div>
+
+                {/* Central CTA Card — matching HomePage hero glass card */}
+                <div className="relative z-10 w-full h-full rounded-[32px] md:rounded-[48px] overflow-hidden border border-border bg-gradient-to-br from-accent/20 to-pink/10 backdrop-blur-3xl flex items-center justify-center shadow-[0_0_80px_rgba(124,109,250,0.1)]">
+                  <div className="absolute inset-0 bg-gradient-to-tr from-accent/10 to-transparent" />
+                  <div className="relative z-10 text-center p-8">
+                    <div className="w-24 h-24 bg-accent rounded-full flex items-center justify-center mx-auto mb-6 shadow-[0_0_50px_rgba(124,109,250,0.4)] animate-float">
+                      <Zap className="w-12 h-12 text-white" />
                     </div>
                     <p className="text-xl font-display font-bold text-text">Innovation at your fingertips</p>
                     <p className="text-text3 mt-2">Join 12.4k users today</p>
                   </div>
                 </div>
                 
-                {/* Floating Stats */}
-                <div className="absolute -top-6 -right-6 bg-bg2/80 backdrop-blur-md border border-border p-4 rounded-2xl shadow-xl animate-bounce duration-[3000ms]">
-                   <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-cyan-500/20 flex items-center justify-center text-cyan-600">
-                        <Send className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className="text-xs text-text3">Messages Sent</p>
-                        <p className="text-lg font-bold text-text">12.4k</p>
-                      </div>
-                   </div>
+                {/* Messages Badge — matching HomePage floating stat card */}
+                <div id="unblurred-messages-badge" className="absolute -top-4 -right-4 z-20 bg-card/90 backdrop-blur-2xl border border-border rounded-2xl md:rounded-[28px] p-3 md:p-5 shadow-[0_15px_40px_rgba(0,0,0,0.15)] animate-float">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl md:rounded-2xl bg-cyan/20 flex items-center justify-center text-cyan shadow-inner shrink-0">
+                      <Send className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-text3">Messages Sent</p>
+                      <p className="text-lg font-bold text-text">12.4k</p>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="absolute -bottom-6 -left-6 bg-bg2/80 backdrop-blur-md border border-border p-4 rounded-2xl shadow-xl animate-bounce delay-700 duration-[3500ms]">
-                   <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-pink-500/20 flex items-center justify-center text-pink-500">
-                        <Zap className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className="text-xs text-text3">Avg Response</p>
-                        <p className="text-lg font-bold text-text">&lt; 2 hours</p>
-                      </div>
-                   </div>
+                {/* Performance Badge — matching HomePage floating stat card */}
+                <div id="clear-performance-badge" className="absolute -bottom-4 -left-4 z-20 bg-card/90 backdrop-blur-2xl border border-border rounded-2xl md:rounded-[28px] p-3 md:p-5 shadow-[0_15px_40px_rgba(0,0,0,0.15)]" style={{ animation: 'float 7s ease-in-out 1.5s infinite', willChange: 'transform' }}>
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl md:rounded-2xl bg-pink/20 flex items-center justify-center text-pink shadow-inner shrink-0">
+                      <TrendingUp className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-text3">Performance</p>
+                      <p className="text-lg font-bold text-text">+18%</p>
+                      <p className="text-[10px] text-text3 -mt-1">Performance Boost</p>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -394,71 +494,57 @@ const ContactPage = ({ onNavigate }) => {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border pt-20 pb-10 px-6 bg-bg transition-colors duration-300">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-12 mb-20">
-            <div className="col-span-2 space-y-6">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 bg-gradient-to-br from-cyan-500 to-purple-600 rounded-lg flex items-center justify-center">
-                  <Zap className="w-5 h-5 text-white fill-white" />
-                </div>
-                <span className="text-xl font-bold font-display text-text">{platform_name}</span>
+      <footer className="relative bg-bg2 pt-20 pb-10 border-t border-border">
+        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-blue-500 via-purple-600 to-orange-500 opacity-50"></div>
+        <div className="max-w-[1440px] mx-auto px-6 lg:px-12 relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-16">
+            <div className="lg:col-span-4 flex flex-col gap-6">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0"><i className="fa-solid fa-brain text-white text-sm"></i></div><span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
               </div>
-              <p className="text-text3 text-sm max-w-xs leading-relaxed">
+              <p className="text-text2 text-sm leading-relaxed max-w-xs">
                 The definitive AI learning platform for the next generation. Learn smarter, faster, and together.
               </p>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 mt-2">
                 {[X, Camera, Disc, Globe].map((Icon, i) => (
-                  <a key={i} href="#" className="w-10 h-10 rounded-full border border-border flex items-center justify-center text-text3 hover:text-text hover:border-accent/30 transition-all">
-                    <Icon className="w-5 h-5" />
+                  <a key={i} href="#" className="w-10 h-10 rounded-full bg-bg2 border border-border flex items-center justify-center text-text3 hover:text-blue-600 hover:border-blue-600 transition-all shadow-sm">
+                    <Icon className="w-4 h-4" />
                   </a>
                 ))}
               </div>
             </div>
-
-            <div className="space-y-6">
-              <h4 className="font-bold text-sm uppercase tracking-widest text-text2">Product</h4>
-              <ul className="space-y-4 text-sm text-text3">
-                <li><a href="#" className="hover:text-accent transition-colors">Features</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">Pricing</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">Mobile App</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors flex items-center gap-2">
-                  Enterprise <span className="text-[10px] bg-accent/20 text-accent px-1.5 py-0.5 rounded-full">NEW</span>
-                </a></li>
+            <div className="lg:col-span-2">
+              <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Product</h5>
+              <ul className="flex flex-col gap-4">
+                {['Features', 'Pricing', 'Learning Paths', 'Mobile App'].map(item => (
+                  <li key={item}><a href="#" className="text-text2 hover:text-blue-600 text-sm transition-colors">{item}</a></li>
+                ))}
               </ul>
             </div>
-
-            <div className="space-y-6">
-              <h4 className="font-bold text-sm uppercase tracking-widest text-text2">Resources</h4>
-              <ul className="space-y-4 text-sm text-text3">
-                <li><a href="#" className="hover:text-accent transition-colors">Community Hub</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">Help Center</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">API Docs</a></li>
-                <li><a href="#" className="hover:text-accent transition-colors">Blog</a></li>
+            <div className="lg:col-span-2">
+              <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Resources</h5>
+              <ul className="flex flex-col gap-4">
+                {['Community', 'Help Center', 'Blog', 'API Docs'].map(item => (
+                  <li key={item}><a href="#" className="text-text2 hover:text-purple-600 text-sm transition-colors">{item}</a></li>
+                ))}
               </ul>
             </div>
-
-            <div className="col-span-2 space-y-6">
-              <h4 className="font-bold text-sm uppercase tracking-widest text-text2">Stay Updated</h4>
-              <p className="text-text3 text-sm">Get the latest AI learning tips and platform updates directly to your inbox.</p>
+            <div className="lg:col-span-4 bg-bg2/50 backdrop-blur-sm p-6 rounded-2xl border border-border shadow-lg">
+              <h5 className="font-bold text-text mb-3 text-lg">Stay Updated</h5>
+              <p className="text-text2 text-sm mb-6">Get learning tips and platform updates.</p>
               <form className="flex gap-2">
-                <input 
-                  type="email" 
-                  placeholder="Enter your email"
-                  className="flex-1 bg-bg border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-accent/50 transition-colors text-text"
-                />
-                <button className="bg-accent text-white px-6 py-3 rounded-xl text-sm font-bold hover:bg-accent/90 transition-all">
+                <input type="email" placeholder="Enter your email" className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-sm text-text focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-all" />
+                <button type="submit" className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl font-bold text-sm hover:shadow-lg transition-all flex-shrink-0">
                   Subscribe
                 </button>
               </form>
             </div>
           </div>
-
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-10 border-t border-border text-[10px] font-bold uppercase tracking-widest text-text3">
-            <p>© 2026 Synapse Learning. All rights reserved.</p>
-            <div className="flex items-center gap-8">
-              <a href="#" className="hover:text-text transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-text transition-colors">Terms of Service</a>
+          <div className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-border gap-4">
+            <p className="text-text3 text-sm">© 2026 {platform_name} Learning. All rights reserved.</p>
+            <div className="flex gap-6">
+              <a href="#" className="text-text3 hover:text-text text-sm transition-colors">Privacy Policy</a>
+              <a href="#" className="text-text3 hover:text-text text-sm transition-colors">Terms of Service</a>
             </div>
           </div>
         </div>

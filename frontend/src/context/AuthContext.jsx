@@ -36,13 +36,39 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  // On mount: if a token exists, validate it by fetching the user
+  // On mount: Listen for Supabase OAuth state changes and validate tokens
   useEffect(() => {
+    // 1. Initial check: Do we have a token stored manually?
     if (token) {
       fetchUser(token).finally(() => setLoading(false));
     } else {
       setLoading(false);
     }
+
+    // 2. The Magic Listener: Catch GitHub/Google OAuth logins!
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+          if (session?.access_token) {
+            const accessToken = session.access_token;
+            // Sync Supabase's token with our custom local storage
+            localStorage.setItem('synapse_token', accessToken);
+            setToken(accessToken);
+            // Fetch the full profile from our backend
+            await fetchUser(accessToken);
+          }
+        } else if (event === 'SIGNED_OUT') {
+          localStorage.removeItem('synapse_token');
+          setToken(null);
+          setUser(null);
+        }
+      }
+    );
+
+    // Cleanup listener on unmount
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Login ────────────────────────────────────────────────────

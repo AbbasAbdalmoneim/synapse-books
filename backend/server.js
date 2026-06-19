@@ -19,6 +19,7 @@ const communityRoutes = require('./routes/community');
 const visitRoutes = require('./routes/visit');
 const settingsRoutes = require('./routes/settings');
 const analyticsRoutes = require('./routes/analytics');
+const uploadRoutes = require('./routes/upload');
 const { authenticate } = require('./middleware/authenticate');
 const { requireAdmin } = require('./middleware/requireAdmin');
 const { maintenanceMode } = require('./middleware/maintenanceMode');
@@ -84,7 +85,7 @@ app.use('/api/chat',   chatRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/gamification', gamificationRoutes);
 app.use('/api/admin', authenticate, requireAdmin, adminRoutes);
-app.use('/api/learning-paths', learningPathsRoutes);
+app.use('/api/learningPaths', learningPathsRoutes);
 app.use('/api/books', booksRoutes);
 app.use('/api/notes', notesRoutes);
 app.use('/api/progress', progressRoutes);
@@ -94,6 +95,7 @@ app.use('/api/community/posts', communityRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/visit', visitRoutes);
 app.use('/api/admin/analytics', authenticate, requireAdmin, analyticsRoutes);
+app.use('/api', uploadRoutes);
 
 // ── Health Check ──────────────────────────────────────────────
 app.get('/api/health', (req, res) => {

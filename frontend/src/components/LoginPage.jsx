@@ -25,6 +25,15 @@ const LoginPage = ({ onNavigate }) => {
     });
   };
 
+  const handleGithubLogin = async () => {
+    await supabase.auth.signInWithOAuth({
+      provider: 'github',
+      options: {
+        redirectTo: window.location.origin + "/?page=UserDashboard"
+      }
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -231,7 +240,7 @@ const LoginPage = ({ onNavigate }) => {
                     <i className="fa-brands fa-google text-xl text-red-500"></i>
                     Continue with Google
                   </button>
-                  <button type="button" className="w-full bg-bg2 border border-border hover:border-accent text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg opacity-60 cursor-not-allowed" disabled>
+                  <button type="button" onClick={handleGithubLogin} className="w-full bg-bg2 border border-border hover:border-accent text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg">
                     <i className="fa-brands fa-github text-xl text-text"></i>
                     Continue with GitHub
                   </button>

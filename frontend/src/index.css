@@ -34,19 +34,19 @@
 }
 
 .sepia {
-  --bg: #f4ecd8;
-  --bg2: #fdf6e3;
-  --bg3: #eee8d5;
-  --text: #5b4636;
-  --text2: #857b6d;
-  --text3: #a69a8c;
-  --card: #fdf6e3;
-  --card2: #eee8d5;
-  --border: #d3c6aa;
-  --glass-bg: rgba(253, 246, 227, 0.85);
-  --glass-border: rgba(91, 70, 54, 0.1);
-  --accent-light: rgba(181, 137, 0, 0.1);
-  --accent-soft: #fcf4dc;
+  --bg: #e3e9f0;
+  --bg2: #ecf1f7;
+  --bg3: #d9e0e9;
+  --text: #2a3744;
+  --text2: #546473;
+  --text3: #7d8d9c;
+  --card: #ecf1f7;
+  --card2: #d9e0e9;
+  --border: #c2cad6;
+  --glass-bg: rgba(227, 233, 240, 0.85);
+  --glass-border: rgba(42, 55, 68, 0.1);
+  --accent-light: rgba(124, 109, 250, 0.1);
+  --accent-soft: #e0e6ef;
 }
 
 @layer base {

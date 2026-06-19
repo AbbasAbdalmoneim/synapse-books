@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { supabase } from '../lib/supabase';
+import { Loader2 } from 'lucide-react';
 
 const SignUpPage = ({ onNavigate }) => {
   const { signup } = useAuth();
   const { platform_name, registration_open } = useSettings();
+  const fileInputRef = useRef(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -14,6 +16,8 @@ const SignUpPage = ({ onNavigate }) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -50,6 +54,15 @@ const SignUpPage = ({ onNavigate }) => {
     });
   };
 
+  const handleGithubLogin = async () => {
+    await supabase.auth.signInWithOAuth({
+      provider: 'github',
+      options: {
+        redirectTo: window.location.origin + "/?page=UserDashboard"
+      }
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -74,7 +87,22 @@ const SignUpPage = ({ onNavigate }) => {
     setIsLoading(true);
 
     try {
-      await signup(fullName, username, email, password, avatarUrl);
+      let finalAvatarUrl = avatarUrl;
+
+      if (avatarFile) {
+        const uploadFormData = new FormData();
+        uploadFormData.append('image', avatarFile);
+        const uploadRes = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/upload`, {
+          method: 'POST',
+          body: uploadFormData,
+        });
+        if (uploadRes.ok) {
+          const { url } = await uploadRes.json();
+          finalAvatarUrl = url;
+        }
+      }
+
+      await signup(fullName, username, email, password, finalAvatarUrl);
       sessionStorage.setItem('synapse_just_signed_up', 'true');
       setSuccess('Account created! Check your email to confirm, then log in.');
       // Clear form
@@ -84,6 +112,7 @@ const SignUpPage = ({ onNavigate }) => {
       setPassword('');
       setConfirmPassword('');
       setAvatarUrl('');
+      setAvatarFile(null);
       setAgreedToTerms(false);
     } catch (err) {
       setError(err.message || 'Failed to create account. Please try again.');
@@ -223,12 +252,16 @@ const SignUpPage = ({ onNavigate }) => {
               </div>
 
               <div id="avatar-field">
-                <label htmlFor="avatar" className="block text-sm font-semibold text-text mb-2">Profile Image URL (Optional)</label>
+                <label htmlFor="avatar" className="block text-sm font-semibold text-text mb-2">Profile Image (Optional)</label>
                 <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-text3">
-                    <i className="fa-solid fa-image"></i>
-                  </div>
-                  <input type="url" id="avatar" name="avatar" placeholder="https://example.com/avatar.jpg" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} disabled={isLoading} className="w-full pl-11 pr-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50" />
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+                    disabled={isLoading}
+                    className="w-full px-4 py-3 bg-bg2/80 border border-border rounded-xl text-text file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-accent file:text-white file:font-bold file:text-sm hover:file:opacity-90 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50 cursor-pointer"
+                  />
                 </div>
               </div>
               <div id="email-field">
@@ -320,7 +353,7 @@ const SignUpPage = ({ onNavigate }) => {
                 <span className="px-4 bg-bg2 text-text3 font-medium">Or continue with</span>
               </div>
             </div>
-            <div id="social-buttons" className="grid grid-cols-3 gap-3">
+            <div id="social-buttons" className="grid grid-cols-2 gap-3">
               <button 
                 type="button" 
                 onClick={handleGoogleLogin}
@@ -328,11 +361,8 @@ const SignUpPage = ({ onNavigate }) => {
               >
                 <i className="fa-brands fa-google text-xl text-text2 group-hover:text-red-500 transition-colors"></i>
               </button>
-              <button disabled className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group opacity-60 cursor-not-allowed">
+              <button type="button" onClick={handleGithubLogin} className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group">
                 <i className="fa-brands fa-github text-xl text-text2 group-hover:text-text transition-colors"></i>
-              </button>
-              <button disabled className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group opacity-60 cursor-not-allowed">
-                <i className="fa-brands fa-discord text-xl text-text2 group-hover:text-neon-purple transition-colors"></i>
               </button>
             </div>
             <div id="login-link" className="text-center mt-8">
