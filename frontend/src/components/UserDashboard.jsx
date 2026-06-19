@@ -143,7 +143,7 @@ const UserDashboard = ({ onNavigate }) => {
             <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm hover:shadow-md transition-all">
               <div className="flex items-center justify-between mb-4">
                 <div className="relative">
-                  <svg className="w-10 h-10 md:w-12 md:h-12 transform -rotate-90">
+                  <svg viewBox="0 0 48 48" className="w-10 h-10 md:w-12 md:h-12 transform -rotate-90">
                     <circle cx="24" cy="24" r="20" stroke="currentColor" className="text-border" strokeWidth="4" fill="none"></circle>
                     <circle cx="24" cy="24" r="20" stroke="url(#xp-gradient)" strokeWidth="4" fill="none" strokeDasharray="125.6" strokeDashoffset="25" strokeLinecap="round"></circle>
                     <defs>
@@ -261,7 +261,7 @@ const UserDashboard = ({ onNavigate }) => {
                 <h2 className="text-lg font-poppins font-bold text-text">Today's Quest</h2>
                 {dailyQuest && (
                   <div className="relative w-14 h-14 md:w-16 md:h-16">
-                    <svg className="w-14 h-14 md:w-16 md:h-16 transform -rotate-90">
+                    <svg viewBox="0 0 56 56" className="w-14 h-14 md:w-16 md:h-16 transform -rotate-90">
                       <circle cx="28" cy="28" r="24" stroke="currentColor" className="text-border" strokeWidth="5" fill="none"></circle>
                       <circle cx="28" cy="28" r="24" stroke="url(#goal-gradient)" strokeWidth="5" fill="none" strokeDasharray="150.72" strokeDashoffset={150.72 - (150.72 * (dailyQuest.progress.current / dailyQuest.progress.target))} strokeLinecap="round"></circle>
                       <defs>
