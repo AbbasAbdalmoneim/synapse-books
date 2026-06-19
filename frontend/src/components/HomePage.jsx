@@ -138,7 +138,7 @@ const HomePage = ({ onNavigate }) => {
   const [learningPaths, setLearningPaths] = useState(null);
 
   useEffect(() => {
-    const sectionIds = ['hero', 'library', 'learning-paths', 'community'];
+    const sectionIds = ['hero', 'library', 'learning-paths', 'community', 'contact'];
     const observers = [];
     sectionIds.forEach((id) => {
       const el = document.getElementById(id);
@@ -179,7 +179,7 @@ const HomePage = ({ onNavigate }) => {
     { name: 'Library', isScroll: true, target: 'library' },
     { name: 'Learning Paths', isScroll: true, target: 'learning-paths' },
     { name: 'Community', isScroll: true, target: 'community' },
-    { name: 'Contact', isScroll: false, target: 'Contact' },
+    { name: 'Contact', isScroll: true, target: 'contact' },
   ];
 
   return (
@@ -213,7 +213,7 @@ const HomePage = ({ onNavigate }) => {
       `}</style>
 
       {/* --- FIXED NAVBAR --- */}
-      <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-4 md:px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
+      <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-4 md:px-8 h-16 bg-bg/80 backdrop-blur-xl border-b-2 border-accent/15">
         
         <button className="flex items-center gap-2 shrink-0" onClick={(e) => { e.preventDefault(); const el = document.getElementById('hero'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }}>
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm shrink-0">
@@ -737,6 +737,67 @@ const HomePage = ({ onNavigate }) => {
                     </button>
                   </div>
                 </SlideUp>
+              </div>
+            </div>
+          </SlideUp>
+        </section>
+
+        {/* --- CONTACT SECTION --- */}
+        <section id="contact" className="scroll-mt-20">
+          <SlideUp>
+            <div className="py-16 md:py-32 bg-bg2/20">
+              <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
+                <div className="text-center space-y-4 mb-16 md:mb-24">
+                  <p className="text-accent2 text-xs font-bold uppercase tracking-[0.3em]">Get In Touch</p>
+                  <h2 className="text-3xl md:text-6xl font-extrabold font-display tracking-tight text-text leading-tight">Let's Build Together</h2>
+                  <p className="text-text3 text-base md:text-xl max-w-3xl mx-auto font-medium leading-relaxed">
+                    Have questions, feedback, or ideas? We'd love to hear from you.
+                  </p>
+                </div>
+
+                <div className="max-w-4xl mx-auto">
+                  <div className="bg-gradient-to-br from-card to-bg2 border border-border rounded-3xl md:rounded-[40px] p-8 md:p-12 shadow-2xl relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-accent/5 rounded-full blur-3xl" />
+                    <div className="absolute bottom-0 left-0 w-48 h-48 bg-accent/5 rounded-full blur-3xl" />
+
+                    <div className="relative z-10 text-center mb-10 md:mb-12">
+                      <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-accent/10 flex items-center justify-center">
+                        <MessageCircle className="w-8 h-8 text-accent" />
+                      </div>
+                      <h3 className="text-2xl md:text-4xl font-extrabold font-display tracking-tight text-text mb-3">We'd Love to Hear From You</h3>
+                      <p className="text-text3 text-base md:text-lg max-w-2xl mx-auto font-medium leading-relaxed">
+                        Whether it's feedback, a bug report, or just to say hi — reach out and we'll get back to you within 24 hours.
+                      </p>
+                    </div>
+
+                    <div className="relative mb-10 md:mb-12">
+                      <div className="absolute left-0 top-0 bottom-0 w-16 md:w-32 bg-gradient-to-r from-card via-card/80 to-transparent z-10 pointer-events-none" />
+                      <div className="absolute right-0 top-0 bottom-0 w-16 md:w-32 bg-gradient-to-l from-card via-card/80 to-transparent z-10 pointer-events-none" />
+                      <div className="overflow-hidden rounded-3xl">
+                        <div className="flex gap-3 marquee-track" style={{ width: 'max-content' }}>
+                          {['General Inquiry', 'Technical Support', 'Bug Report', 'Feature Request', 'Partnerships', 'Account Help', 'Billing', 'Course Suggestions'].map((topic, i) => (
+                            <button key={i} onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Contact'); }} className="px-6 py-3 rounded-xl bg-bg2/50 border border-border text-text2 hover:text-text hover:border-accent/20 transition-all text-[10px] md:text-xs font-bold uppercase tracking-[0.15em] whitespace-nowrap shrink-0">
+                              {topic}
+                            </button>
+                          ))}
+                          {['General Inquiry', 'Technical Support', 'Bug Report', 'Feature Request', 'Partnerships', 'Account Help', 'Billing', 'Course Suggestions'].map((topic, i) => (
+                            <button key={i + 100} onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Contact'); }} className="px-6 py-3 rounded-xl bg-bg2/50 border border-border text-text2 hover:text-text hover:border-accent/20 transition-all text-[10px] md:text-xs font-bold uppercase tracking-[0.15em] whitespace-nowrap shrink-0">
+                              {topic}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="text-center">
+                      <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Contact'); }} className="inline-flex items-center gap-3 bg-gradient-to-r from-accent to-purple-600 text-white font-extrabold px-10 md:px-14 py-4 md:py-5 rounded-2xl hover:scale-[1.04] active:scale-[0.97] transition-all duration-200 text-sm md:text-base uppercase tracking-[0.2em] shadow-glow group relative overflow-hidden">
+                        <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer opacity-0 group-hover:opacity-100" />
+                        <span className="relative z-10">Open Contact Form</span>
+                        <ArrowRight className="w-5 h-5 relative z-10 group-hover:translate-x-1.5 transition-transform duration-200" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </SlideUp>

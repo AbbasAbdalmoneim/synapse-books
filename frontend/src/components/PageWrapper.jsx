@@ -187,6 +187,7 @@ const PageWrapper = () => {
   // Centralized navigation handler
   const navigateTo = (page, bookId = null, topic = null, pathId = null, replace = false, noteId = null) => {
     document.getElementById('main-content')?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
     let finalPage = page;
     let isReplace = replace;
 
@@ -213,6 +214,7 @@ const PageWrapper = () => {
     setSelectedLearningPathId(pathId);
     setSelectedNoteId(noteId);
     document.getElementById('main-content')?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   };
 
   const handleBack = (fallbackPage) => {
@@ -334,7 +336,7 @@ const PageWrapper = () => {
     <div className="flex flex-col min-h-screen transition-colors duration-300">
       {/* Guest top navbar for browseable pages */}
       {!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) && (
-        <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/80 backdrop-blur-xl border-b border-border">
+        <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/95 backdrop-blur-xl border-b border-border">
           <div className="flex items-center gap-2 group cursor-pointer" onClick={() => navigate('Home')}>
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-sm flex-shrink-0">
               <i className="fa-solid fa-brain text-white text-sm"></i>
@@ -352,7 +354,7 @@ const PageWrapper = () => {
               <button
                 key={item.name}
                 onClick={() => navigate(item.target)}
-                className="flex items-center gap-2 text-sm font-bold transition-all uppercase tracking-widest text-text2 hover:text-text"
+                className={`flex items-center gap-2 text-sm font-bold transition-all uppercase tracking-widest ${currentPage === item.target ? 'text-accent' : 'text-text2 hover:text-accent'}`}
               >
                 {item.name}
               </button>
@@ -372,7 +374,7 @@ const PageWrapper = () => {
             {renderComponent}
           </DashboardLayout>
         ) : (
-          <div className={!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) ? 'pt-16' : ''}>
+          <div id="main-content" className={!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) ? 'pt-16' : ''}>
             {renderComponent}
           </div>
         )}
