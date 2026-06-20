@@ -6,6 +6,7 @@ import { javascript } from '@codemirror/lang-javascript';
 import { java } from '@codemirror/lang-java';
 import { cpp } from '@codemirror/lang-cpp';
 import { autocompletion } from '@codemirror/autocomplete';
+import useKokoroTts from '../hooks/useKokoroTts';
 import { 
   ArrowLeft, 
   Bookmark, 
@@ -139,12 +140,18 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const noteSaveTimerRef = React.useRef(null);
   const latestPageRef = React.useRef(pageNumber);
   const ttsPdfDocRef = React.useRef(null);
-  const ttsUtteranceRef = React.useRef(null);
-  const [ttsState, setTtsState] = useState('idle');
-  const [ttsProgress, setTtsProgress] = useState(0);
-  const [ttsVoice, setTtsVoice] = useState('female');
-  const [ttsVoices, setTtsVoices] = useState([]);
   const [selectionPopup, setSelectionPopup] = useState(null);
+
+  const {
+    state: ttsState,
+    progress: ttsProgress,
+    voice: ttsVoice,
+    setVoice: setTtsVoice,
+    play: aiPlay,
+    pause: aiPause,
+    stop: aiStop,
+    speakSelection: aiSpeakSelection,
+  } = useKokoroTts();
 
   React.useEffect(() => {
     latestPageRef.current = pageNumber;
@@ -152,25 +159,13 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   }, [pageNumber]);
 
   React.useEffect(() => {
-    const loadVoices = () => {
-      const voices = window.speechSynthesis.getVoices();
-      if (voices.length > 0) {
-        setTtsVoices(voices);
-      }
-    };
-    loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
-
     const dismissPopup = (e) => {
       if (selectionPopup && !e.target.closest('[data-selection-popup]')) {
         setSelectionPopup(null);
       }
     };
     document.addEventListener('mousedown', dismissPopup);
-    return () => {
-      window.speechSynthesis.onvoiceschanged = null;
-      document.removeEventListener('mousedown', dismissPopup);
-    };
+    return () => document.removeEventListener('mousedown', dismissPopup);
   }, [selectionPopup]);
 
   React.useEffect(() => {
@@ -441,74 +436,24 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     const pdfDoc = ttsPdfDocRef.current;
     if (!pdfDoc) return;
 
-    window.speechSynthesis.cancel();
-
     try {
       const page = await pdfDoc.getPage(pageNumber);
       const textContent = await page.getTextContent();
       const text = textContent.items.map(item => item.str).join(' ').trim();
       if (!text) return;
 
-      const utterance = new SpeechSynthesisUtterance(text);
-      ttsUtteranceRef.current = utterance;
-
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      utterance.volume = 1.0;
-
-      const enVoices = ttsVoices.filter(v => v.lang && v.lang.startsWith('en'));
-      const selectedVoice = enVoices.find(v => {
-        const name = v.name.toLowerCase();
-        const isFemale = name.includes('female') || name.includes('zira') || name.includes('samantha') || name.includes('google') || name.includes('microsoft') && !name.includes('david') && !name.includes('mark');
-        return ttsVoice === 'female' ? isFemale : !isFemale;
-      }) || enVoices[0];
-      if (selectedVoice) { utterance.voice = selectedVoice; utterance.lang = selectedVoice.lang; }
-      else { utterance.lang = 'en-US'; }
-
-      utterance.onstart = () => setTtsState('playing');
-      utterance.onend = () => { setTtsState('idle'); setTtsProgress(0); };
-      utterance.onpause = () => setTtsState('paused');
-      utterance.onresume = () => setTtsState('playing');
-      utterance.onerror = () => { setTtsState('idle'); setTtsProgress(0); };
-
-      utterance.onboundary = (e) => {
-        if (e.name === 'word') {
-          setTtsProgress(Math.min((e.charIndex / text.length) * 100, 100));
-        }
-      };
-
-      window.speechSynthesis.speak(utterance);
+      await aiPlay(text);
     } catch (err) {
       console.error('TTS error:', err);
     }
   };
 
-  const pauseTTS = () => {
-    if (ttsState === 'playing') {
-      window.speechSynthesis.pause();
-    } else if (ttsState === 'paused') {
-      window.speechSynthesis.resume();
-    }
-  };
+  const pauseTTS = aiPause;
 
-  const stopTTS = () => {
-    window.speechSynthesis.cancel();
-    setTtsState('idle');
-    setTtsProgress(0);
-  };
+  const stopTTS = aiStop;
 
   const speakSelection = (text) => {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    const enVoices = ttsVoices.filter(v => v.lang && v.lang.startsWith('en'));
-    const selectedVoice = enVoices.find(v => {
-      const name = v.name.toLowerCase();
-      const isFemale = name.includes('female') || name.includes('zira') || name.includes('samantha') || name.includes('google') || name.includes('microsoft') && !name.includes('david') && !name.includes('mark');
-      return ttsVoice === 'female' ? isFemale : !isFemale;
-    }) || enVoices[0];
-    if (selectedVoice) { utterance.voice = selectedVoice; utterance.lang = selectedVoice.lang; }
-    utterance.rate = 1.0;
-    window.speechSynthesis.speak(utterance);
+    aiSpeakSelection(text);
     setSelectionPopup(null);
     window.getSelection().removeAllRanges();
   };
