@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { apiFetch } from '../lib/api';
@@ -125,9 +126,39 @@ const PageWrapper = () => {
     }
   }, [isAuthenticated]);
 
-  const toggleGlobalTheme = async () => {
+  const toggleGlobalTheme = async (e) => {
     const newTheme = !isDarkMode;
-    setIsDarkMode(newTheme);
+
+    const applyTheme = () => {
+      setIsDarkMode(newTheme);
+    };
+
+    if (document.startViewTransition && e && e.clientX) {
+      const x = e.clientX;
+      const y = e.clientY;
+      const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+      const transition = document.startViewTransition(() => {
+        flushSync(() => applyTheme());
+      });
+
+      transition.ready.then(() => {
+        const clipPath = [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${endRadius}px at ${x}px ${y}px)`
+        ];
+        document.documentElement.animate(
+          { clipPath: newTheme ? clipPath : [...clipPath].reverse() },
+          {
+            duration: 500,
+            easing: 'ease-in-out',
+            pseudoElement: newTheme ? '::view-transition-new(root)' : '::view-transition-old(root)'
+          }
+        );
+      });
+    } else {
+      applyTheme();
+    }
 
     if (user) {
       const profile = Array.isArray(user.user_profiles) ? user.user_profiles[0] : user.user_profiles;
