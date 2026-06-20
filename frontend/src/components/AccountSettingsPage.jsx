@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useToast } from '../context/ToastContext';
@@ -270,12 +271,29 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
     }
   };
 
-  const handleThemeToggle = async () => {
+  const handleThemeToggle = async (e) => {
     const newTheme = !isDarkMode;
-    setIsDarkMode(newTheme);
+
+    const applyTheme = () => {
+      setIsDarkMode(newTheme);
+    };
+
+    if (document.startViewTransition) {
+      document.documentElement.classList.add('theme-transitioning');
+
+      const transition = document.startViewTransition(() => {
+        flushSync(() => applyTheme());
+      });
+
+      transition.finished.then(() => {
+        document.documentElement.classList.remove('theme-transitioning');
+      });
+    } else {
+      applyTheme();
+    }
 
     try {
-      await apiFetch('/api/auth/profile', {
+      apiFetch('/api/auth/profile', {
         method: 'PUT',
         body: JSON.stringify({
           preferences: {
@@ -283,7 +301,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
             notifications: notifications
           }
         })
-      });
+      }).catch(err => console.error('Failed to sync theme preference:', err));
     } catch (err) {
       console.error('Failed to sync theme preference:', err);
     }

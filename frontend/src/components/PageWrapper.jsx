@@ -133,28 +133,15 @@ const PageWrapper = () => {
       setIsDarkMode(newTheme);
     };
 
-    if (document.startViewTransition && e && e.clientX) {
-      const x = e.clientX;
-      const y = e.clientY;
-      const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    if (document.startViewTransition) {
+      document.documentElement.classList.add('theme-transitioning');
 
       const transition = document.startViewTransition(() => {
         flushSync(() => applyTheme());
       });
 
-      transition.ready.then(() => {
-        const clipPath = [
-          `circle(0px at ${x}px ${y}px)`,
-          `circle(${endRadius}px at ${x}px ${y}px)`
-        ];
-        document.documentElement.animate(
-          { clipPath: newTheme ? clipPath : [...clipPath].reverse() },
-          {
-            duration: 500,
-            easing: 'ease-in-out',
-            pseudoElement: newTheme ? '::view-transition-new(root)' : '::view-transition-old(root)'
-          }
-        );
+      transition.finished.then(() => {
+        document.documentElement.classList.remove('theme-transitioning');
       });
     } else {
       applyTheme();
