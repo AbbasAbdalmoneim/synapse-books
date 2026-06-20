@@ -66,6 +66,28 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   
   const [sidebarWidth, setSidebarWidth] = useState(25);
   const [isResizing, setIsResizing] = useState(false);
+  const [containerWidth, setContainerWidth] = useState(null);
+  const pdfWrapperRef = useRef(null);
+
+  useEffect(() => {
+    const observer = new ResizeObserver(entries => {
+      for (let entry of entries) {
+        setContainerWidth(entry.contentRect.width);
+      }
+    });
+    if (pdfWrapperRef.current) observer.observe(pdfWrapperRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const touchStartX = useRef(null);
+  const handleTouchStart = (e) => { touchStartX.current = e.touches[0].clientX; };
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const diff = touchStartX.current - e.changedTouches[0].clientX;
+    if (diff > 50) changePage(1);
+    else if (diff < -50) changePage(-1);
+    touchStartX.current = null;
+  };
 
   React.useEffect(() => {
     const handleMouseMove = (e) => {
@@ -521,6 +543,9 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
   // Keyboard Navigation
   const changePage = React.useCallback((offset) => {
+    if (pdfViewerRef.current) {
+      pdfViewerRef.current.style.minHeight = `${pdfViewerRef.current.offsetHeight}px`;
+    }
     setPageNumber(prev => Math.min(Math.max(1, prev + offset), numPages || 1));
   }, [numPages]);
 
@@ -733,7 +758,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     >
       
       {/* Left Sidebar: Bookmarks */}
-      <div className={`flex flex-col bg-bg border-r border-border transition-all duration-300 shrink-0 ${showBookmarksSidebar ? 'w-64 opacity-100' : 'w-0 opacity-0 border-none overflow-hidden'}`}>
+      <div className={`absolute lg:static z-50 h-full flex flex-col bg-bg border-r border-border transition-all duration-300 shrink-0 ${showBookmarksSidebar ? 'w-64 translate-x-0 opacity-100 shadow-2xl lg:shadow-none' : 'w-64 lg:w-0 -translate-x-full lg:translate-x-0 opacity-0 lg:border-none overflow-hidden pointer-events-none lg:pointer-events-auto'}`}>
         <div className="p-6 border-b border-border flex items-center justify-between shrink-0">
           <h2 className="font-bold text-text flex items-center gap-2"><Bookmark className="w-5 h-5 text-accent" /> Bookmarks</h2>
           <button onClick={() => setShowBookmarksSidebar(false)} className="text-text3 hover:text-text"><X className="w-4 h-4" /></button>
@@ -767,51 +792,59 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       >
         
         {/* Top Navigation Bar - Hidden in Focus Mode */}
-        <div style={{ direction: 'ltr' }} className={`sticky top-0 z-40 bg-bg2/80 backdrop-blur-md border-b border-border px-6 lg:px-12 py-4 shadow-sm transition-all duration-500 ${isFocusMode ? '-translate-y-full opacity-0 pointer-events-none absolute w-full' : 'translate-y-0 opacity-100'}`}>
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-6">
-              <button onClick={onBack} className="flex items-center gap-2 text-text2 hover:text-cyan-500 transition-colors group">
+        <div style={{ direction: 'ltr' }} className={`sticky top-0 z-40 bg-bg2/80 backdrop-blur-md border-b border-border px-4 lg:px-12 py-3 lg:py-4 shadow-sm transition-all duration-500 ${isFocusMode ? '-translate-y-full opacity-0 pointer-events-none absolute w-full' : 'translate-y-0 opacity-100'}`}>
+          <div className="flex flex-wrap items-center justify-between mb-2 lg:mb-4 gap-2">
+            <div className="flex items-center gap-2 lg:gap-6">
+              <button onClick={onBack} className="flex items-center gap-1 lg:gap-2 text-text2 hover:text-cyan-500 transition-colors group">
                 <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                <span className="font-medium text-sm">Back</span>
+                <span className="font-medium text-sm hidden sm:inline">Back</span>
               </button>
-              <div className="w-px h-5 bg-border/50" />
+              <div className="w-px h-5 bg-border/50 hidden sm:block" />
               <button 
                 onClick={toggleBookmark}
-                className={`flex items-center gap-2 transition-colors ${bookmarks.includes(pageNumber) ? 'text-accent' : 'text-text2 hover:text-accent'}`}
+                className={`flex items-center gap-1 lg:gap-2 p-2 sm:p-0 rounded-lg sm:rounded-none hover:bg-bg3 sm:hover:bg-transparent transition-colors ${bookmarks.includes(pageNumber) ? 'text-accent' : 'text-text2 hover:text-accent'}`}
               >
                 <Bookmark className="w-4 h-4" fill={bookmarks.includes(pageNumber) ? 'currentColor' : 'none'} />
                 <span className="font-medium text-sm hidden sm:inline">Bookmark</span>
               </button>
-              <button onClick={() => setShowBookmarksSidebar(!showBookmarksSidebar)} className={`flex items-center gap-2 transition-colors ${showBookmarksSidebar ? 'text-accent' : 'text-text2 hover:text-accent'}`}>
+              <button onClick={() => setShowBookmarksSidebar(!showBookmarksSidebar)} className={`flex items-center gap-1 lg:gap-2 p-2 sm:p-0 rounded-lg sm:rounded-none hover:bg-bg3 sm:hover:bg-transparent transition-colors ${showBookmarksSidebar ? 'text-accent' : 'text-text2 hover:text-accent'}`}>
                 <List className="w-4 h-4" />
-                <span className="font-medium text-sm hidden sm:inline">All Bookmarks</span>
+                <span className="font-medium text-sm hidden sm:inline">Bookmarks</span>
               </button>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 lg:gap-4">
+              <button 
+                onClick={() => setShowTutor(!showTutor)}
+                className={`lg:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-all text-sm font-bold shadow-sm ${showTutor ? 'bg-accent text-white border-accent' : 'bg-bg text-text border-border'}`}
+              >
+                <Terminal className="w-4 h-4" />
+                <span className="hidden sm:inline">Tools</span>
+                <span className="sm:hidden">Tools</span>
+              </button>
               <button 
                 onClick={toggleFocusMode}
-                className={`w-10 h-10 rounded-xl bg-bg flex items-center justify-center transition-all border border-border text-text2 hover:text-accent hover:border-accent/30 ${isFocusMode ? 'text-accent border-accent/50 bg-accent-soft/30' : ''}`}
+                className={`w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-bg flex items-center justify-center transition-all border border-border text-text2 hover:text-accent hover:border-accent/30 ${isFocusMode ? 'text-accent border-accent/50 bg-accent-soft/30' : ''}`}
                 title="Immersive Mode"
               >
-                <Eye className="w-5 h-5" />
+                <Eye className="w-4 h-4 lg:w-5 lg:h-5" />
               </button>
               <button 
                 onClick={toggleFullscreen}
-                className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-cyan-500 transition-all border border-border hover:border-cyan-500/30"
+                className="hidden sm:flex w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-bg items-center justify-center text-text2 hover:text-cyan-500 transition-all border border-border hover:border-cyan-500/30"
               >
-                {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
+                {isFullscreen ? <Minimize2 className="w-4 h-4 lg:w-5 lg:h-5" /> : <Maximize2 className="w-4 h-4 lg:w-5 lg:h-5" />}
               </button>
             </div>
           </div>
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <h1 className="font-display text-2xl font-bold text-text">{book ? book.title : 'Book Title'}</h1>
-              <p className="text-text2 text-sm mt-1">{book ? book.author : 'Author'}</p>
+              <h1 className="font-display text-xl lg:text-2xl font-bold text-text truncate">{book ? book.title : 'Book Title'}</h1>
+              <p className="text-text2 text-xs lg:text-sm mt-0.5 lg:mt-1 truncate">{book ? book.author : 'Author'}</p>
             </div>
             
-            {/* PDF Controls */}
-            <div className="flex items-center gap-2 bg-bg rounded-xl border border-border p-1">
+            {/* PDF Zoom Controls */}
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-2 bg-bg rounded-xl border border-border p-1">
               <button 
                 onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
                 className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors"
@@ -825,50 +858,16 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               >
                 <ZoomIn className="w-4 h-4" />
               </button>
-              
-              <div className="w-px h-6 bg-border mx-2"></div>
-              
-              <button 
-                onClick={() => setPageNumber(p => Math.max(1, p - 1))}
-                disabled={pageNumber <= 1}
-                className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors disabled:opacity-50"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <form onSubmit={(e) => {
-                e.preventDefault();
-                const target = parseInt(e.target.elements.pageInput.value, 10);
-                if (!isNaN(target) && target >= 1 && (!numPages || target <= numPages)) {
-                  setPageNumber(target);
-                } else {
-                  e.target.elements.pageInput.value = pageNumber;
-                }
-              }} className="flex items-center gap-1 min-w-[5rem] justify-center">
-                <input 
-                  name="pageInput"
-                  key={pageNumber}
-                  defaultValue={pageNumber}
-                  className="w-10 text-center bg-transparent border-b border-transparent focus:border-accent outline-none text-xs font-bold text-text transition-colors"
-                />
-                <span className="text-xs font-bold text-text3">/ {numPages || '-'}</span>
-              </form>
-              <button 
-                onClick={() => setPageNumber(p => Math.min(numPages || p, p + 1))}
-                disabled={pageNumber >= numPages}
-                className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors disabled:opacity-50"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
             </div>
 
-            <div className="flex items-center gap-4 min-w-[280px]">
+            <div className="flex items-center gap-4 w-full lg:w-auto min-w-[200px] lg:min-w-[280px]">
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium text-text2 uppercase tracking-wider">Progress</span>
-                  <span className="text-sm font-bold text-accent">{progressPercentage}%</span>
+                  <span className="text-[10px] lg:text-xs font-medium text-text2 uppercase tracking-wider">Progress</span>
+                  <span className="text-xs lg:text-sm font-bold text-accent">{progressPercentage}%</span>
                 </div>
-                <div className="w-full bg-bg3 rounded-full h-2 overflow-hidden">
-                  <div className="bg-gradient-to-r from-cyan-500 to-accent h-2 rounded-full shadow-sm transition-all duration-300" style={{ width: `${progressPercentage}%` }}></div>
+                <div className="w-full bg-bg3 rounded-full h-1.5 lg:h-2 overflow-hidden">
+                  <div className="bg-gradient-to-r from-cyan-500 to-accent h-full rounded-full shadow-sm transition-all duration-300" style={{ width: `${progressPercentage}%` }}></div>
                 </div>
               </div>
             </div>
@@ -915,43 +914,14 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
             </div>
           </div>
         )}
-
-        {/* Floating Navigation for Immersive Mode */}
-        {isFocusMode && (
-          <div className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-50 flex items-center gap-6 transition-all duration-500 ${isHoveringContent ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <div className="flex items-center gap-4 bg-bg2/80 backdrop-blur-xl border border-border p-2 rounded-2xl shadow-2xl">
-              <button 
-                onClick={() => setPageNumber(p => Math.max(1, p - 1))}
-                disabled={pageNumber <= 1}
-                className="w-12 h-12 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent disabled:opacity-30 transition-all border border-border"
-              >
-                <ChevronLeft className="w-6 h-6" />
-              </button>
-              
-              <div className="flex flex-col items-center min-w-[100px]">
-                <span className="text-[10px] font-bold text-text3 uppercase tracking-widest mb-0.5">Page</span>
-                <span className="text-sm font-black text-text font-mono tracking-tighter">
-                  {pageNumber} <span className="text-text3 mx-1">/</span> {numPages || '-'}
-                </span>
-              </div>
-
-              <button 
-                onClick={() => setPageNumber(p => Math.min(numPages || p, p + 1))}
-                disabled={pageNumber >= numPages}
-                className="w-12 h-12 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent disabled:opacity-30 transition-all border border-border"
-              >
-                <ChevronRight className="w-6 h-6" />
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Reading Content Area */}
-        <div style={{ direction: 'rtl' }} className={`flex-1 overflow-y-auto bg-bg transition-all duration-500 ${isFocusMode ? 'py-0' : 'py-8'}`}>
-          <div style={{ direction: 'ltr' }} className="flex justify-center min-h-full">
+        <div ref={pdfWrapperRef} style={{ direction: 'rtl' }} className={`flex-1 overflow-y-auto bg-bg transition-all duration-500 pb-16 ${isFocusMode ? 'pt-0' : 'pt-8'}`}>
+          <div style={{ direction: 'ltr' }} className="flex flex-col items-center min-h-full w-full">
             <div
               ref={pdfViewerRef}
               onMouseUp={handleTextSelection}
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
               className={`transition-all duration-500 relative ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white`} 
               style={{ 
                 minWidth: 'min-content',
@@ -986,7 +956,11 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 >
                   <Page 
                     pageNumber={pageNumber} 
-                    scale={scale} 
+                    scale={scale}
+                    width={containerWidth ? (containerWidth > 800 ? 800 : containerWidth - 32) : undefined}
+                    onLoadSuccess={() => {
+                      if (pdfViewerRef.current) pdfViewerRef.current.style.minHeight = 'auto';
+                    }}
                     renderTextLayer={true}
                     renderAnnotationLayer={true}
                     className="bg-white"
@@ -999,26 +973,68 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 </div>
               )}
             </div>
+
+            {/* Pagination Controls (Inline Below PDF) */}
+            <div className="flex items-center justify-center gap-6 mt-8 mb-16 z-10 w-full transition-all duration-500">
+              <div className="flex items-center gap-4 bg-bg2 border border-border p-2 rounded-2xl shadow-sm">
+                <button 
+                  type="button"
+                  onClick={() => changePage(-1)}
+                  disabled={pageNumber <= 1}
+                  className="w-12 h-12 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent disabled:opacity-30 transition-all border border-border hover:shadow-md active:scale-95"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+                
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  const target = parseInt(e.target.elements.pageInput.value, 10);
+                  if (!isNaN(target) && target >= 1 && (!numPages || target <= numPages)) {
+                    setPageNumber(target);
+                  } else {
+                    e.target.elements.pageInput.value = pageNumber;
+                  }
+                }} className="flex flex-col items-center min-w-[100px]">
+                  <span className="text-[10px] font-bold text-text3 uppercase tracking-widest mb-0.5">Page</span>
+                  <div className="flex items-center gap-1 text-sm font-black text-text font-mono tracking-tighter">
+                    <input 
+                      name="pageInput"
+                      key={pageNumber}
+                      defaultValue={pageNumber}
+                      className="w-8 text-center bg-transparent border-b border-transparent focus:border-accent outline-none"
+                    />
+                    <span className="text-text3">/ {numPages || '-'}</span>
+                  </div>
+                </form>
+
+                <button 
+                  type="button"
+                  onClick={() => changePage(1)}
+                  disabled={pageNumber >= numPages}
+                  className="w-12 h-12 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent disabled:opacity-30 transition-all border border-border hover:shadow-md active:scale-95"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </button>
+              </div>
+            </div>
+
           </div>
         </div>
       </div>
 
       {/* Right Section: Interactive Panel */}
       <div 
-        className={`hidden lg:flex flex-col bg-bg2 shadow-2xl overflow-visible relative ${!isResizing ? 'transition-all duration-500' : ''} ${showTutor && !isFocusMode ? 'translate-x-0 opacity-100 border-l border-border' : 'w-0 translate-x-full opacity-0 border-none'}`}
-        style={{ width: showTutor && !isFocusMode ? `${sidebarWidth}vw` : '0px', flexShrink: 0 }}
+        className={`flex flex-col bg-bg2 shadow-2xl overflow-visible absolute lg:static right-0 top-0 bottom-0 z-50 ${!isResizing ? 'transition-all duration-500' : ''} ${showTutor && !isFocusMode ? 'translate-x-0 opacity-100 border-l border-border w-full lg:w-[var(--desktop-width)]' : 'translate-x-full lg:translate-x-0 w-full lg:w-[var(--desktop-width)] opacity-0 border-none pointer-events-none lg:pointer-events-auto'}`}
+        style={{ '--desktop-width': showTutor && !isFocusMode ? `${sidebarWidth}vw` : '0px', flexShrink: 0 }}
       >
         <div 
-          className="absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-accent/50 z-50 transition-colors"
+          className="absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-accent/50 z-50 transition-colors hidden lg:block"
           onMouseDown={() => setIsResizing(true)}
         />
-        <button 
-          onClick={() => setShowTutor(false)}
-          className="hidden lg:flex absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-12 bg-bg2 border border-border rounded-full items-center justify-center z-50 hover:bg-accent hover:text-white transition-all shadow-md group cursor-pointer"
-          title="Collapse sidebar"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
+        <div className="flex lg:hidden items-center justify-between p-4 border-b border-border">
+          <h2 className="font-bold text-text">Tools</h2>
+          <button onClick={() => setShowTutor(false)} className="p-2 bg-bg hover:bg-bg3 rounded-lg"><X className="w-4 h-4" /></button>
+        </div>
         
         {/* Audio Player */}
         {showTTS ? (
@@ -1350,14 +1366,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           )}
         </div>
       </div>
-
-      {/* Expand Panel Tab */}
-      <button 
-        onClick={() => { setShowTutor(true); if (isFocusMode) setIsFocusMode(false); }}
-        className={`fixed top-1/2 right-0 -translate-y-1/2 w-8 h-24 rounded-l-2xl bg-bg2 border border-r-0 border-border shadow-[-5px_0_20px_rgba(0,0,0,0.1)] flex items-center justify-center text-text2 hover:text-cyan-500 hover:w-10 z-50 transition-all duration-500 ease-in-out ${showTutor ? 'translate-x-full opacity-0' : 'translate-x-0 opacity-100'} lg:flex`}
-      >
-        <ChevronLeft className="w-5 h-5" />
-      </button>
     </div>
   );
 };
