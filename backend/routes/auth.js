@@ -60,6 +60,7 @@ router.post('/signup', async (req, res, next) => {
     if (data?.user?.id) {
       await createNotification({
         userId: data.user.id,
+        category: 'push',
         type: 'welcome',
         title: '🎉 Welcome to Synapse!',
         body: 'Welcome aboard! Read your first book to start earning XP and building your learning streak.',

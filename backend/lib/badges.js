@@ -95,6 +95,7 @@ async function checkBadges(userId) {
       earned.push(badge);
       await createNotification({
         userId,
+        category: 'push',
         type: 'achievement',
         title: `🏆 New Badge: ${badge.name}`,
         body: badge.description,

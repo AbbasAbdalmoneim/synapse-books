@@ -111,6 +111,7 @@ router.post('/update', authenticate, async (req, res, next) => {
     if (isFirstBook && !isCompleted) {
       await createNotification({
         userId: req.user.id,
+        category: 'push',
         type: 'book_first',
         title: '📖 First Book Started!',
         body: 'You\'ve started reading your first book! Keep going to earn XP.',
@@ -134,6 +135,7 @@ router.post('/update', authenticate, async (req, res, next) => {
 
       await createNotification({
         userId: req.user.id,
+        category: 'push',
         type: 'book_completed',
         title: '✅ Book Completed!',
         body: `Congratulations! You finished "${bookData?.title || 'a book'}"!`,
@@ -267,6 +269,7 @@ async function checkLevelUp(userId) {
 
     await createNotification({
       userId,
+      category: 'push',
       type: 'level_up',
       title: `🎊 Level Up! You're now Level ${calculatedLevel}!`,
       body: `Keep reading to unlock more achievements and climb the ranks!`,
@@ -314,6 +317,7 @@ async function updateStreak(userId) {
     const msg = streakMessages[newStreak];
     await createNotification({
       userId,
+      category: 'push',
       type: 'streak',
       title: msg.title,
       body: msg.body,

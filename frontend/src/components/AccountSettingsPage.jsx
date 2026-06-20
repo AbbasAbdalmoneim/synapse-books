@@ -19,7 +19,6 @@ import {
   EyeOff, 
   Smartphone, 
   ChevronDown, 
-  Mail, 
   HelpCircle,
   Globe,
   Monitor,
@@ -123,7 +122,6 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
   };
 
   const [notifications, setNotifications] = useState({
-    email: true,
     progress: true,
     push: false,
     community: true
@@ -623,14 +621,24 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
                 <h3 className="text-lg font-display font-bold text-text mb-4">Notification Settings</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {[
-                    { key: 'email', label: 'Email Notifications', desc: 'Updates and announcements via email', icon: Mail, color: 'cyan' },
                     { key: 'progress', label: 'Weekly Progress Reports', desc: 'Summary of your learning every week', icon: BarChart3, color: 'purple' },
                     { key: 'push', label: 'Push Notifications', desc: 'Real-time alerts on your device', icon: Bell, color: 'orange' },
                     { key: 'community', label: 'Community Updates', desc: 'Discussions and community events', icon: Users, color: 'green' },
-                  ].map((notif) => (
+                  ].map((notif) => {
+                    const colorMap = {
+                      progress: 'bg-accent-soft text-accent',
+                      push: 'bg-orange-500/10 text-orange-500',
+                      community: 'bg-green-500/10 text-green-500',
+                    };
+                    const toggleColor = {
+                      progress: 'bg-accent',
+                      push: 'bg-orange-500',
+                      community: 'bg-green-600',
+                    };
+                    return (
                     <div key={notif.key} className="flex items-center justify-between p-4 bg-bg rounded-2xl border border-border hover:border-border transition-all">
                       <div className="flex items-center gap-4">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${notif.key === 'email' ? 'bg-cyan-500/10 text-cyan-500' : notif.key === 'progress' ? 'bg-accent-soft text-accent' : notif.key === 'push' ? 'bg-orange-500/10 text-orange-500' : 'bg-green-500/10 text-green-500'}`}>
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${colorMap[notif.key]}`}>
                           <notif.icon className="w-5 h-5" />
                         </div>
                         <div>
@@ -640,12 +648,13 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
                       </div>
                       <button 
                         onClick={() => toggleNotification(notif.key)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${notifications[notif.key] ? (notif.key === 'email' ? 'bg-cyan-500' : notif.key === 'progress' ? 'bg-accent' : notif.key === 'push' ? 'bg-orange-500' : 'bg-green-600') : 'bg-bg3'}`}
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${notifications[notif.key] ? toggleColor[notif.key] : 'bg-bg3'}`}
                       >
                         <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-bg2 shadow ring-0 transition duration-200 ease-in-out ${notifications[notif.key] ? 'translate-x-5' : 'translate-x-0'}`} />
                       </button>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -653,10 +662,10 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
 
           {/* Action Row */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-4">
-            <a href="#" className="text-sm text-text2 hover:text-accent transition-colors font-medium flex items-center gap-2">
+            <button onClick={() => onNavigate && onNavigate('Contact')} className="text-sm text-text2 hover:text-accent transition-colors font-medium flex items-center gap-2">
               <HelpCircle className="w-4 h-4" />
               Need Help? Contact Support
-            </a>
+            </button>
             <div className="flex gap-3 w-full sm:w-auto">
               {hasChanges && (
                 <>
