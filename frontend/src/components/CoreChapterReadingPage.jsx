@@ -6,7 +6,7 @@ import { javascript } from '@codemirror/lang-javascript';
 import { java } from '@codemirror/lang-java';
 import { cpp } from '@codemirror/lang-cpp';
 import { autocompletion } from '@codemirror/autocomplete';
-import useKokoroTts from '../hooks/useKokoroTts';
+import useTts from '../hooks/useTts';
 import { 
   ArrowLeft, 
   Bookmark, 
@@ -151,7 +151,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     pause: aiPause,
     stop: aiStop,
     speakSelection: aiSpeakSelection,
-  } = useKokoroTts();
+  } = useTts();
 
   React.useEffect(() => {
     latestPageRef.current = pageNumber;

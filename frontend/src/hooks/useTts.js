@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { TtsAudioPlayer } from '../lib/kokoroTts'
+import { TtsAudioPlayer } from '../lib/ttsPlayer'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000'
 
