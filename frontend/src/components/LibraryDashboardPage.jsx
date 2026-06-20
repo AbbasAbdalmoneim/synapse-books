@@ -19,6 +19,8 @@ import {
   Users, 
   Settings, 
   ChevronUp, 
+  ChevronLeft,
+  ChevronRight,
   Menu,
   Clock,
   BookOpen,
@@ -121,6 +123,38 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
 
   const [librarySearch, setLibrarySearch] = useState('');
 
+  const [forYouBooks, setForYouBooks] = useState([]);
+  const [marqueePaused, setMarqueePaused] = useState(false);
+
+  const desktopScrollRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  useEffect(() => {
+    const handleDesktopScroll = () => {
+      if (desktopScrollRef.current) {
+        const { scrollLeft, scrollWidth, clientWidth } = desktopScrollRef.current;
+        setCanScrollLeft(scrollLeft > 0);
+        setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 5);
+      }
+    };
+    const ref = desktopScrollRef.current;
+    if (ref) {
+      ref.addEventListener('scroll', handleDesktopScroll);
+      handleDesktopScroll();
+      window.addEventListener('resize', handleDesktopScroll);
+      return () => {
+        ref.removeEventListener('scroll', handleDesktopScroll);
+        window.removeEventListener('resize', handleDesktopScroll);
+      };
+    }
+  }, [forYouBooks]);
+
+  const handleMarqueeTouchStart = () => { setMarqueePaused(true); };
+  const handleMarqueeTouchEnd = () => { setTimeout(() => setMarqueePaused(false), 2000); };
+  const handleMarqueeMouseEnter = () => { setMarqueePaused(true); };
+  const handleMarqueeMouseLeave = () => { setMarqueePaused(false); };
+
   const filteredBooks = books.filter(b =>
     !librarySearch.trim() || b.title.toLowerCase().includes(librarySearch.toLowerCase())
   );
@@ -151,6 +185,11 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
           }
         })
         .catch(err => console.error('Error fetching user books:', err));
+
+      apiFetch('/api/books/for-you')
+        .then(res => res.json())
+        .then(data => setForYouBooks(data.books || []))
+        .catch(console.error);
     }
   }, [topicFilter, levelFilter, isAuthenticated]);
 
@@ -177,7 +216,13 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
   return (
     <>
       <div className="flex-1 flex flex-col min-h-screen">
-        
+        <style>{`
+          @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+          .marquee-track { animation: marquee 50s linear infinite; will-change: transform; }
+          .marquee-track:hover { animation-play-state: paused; }
+          .hide-scrollbar::-webkit-scrollbar { display: none; }
+          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        `}</style>
         {/* Top Header Bar */}
         <header className="bg-bg2/80 backdrop-blur-md border-b border-border sticky top-0 z-40 transition-colors duration-300">
           <div className="px-4 md:px-8 lg:px-12 h-20 flex items-center justify-between">
@@ -389,6 +434,84 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                   <p className="text-xs md:text-sm text-text2">Explore the library below.</p>
                 </div>
               )}
+            </div>
+          </div>
+        </section>
+        )}
+
+        {/* Recommended For You Section */}
+        {isAuthenticated && forYouBooks.length > 0 && (
+        <section className="px-6 lg:px-12 pb-6">
+          <div className="max-w-5xl mx-auto">
+            <div className="mb-8">
+              <h2 className="font-display font-bold text-xl md:text-2xl text-text mb-4 md:mb-6">Recommended For You</h2>
+              
+              {/* Mobile: marquee auto-scroll */}
+              <div className="relative md:hidden">
+                <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-bg2/40 to-transparent z-10 pointer-events-none" />
+                <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-bg2/40 to-transparent z-10 pointer-events-none" />
+                <div
+                  className={marqueePaused ? 'overflow-x-auto rounded-2xl' : 'overflow-hidden rounded-2xl'}
+                  onTouchStart={handleMarqueeTouchStart}
+                  onTouchEnd={handleMarqueeTouchEnd}
+                  onMouseEnter={handleMarqueeMouseEnter}
+                  onMouseLeave={handleMarqueeMouseLeave}
+                >
+                  {marqueePaused ? (
+                    <div className="flex gap-4 pb-4">
+                      {forYouBooks.map(sb => (
+                        <div key={sb.id} onClick={() => onBookSelect && onBookSelect(sb.id)} className="w-32 shrink-0 cursor-pointer group">
+                          <img src={sb.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-xl shadow-md group-hover:shadow-lg transition-all mb-2 border border-border" />
+                          <h4 className="font-bold text-xs text-text line-clamp-2 group-hover:text-accent transition-colors">{sb.title}</h4>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex gap-4 marquee-track" style={{ width: 'max-content' }}>
+                      {[...forYouBooks, ...forYouBooks].map((sb, idx) => (
+                        <div key={`fymob-${idx}`} onClick={() => onBookSelect && onBookSelect(sb.id)} className="w-32 shrink-0 cursor-pointer group">
+                          <img src={sb.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-xl shadow-md group-hover:shadow-lg transition-all mb-2 border border-border" />
+                          <h4 className="font-bold text-xs text-text line-clamp-2 group-hover:text-accent transition-colors">{sb.title}</h4>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Desktop: arrow scroll */}
+              <div className="hidden md:block relative group">
+                {canScrollLeft && (
+                  <div 
+                    className="absolute left-0 top-0 bottom-6 w-24 bg-gradient-to-r from-bg2 via-bg2/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-start z-10 cursor-pointer"
+                    onClick={() => desktopScrollRef.current.scrollBy({ left: -400, behavior: 'smooth' })}
+                  >
+                    <button className="w-10 h-10 ml-2 rounded-full bg-bg3/80 backdrop-blur border border-border shadow-lg flex items-center justify-center text-text hover:bg-bg hover:scale-110 transition-all pointer-events-auto">
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                  </div>
+                )}
+                
+                <div ref={desktopScrollRef} className="flex gap-6 overflow-x-auto pb-4 hide-scrollbar snap-x snap-mandatory">
+                  {forYouBooks.map(sb => (
+                    <div key={sb.id} onClick={() => onBookSelect && onBookSelect(sb.id)} className="w-40 shrink-0 cursor-pointer group/card snap-start">
+                      <img src={sb.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover/card:shadow-xl transition-all mb-3 border border-border" />
+                      <h4 className="font-bold text-sm text-text line-clamp-2 group-hover/card:text-accent transition-colors">{sb.title}</h4>
+                    </div>
+                  ))}
+                </div>
+
+                {canScrollRight && (
+                  <div 
+                    className="absolute right-0 top-0 bottom-6 w-24 bg-gradient-to-l from-bg2 via-bg2/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-end z-10 cursor-pointer"
+                    onClick={() => desktopScrollRef.current.scrollBy({ left: 400, behavior: 'smooth' })}
+                  >
+                    <button className="w-10 h-10 mr-2 rounded-full bg-bg3/80 backdrop-blur border border-border shadow-lg flex items-center justify-center text-text hover:bg-bg hover:scale-110 transition-all pointer-events-auto">
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </section>

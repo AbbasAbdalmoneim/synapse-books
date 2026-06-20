@@ -89,8 +89,6 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
   const [sort, setSort] = useState('top');
   const [trendingTopics, setTrendingTopics] = useState([]);
   const [popularTags, setPopularTags] = useState([]);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [votingPosts, setVotingPosts] = useState(new Set());
   const [expandedComments, setExpandedComments] = useState({});
   const [comments, setComments] = useState({});
@@ -102,34 +100,11 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
   const [deletingPosts, setDeletingPosts] = useState({});
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [langPickerOpen, setLangPickerOpen] = useState(null);
-  const [imageUploading, setImageUploading] = useState(false);
-  const [newUploadedImages, setNewUploadedImages] = useState([]);
-  const imageInputRef = useRef(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTag, setActiveTag] = useState(null);
   const [todayActivity, setTodayActivity] = useState(0);
 
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImageUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append('image', file);
-      const res = await apiFetch('/api/upload', { method: 'POST', body: formData });
-      if (!res.ok) throw new Error('Upload failed');
-      const { url } = await res.json();
-      setNewUploadedImages(prev => [...prev, url]);
-    } catch (err) {
-      console.error('Image upload error:', err);
-    } finally {
-      setImageUploading(false);
-      if (imageInputRef.current) imageInputRef.current.value = '';
-    }
-  };
-
-  const removeNewImage = (url) => setNewUploadedImages(prev => prev.filter(u => u !== url));
 
   const insertCodeBlock = (taId, lang) => {
     setLangPickerOpen(null);
@@ -163,12 +138,6 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
     }
     return result;
   }, [posts, searchQuery, activeTag]);
-
-  const [newTitle, setNewTitle] = useState('');
-  const [newContent, setNewContent] = useState('');
-  const [newCode, setNewCode] = useState('');
-  const [newCodeLang, setNewCodeLang] = useState('python');
-  const [newTags, setNewTags] = useState('');
 
   useEffect(() => {
     if (!langPickerOpen) return;
@@ -371,39 +340,6 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
       console.error('Delete comment error:', err);
     } finally {
       setDeletingComments(prev => ({ ...prev, [commentId]: false }));
-    }
-  };
-
-  // ── Create post ─────────────────────────────────────────────
-  const handleCreatePost = async (e) => {
-    e.preventDefault();
-    if (!requireAuth()) return;
-    if (!newTitle.trim() || (!newContent.trim() && !newCode.trim())) return;
-    setSubmitting(true);
-    try {
-      const imageMd = newUploadedImages.map(u => `![image](${u})`).join('\n');
-      const finalContent = newContent.trim() + (imageMd ? '\n\n' + imageMd : '');
-      const res = await apiFetch('/api/community/posts', {
-        method: 'POST',
-        body: JSON.stringify({ title: newTitle.trim(), content: finalContent, code: newCode.trim(), code_language: newCodeLang, tags: newTags }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || err.message || 'Failed to create post');
-      }
-      const data = await res.json();
-      setPosts(prev => [data.post, ...prev]);
-      setShowCreateModal(false);
-      setNewTitle('');
-      setNewContent('');
-      setNewCode('');
-      setNewCodeLang('python');
-      setNewTags('');
-      setNewUploadedImages([]);
-    } catch (err) {
-      addToast({ message: err.message, type: 'error' });
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -700,7 +636,7 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
             <p className="text-[10px] md:text-xs text-text3 font-medium">Connect, share, and learn together</p>
           </div>
           <button
-            onClick={() => { if (!requireAuth()) return; setShowCreateModal(true); }}
+            onClick={() => { if (!requireAuth()) return; onNavigate && onNavigate('Create Post'); }}
             className="px-6 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl font-bold text-white text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all flex items-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -857,96 +793,6 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
         isLoading={!!(confirmDelete && deletingPosts[confirmDelete])}
         confirmVariant="danger"
       />
-
-      {showCreateModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-bg2 rounded-2xl border border-border shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-6 border-b border-border">
-              <h2 className="font-display text-xl font-bold text-text">Create Post</h2>
-              <button onClick={() => { setShowCreateModal(false); setNewUploadedImages([]); }} className="w-8 h-8 rounded-lg bg-bg hover:bg-bg3 flex items-center justify-center text-text2 hover:text-text transition-all cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleCreatePost} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-semibold text-text mb-2">Title</label>
-                <input type="text" value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="What's on your mind?"
-                  className="w-full px-4 py-3 bg-bg border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all"
-                  maxLength={200} />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-text mb-2">Content</label>
-                <div className="flex items-center gap-1 mb-1.5">
-                  <button type="button" onClick={() => imageInputRef.current?.click()} disabled={imageUploading}
-                    className="w-7 h-7 flex items-center justify-center text-text3 hover:text-text hover:bg-bg3 rounded-lg transition-all cursor-pointer disabled:opacity-50" title="Add Image">
-                    {imageUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
-                  </button>
-                  <input ref={imageInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-                </div>
-                <textarea value={newContent} onChange={e => setNewContent(e.target.value)} placeholder="Describe your question, idea, or experience..."
-                  rows={4}
-                  className="w-full px-4 py-3 bg-bg border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all resize-none"
-                  maxLength={5000} />
-                {newUploadedImages.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {newUploadedImages.map(url => (
-                      <div key={url} className="relative group">
-                        <img src={url} alt="upload" className="w-20 h-20 object-cover rounded-lg border border-border" />
-                        <button onClick={() => removeNewImage(url)}
-                          className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer hover:bg-red-600">
-                          <Trash2 className="w-2.5 h-2.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-text mb-2">Code <span className="text-text3 font-normal">(optional)</span></label>
-                <div className="relative mb-2">
-                  <button type="button" onClick={() => setLangPickerOpen(langPickerOpen === 'create-post' ? null : 'create-post')}
-                    className="code-block-btn flex items-center gap-2 px-3 py-2 bg-bg border border-border rounded-lg text-sm text-text hover:border-accent/50 transition-all cursor-pointer max-w-[200px]">
-                    <Code2 className="w-4 h-4 text-accent" />
-                    <span className="font-medium">{newCodeLang ? LANGUAGES.find(l => l.value === newCodeLang)?.label || 'Language' : 'Language'}</span>
-                    <ChevronDown className="w-3.5 h-3.5 text-text3 ml-auto" />
-                  </button>
-                  {langPickerOpen === 'create-post' && (
-                    <div className="lang-picker absolute top-full left-0 mt-1 z-50 bg-bg2 border border-border rounded-xl shadow-2xl p-1.5 min-w-[180px] max-h-64 overflow-y-auto">
-                      {LANGUAGES.map(lang => (
-                        <button key={lang.value} type="button" onClick={() => { setNewCodeLang(lang.value); setLangPickerOpen(null); }}
-                          className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer ${newCodeLang === lang.value ? 'bg-accent/10 text-accent font-semibold' : 'text-text2 hover:text-text hover:bg-bg3'}`}>
-                          {lang.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <textarea value={newCode} onChange={e => setNewCode(e.target.value)} placeholder="Paste your code here..."
-                  rows={6}
-                  className="w-full px-4 py-3 text-sm font-mono text-gray-200 bg-[#1e1e1e] border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all placeholder:text-gray-500 leading-relaxed resize-none"
-                  spellCheck={false} />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-text mb-2">Tags <span className="text-text3 font-normal">(comma-separated)</span></label>
-                <div className="relative">
-                  <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text3" />
-                  <input type="text" value={newTags} onChange={e => setNewTags(e.target.value)} placeholder="React, Node.js, Career..."
-                    className="w-full pl-10 pr-4 py-3 bg-bg border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all" />
-                </div>
-              </div>
-              <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => { setShowCreateModal(false); setNewUploadedImages([]); }}
-                  className="flex-1 py-3 bg-bg border border-border rounded-xl text-text2 font-semibold text-sm hover:bg-bg3 transition-all cursor-pointer">Cancel</button>
-                <button type="submit" disabled={submitting || !newTitle.trim() || (!newContent.trim() && !newCode.trim())}
-                  className="flex-1 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl font-bold text-white text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
-                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  {submitting ? 'Posting...' : 'Post'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

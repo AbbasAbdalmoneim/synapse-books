@@ -12,7 +12,6 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
   const [isAdded, setIsAdded] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
   const [similarBooks, setSimilarBooks] = useState([]);
-  const [forYouBooks, setForYouBooks] = useState([]);
   const [userRating, setUserRating] = useState(0);
 
   useEffect(() => {
@@ -40,12 +39,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
       .then(data => setSimilarBooks(data.books || []))
       .catch(console.error);
 
-    if (token) {
-      apiFetch('/api/books/for-you')
-        .then(res => res.json())
-        .then(data => setForYouBooks(data.books || []))
-        .catch(console.error);
-    }
+
 
     if (token && !isAdmin) {
       apiFetch(`/api/progress`)
@@ -414,39 +408,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
             </div>
           )}
 
-          {forYouBooks.length > 0 && (
-            <div className="mt-12 border-t border-border pt-12">
-              <h3 className="text-2xl font-display font-bold text-text mb-6">Recommended For You</h3>
 
-              {/* Mobile: marquee auto-scroll */}
-              <div className="relative md:hidden">
-                <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-bg2/40 to-transparent z-10 pointer-events-none" />
-                <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-bg2/40 to-transparent z-10 pointer-events-none" />
-                <div
-                  className={marqueePaused ? 'overflow-x-auto rounded-2xl' : 'overflow-hidden rounded-2xl'}
-                  onTouchStart={handleMarqueeTouchStart}
-                  onTouchEnd={handleMarqueeTouchEnd}
-                  onMouseEnter={handleMarqueeMouseEnter}
-                  onMouseLeave={handleMarqueeMouseLeave}
-                >
-                  {marqueePaused ? (
-                    <div className="flex gap-6 pb-4">
-                      {forYouBooks.map(sb => renderBookCard(sb, sb.id))}
-                    </div>
-                  ) : (
-                    <div className="flex gap-6 marquee-track" style={{ width: 'max-content' }}>
-                      {[...forYouBooks, ...forYouBooks].map((sb, idx) => renderBookCard(sb, `fymob-${idx}`))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Desktop: normal scroll */}
-              <div className="hidden md:flex md:gap-6 md:overflow-x-auto md:pb-4 md:scrollbar-thin">
-                {forYouBooks.map(sb => renderBookCard(sb, sb.id))}
-              </div>
-            </div>
-          )}
 
         </div>
       </main>
