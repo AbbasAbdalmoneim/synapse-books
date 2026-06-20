@@ -56,7 +56,7 @@ import "@blocknote/core/fonts/inter.css";
 import QuizGenerator from './QuizGenerator';
 
 const CoreChapterReadingPage = ({ bookId, onBack }) => {
-  const [showTutor, setShowTutor] = useState(true);
+  const [showTutor, setShowTutor] = useState(() => typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
   const [showTTS, setShowTTS] = useState(true);
   const [showBookmarksSidebar, setShowBookmarksSidebar] = useState(false);
   const [activeTab, setActiveTab] = useState('Samir');
@@ -79,13 +79,54 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   }, []);
 
   const touchStartX = useRef(null);
-  const handleTouchStart = (e) => { touchStartX.current = e.touches[0].clientX; };
+  const initialPinchDistance = useRef(null);
+  const lastPinchRatio = useRef(1);
+
+  const handleTouchStart = (e) => { 
+    if (e.touches.length === 2) {
+      initialPinchDistance.current = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      lastPinchRatio.current = 1;
+      touchStartX.current = null;
+    } else if (e.touches.length === 1) {
+      touchStartX.current = e.touches[0].clientX; 
+    }
+  };
+
+  const handleTouchMove = (e) => {
+    if (e.touches.length === 2 && initialPinchDistance.current) {
+      const currentDistance = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      lastPinchRatio.current = currentDistance / initialPinchDistance.current;
+      if (pdfViewerRef.current) {
+        pdfViewerRef.current.style.transform = `scale(${lastPinchRatio.current})`;
+        pdfViewerRef.current.style.transformOrigin = 'center center';
+      }
+    }
+  };
+
   const handleTouchEnd = (e) => {
-    if (touchStartX.current === null) return;
-    const diff = touchStartX.current - e.changedTouches[0].clientX;
-    if (diff > 50) changePage(1);
-    else if (diff < -50) changePage(-1);
-    touchStartX.current = null;
+    if (initialPinchDistance.current) {
+      if (e.touches.length < 2) {
+        setScale(s => Math.min(Math.max(0.5, s * lastPinchRatio.current), 4));
+        if (pdfViewerRef.current) {
+          pdfViewerRef.current.style.transform = 'none';
+        }
+        initialPinchDistance.current = null;
+        lastPinchRatio.current = 1;
+      }
+      return;
+    }
+    if (touchStartX.current !== null && e.changedTouches.length === 1) {
+      const diff = touchStartX.current - e.changedTouches[0].clientX;
+      if (diff > 50) changePage(1);
+      else if (diff < -50) changePage(-1);
+      touchStartX.current = null;
+    }
   };
 
   React.useEffect(() => {
@@ -864,8 +905,9 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               ref={pdfViewerRef}
               onMouseUp={handleTextSelection}
               onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
-              className={`transition-all duration-500 relative ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white`} 
+              className={`transition-shadow duration-500 relative ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white`} 
               style={{ 
                 minWidth: 'min-content',
                 filter: readerTheme === 'dark' ? 'invert(0.9) hue-rotate(180deg)' : 'none'
