@@ -71,6 +71,7 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
   const [fetchErrors, setFetchErrors] = useState([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const { addToast } = useToast();
 
   useEffect(() => {
@@ -269,9 +270,14 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
           <ShieldCheck className="w-7 h-7 text-purple-600" />
           <span className="text-lg font-display font-bold text-text">Admin Panel</span>
         </div>
-        <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 text-text hover:bg-bg rounded-lg transition-colors">
-          {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={onThemeToggle} className="w-9 h-9 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl transition-all">
+            {isDarkMode ? <Sun className="w-5 h-5 text-orange-500" /> : <Moon className="w-5 h-5 text-accent" />}
+          </button>
+          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 text-text hover:bg-bg rounded-lg transition-colors">
+            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </div>
 
       {/* Sidebar Overlay for Mobile */}
@@ -303,8 +309,8 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
             </button>
           </div>
         </nav>
-        <div className="p-4 border-t border-border">
-          <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-bg transition-all cursor-pointer">
+        <div className="p-4 border-t border-border relative">
+          <div onClick={() => setUserMenuOpen(!userMenuOpen)} className="flex items-center gap-3 p-3 rounded-xl hover:bg-bg transition-all cursor-pointer">
             {user?.avatar_url ? (
               <img src={toAbsoluteUrl(user.avatar_url)} alt={user?.full_name || user?.email} className="w-10 h-10 rounded-full border-2 border-purple-500/20 object-cover" />
             ) : (
@@ -317,6 +323,14 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
               <p className="text-text3 text-[10px] uppercase tracking-wider font-bold">{user?.role || 'Admin'}</p>
             </div>
           </div>
+          {userMenuOpen && (
+            <div className="absolute bottom-full left-4 right-4 mb-2 bg-bg2 border border-border rounded-xl shadow-lg overflow-hidden z-50">
+              <button onClick={async () => { await logout(); window.location.href = '/?page=Home'; }} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-red-500 hover:bg-bg transition-all text-left">
+                <LogOut className="w-4 h-4" />
+                <span>Logout</span>
+              </button>
+            </div>
+          )}
         </div>
       </aside>
 
@@ -335,13 +349,9 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
             <h1 className="text-lg md:text-xl lg:text-2xl font-display font-bold text-text capitalize">
               {activeTab === 'dashboard' ? 'Overview' : activeTab.replace('-', ' ')}
             </h1>
-            <div className="flex items-center gap-2 md:gap-4">
+            <div className="hidden lg:flex items-center gap-2 md:gap-4">
               <button onClick={onThemeToggle} className="w-9 h-9 lg:w-10 lg:h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl transition-all" title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}>
                 {isDarkMode ? <Sun className="w-4 h-4 lg:w-5 lg:h-5 text-orange-500" /> : <Moon className="w-4 h-4 lg:w-5 lg:h-5 text-accent" />}
-              </button>
-              <button onClick={async () => { await logout(); window.location.href = '/?page=Home'; }} className="px-3 lg:px-4 py-2 flex items-center gap-2 text-xs lg:text-sm font-bold text-red-500 hover:text-white hover:bg-red-500 rounded-xl transition-all border border-red-500/20">
-                <LogOut className="w-4 h-4" />
-                <span className="hidden sm:inline">Logout</span>
               </button>
             </div>
           </header>
