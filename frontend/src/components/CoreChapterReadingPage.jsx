@@ -61,7 +61,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [showTutor, setShowTutor] = useState(true);
   const [showTTS, setShowTTS] = useState(true);
   const [showBookmarksSidebar, setShowBookmarksSidebar] = useState(false);
-  const [activeTab, setActiveTab] = useState('AI Tutor');
+  const [activeTab, setActiveTab] = useState('Samir');
   const [book, setBook] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -481,7 +481,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const askAIAboutSelection = () => {
     if (!selectionPopup) return;
     setChatInput(selectionPopup.text);
-    setActiveTab('AI Tutor');
+    setActiveTab('Samir');
     setSelectionPopup(null);
     window.getSelection().removeAllRanges();
   };
@@ -1067,7 +1067,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
         <div className="px-4 pt-4 border-b border-border transition-colors duration-300">
           <div className="flex gap-2 p-1 bg-bg rounded-2xl border border-border overflow-x-auto scrollbar-none">
             {[
-              { id: 'AI Tutor', icon: Sparkles },
+              { id: 'Samir', icon: Sparkles },
               { id: 'Notes', icon: StickyNote },
               { id: 'Code', icon: Code2 },
               { id: 'Quiz', icon: Sparkles }
@@ -1087,22 +1087,22 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
         {/* Dynamic Panel Content */}
         <div className="flex-1 flex flex-col overflow-hidden transition-colors duration-300">
           {activeTab === 'Quiz' && <QuizGenerator bookId={bookId} />}
-          {activeTab === 'AI Tutor' && (
+          {activeTab === 'Samir' && (
             <>
               <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin">
                 {chatMessages.length === 0 ? (
                   <div className="text-center py-8">
-                    <div className="w-16 h-16 rounded-3xl mx-auto mb-4 bg-accent-soft flex items-center justify-center shadow-lg border border-accent/10">
-                      <Bot className="w-8 h-8 text-accent" />
+                    <div className="w-16 h-16 rounded-full mx-auto mb-4 overflow-hidden shadow-lg border border-accent/10 bg-bg3">
+                      <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-cover" style={{ mixBlendMode: 'multiply' }} />
                     </div>
-                    <h3 className="font-display text-lg font-bold text-text mb-1">AI Tutor Ready</h3>
+                    <h3 className="font-display text-lg font-bold text-text mb-1">Samir Ready</h3>
                     <p className="text-text3 text-sm max-w-[240px] mx-auto leading-relaxed">Ask me anything about this chapter or highlight text for explanations.</p>
                   </div>
                 ) : (
                   chatMessages.map((msg, idx) => (
                     <div key={idx} className={`flex gap-3 max-w-[90%] ${msg.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-sm ${msg.role === 'user' ? 'bg-bg3 text-text' : 'bg-gradient-to-br from-accent to-cyan-500'}`}>
-                        {msg.role === 'user' ? <div className="text-xs font-bold">U</div> : <Sparkles className="w-4 h-4 text-white" />}
+                      <div className={`w-8 h-8 rounded-full shrink-0 shadow-sm overflow-hidden ${msg.role === 'user' ? 'bg-bg3 text-text flex items-center justify-center' : 'bg-bg3'}`}>
+                        {msg.role === 'user' ? <div className="text-xs font-bold">U</div> : <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-cover" style={{ mixBlendMode: 'multiply' }} />}
                       </div>
                       <div className={`space-y-3 ${msg.role === 'user' ? 'text-right' : ''}`}>
                         <div className={`border border-border rounded-2xl p-5 shadow-sm ${msg.role === 'user' ? 'bg-bg3 text-text rounded-tr-none' : 'bg-bg text-text rounded-tl-none'}`}>
@@ -1110,7 +1110,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                         </div>
                         {msg.role === 'ai' && (
                           <div className="flex items-center gap-4">
-                            <span className="text-[10px] font-bold text-text3 uppercase tracking-tighter">AI Tutor</span>
+                            <span className="text-[10px] font-bold text-text3 uppercase tracking-tighter">Samir</span>
                             <div className="flex gap-2">
                               <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-accent transition-all"><ThumbsUp className="w-3.5 h-3.5" /></button>
                               <button className="p-1.5 hover:bg-bg rounded-lg text-text3 hover:text-cyan-500 transition-all"><Copy className="w-3.5 h-3.5" /></button>
@@ -1124,8 +1124,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 
                 {isChatLoading && (
                   <div className="flex gap-3 max-w-[90%]">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-cyan-500 flex items-center justify-center shrink-0 shadow-sm">
-                      <Sparkles className="w-4 h-4 text-white" />
+                    <div className="w-8 h-8 rounded-full shrink-0 shadow-sm overflow-hidden bg-bg3">
+                      <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-cover" style={{ mixBlendMode: 'multiply' }} />
                     </div>
                     <div className="bg-bg border border-border rounded-2xl rounded-tl-none p-5 shadow-sm flex items-center gap-2">
                       <span className="text-sm text-text3 font-medium transition-all duration-300">{loadingMessages[loadingMessageIndex]}</span>

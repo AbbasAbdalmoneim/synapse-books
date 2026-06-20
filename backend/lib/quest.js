@@ -89,6 +89,7 @@ async function checkDailyQuestCompletion(userId, actionToTrack, incrementBy) {
 
   await createNotification({
     userId,
+    category: 'push',
     type: 'quest_completed',
     title: '✅ Daily Quest Complete!',
     body: `You completed "${def.description}" and earned ${def.reward} XP!`,

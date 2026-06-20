@@ -210,6 +210,7 @@ router.get("/daily-quest/today", authenticate, async (req, res) => {
 
       await createNotification({
         userId,
+        category: 'push',
         type: 'quest_alert',
         title: `🎯 New Daily Quest: ${picked.description}`,
         body: `Complete "${picked.description}" today to earn ${picked.reward} XP!`,
@@ -218,6 +219,7 @@ router.get("/daily-quest/today", authenticate, async (req, res) => {
 
       await createNotification({
         userId,
+        category: 'push',
         type: 'daily_message',
         title: '🌅 Good Morning, Reader!',
         body: 'A new day means new knowledge! Check your daily quest and keep building your streak.',

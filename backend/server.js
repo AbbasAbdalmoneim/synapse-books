@@ -104,30 +104,54 @@ app.use('/api/tts', ttsRoutes);
 
 // ── Notification Cron: Daily reading reminders ───────────────
 const cron = require('node-cron');
-const { createNotification } = require('./lib/notifications');
+const { createNotification, getUsersWithCategoryEnabled } = require('./lib/notifications');
 
 cron.schedule('0 14 * * *', async () => {
   try {
     const today = new Date().toISOString().split('T')[0];
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
 
-    const { data: activeUsers } = await supabaseAdmin
+    const { data: inactiveStreaks } = await supabaseAdmin
       .from('streaks')
       .select('user_id')
       .lt('last_activity_date', today);
 
-    if (!activeUsers || activeUsers.length === 0) return;
+    if (!inactiveStreaks || inactiveStreaks.length === 0) return;
 
-    const userIds = [...new Set(activeUsers.map(u => u.user_id))];
+    const rawIds = [...new Set(inactiveStreaks.map(u => u.user_id))];
+
+    if (rawIds.length === 0) return;
+
+    // Only send to users who have push notifications enabled
+    const userIds = await getUsersWithCategoryEnabled(rawIds, 'push');
+
+    if (userIds.length === 0) return;
+
+    const { data: existingNotifs } = await supabaseAdmin
+      .from('notifications')
+      .select('user_id')
+      .eq('type', 'reading_reminder')
+      .gte('created_at', today)
+      .lt('created_at', tomorrowStr);
+
+    const alreadyNotified = new Set((existingNotifs || []).map(n => n.user_id));
 
     for (const userId of userIds) {
+      if (alreadyNotified.has(userId)) continue;
+
       await createNotification({
         userId,
+        category: 'push',
+        skipPrefCheck: true,
         type: 'reading_reminder',
         title: '📚 Time to Read!',
         body: 'You haven\'t read today. Keep your streak alive and earn XP!',
       });
     }
-    console.log(`Sent ${userIds.length} reading reminder notifications`);
+
+    console.log(`Reading reminders: ${userIds.length} eligible, ${[...alreadyNotified].filter(id => userIds.includes(id)).length} already notified`);
   } catch (err) {
     console.error('Reading reminder cron error:', err);
   }
