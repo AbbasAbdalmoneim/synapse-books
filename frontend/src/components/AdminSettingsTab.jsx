@@ -5,18 +5,18 @@ const AdminSettingsTab = ({ settings, onUpdateSetting, onSaveSettings, settingsS
   const [activeSettingsSection, setActiveSettingsSection] = useState('general');
 
   return (
-    <div className="max-w-5xl mx-auto space-y-12 pb-20">
-      <div className="flex items-center justify-between">
+    <div className="max-w-5xl mx-auto space-y-8 md:space-y-12 pb-20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="text-3xl font-display font-bold text-text">System Settings</h3>
-          <p className="text-text3 mt-1">Configure platform behavior, AI parameters and security</p>
+          <h3 className="text-2xl md:text-3xl font-display font-bold text-text">System Settings</h3>
+          <p className="text-text3 mt-1 text-sm md:text-base">Configure platform behavior, AI parameters and security</p>
         </div>
-        <button onClick={onSaveSettings} disabled={settingsSaving} className="flex items-center gap-2 px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20 disabled:opacity-60">
-          <Save className="w-5 h-5" /> {settingsSaving ? 'Saving...' : 'Save Changes'}
+        <button onClick={onSaveSettings} disabled={settingsSaving} className="self-start sm:self-auto flex items-center gap-2 px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/20 disabled:opacity-60 text-sm md:text-base">
+          <Save className="w-4 h-4 md:w-5 md:h-5" /> {settingsSaving ? 'Saving...' : 'Save Changes'}
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-12">
         <div className="space-y-2">
           {['general', 'ai', 'security', 'appearance', 'gamification'].map(section => (
             <button key={section} onClick={() => { setActiveSettingsSection(section); document.getElementById(`settings-${section}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}

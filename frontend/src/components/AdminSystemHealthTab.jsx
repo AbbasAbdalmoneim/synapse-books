@@ -57,8 +57,8 @@ const AdminSystemHealthTab = ({ healthData, traffic, logs }) => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 bg-bg2 rounded-[40px] border border-border overflow-hidden shadow-sm">
-          <div className="p-8 border-b border-border flex items-center justify-between">
+        <div className="lg:col-span-2 bg-bg2 rounded-2xl md:rounded-[40px] border border-border overflow-hidden shadow-sm">
+          <div className="p-4 md:p-6 lg:p-8 border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Clock className="w-6 h-6 text-purple-600" />
               <h3 className="text-xl font-display font-bold text-text">Recent System Events</h3>
@@ -92,7 +92,7 @@ const AdminSystemHealthTab = ({ healthData, traffic, logs }) => {
         </div>
 
         <div className="space-y-6">
-          <div className="bg-bg2 p-8 rounded-[40px] border border-border shadow-sm">
+          <div className="bg-bg2 p-4 md:p-6 lg:p-8 rounded-2xl md:rounded-[40px] border border-border shadow-sm">
             <h4 className="text-lg font-display font-bold text-text mb-6">Real-time Traffic</h4>
             <div className="space-y-6">
               <div className="flex items-center justify-between">
@@ -110,7 +110,7 @@ const AdminSystemHealthTab = ({ healthData, traffic, logs }) => {
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-purple-600 to-accent p-8 rounded-[40px] text-white shadow-lg shadow-purple-500/20 relative overflow-hidden">
+          <div className="bg-gradient-to-br from-purple-600 to-accent p-4 md:p-6 lg:p-8 rounded-2xl md:rounded-[40px] text-white shadow-lg shadow-purple-500/20 relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-2xl" />
             <h4 className="text-lg font-bold mb-2 relative z-10">Uptime Score</h4>
             <p className="text-4xl font-black mb-4 relative z-10">{healthData.uptime ? formatUptime(healthData.uptime) : '—'}</p>

@@ -105,7 +105,7 @@ const AdminLearningPathsTab = ({ learningPaths, onPreviewPath, onDeletePath, boo
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {learningPaths.map((path) => (
-              <div key={path.id} className="bg-bg2 p-8 rounded-[32px] border border-border shadow-sm hover:shadow-xl transition-all group relative overflow-hidden cursor-pointer" onClick={() => onPreviewPath(path)}>
+              <div key={path.id} className="bg-bg2 p-4 md:p-6 lg:p-8 rounded-2xl md:rounded-[32px] border border-border shadow-sm hover:shadow-xl transition-all group relative overflow-hidden cursor-pointer" onClick={() => onPreviewPath(path)}>
                 <div className="absolute top-0 right-0 w-32 h-32 bg-purple-600/5 rounded-full -mr-16 -mt-16 blur-2xl group-hover:bg-purple-600/10 transition-colors" />
                 <div className="relative z-10 space-y-6">
                   {path.cover ? (

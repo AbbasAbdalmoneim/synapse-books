@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Users, Activity, CheckCircle, BarChart3, BookMarked, BookOpen, TrendingUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toAbsoluteUrl } from '../lib/api';
@@ -33,6 +33,14 @@ function CustomTooltip({ active, payload, label }) {
 
 const AdminAnalyticsTab = ({ dashboardStats, analytics, analyticsSummary, insights }) => {
   const [carouselIndex, setCarouselIndex] = useState(0);
+  const [visibleCards, setVisibleCards] = useState(3);
+
+  useEffect(() => {
+    const update = () => setVisibleCards(window.innerWidth < 768 ? 1 : 3);
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
 
   const cards = [
     { label: 'Total Users', value: dashboardStats.users.toLocaleString(), sub: dashboardStats.usersChange !== '+0%' ? `${dashboardStats.usersChange} vs last month` : 'No change', icon: Users, color: 'text-blue-600', bg: 'bg-blue-500/10' },
@@ -45,7 +53,7 @@ const AdminAnalyticsTab = ({ dashboardStats, analytics, analyticsSummary, insigh
   ];
 
   const total = cards.length;
-  const maxIndex = Math.max(0, total - 3);
+  const maxIndex = Math.max(0, total - visibleCards);
   const idx = Math.min(carouselIndex, maxIndex);
   const hasPrev = idx > 0;
   const hasNext = idx < maxIndex;
@@ -61,7 +69,7 @@ const AdminAnalyticsTab = ({ dashboardStats, analytics, analyticsSummary, insigh
               </button>
             )}
             <div className="flex-1 overflow-hidden rounded-[40px]">
-              <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${(idx / total) * 100}%)`, width: `calc(100% / 3 * ${total})` }}>
+              <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${(idx / total) * 100}%)`, width: `calc(100% / ${visibleCards} * ${total})` }}>
                 {cards.map((card, i) => (
                   <div key={i} style={{ width: `${100/total}%` }} className="flex-shrink-0 px-2">
                     <div className="bg-bg2 p-8 rounded-[40px] border border-border shadow-sm h-full">
@@ -111,7 +119,7 @@ const AdminAnalyticsTab = ({ dashboardStats, analytics, analyticsSummary, insigh
             </button>
           )}
           <div className="flex-1 overflow-hidden rounded-[40px]">
-            <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${(idx / total) * 100}%)`, width: `calc(100% / 3 * ${total})` }}>
+            <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${(idx / total) * 100}%)`, width: `calc(100% / ${visibleCards} * ${total})` }}>
               {cards.map((card, i) => (
                 <div key={i} style={{ width: `${100/total}%` }} className="flex-shrink-0 px-2">
                   <div className="bg-bg2 p-8 rounded-[40px] border border-border shadow-sm h-full">
@@ -233,7 +241,7 @@ const AdminAnalyticsTab = ({ dashboardStats, analytics, analyticsSummary, insigh
                 <h3 className="text-lg font-display font-bold text-text">Quiz Pass Rate</h3>
                 <p className="text-xs text-text3 mt-1">% of attempts scored ≥60% by difficulty</p>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {['Beginner', 'Intermediate', 'Advanced'].map((diff, i) => {
                   const d = insights.quizPassRate?.find(x => x.difficulty === diff);
                   const gradients = ['from-emerald-500/20 to-emerald-600/5 border-emerald-500/20', 'from-amber-500/20 to-amber-600/5 border-amber-500/20', 'from-rose-500/20 to-rose-600/5 border-rose-500/20'];

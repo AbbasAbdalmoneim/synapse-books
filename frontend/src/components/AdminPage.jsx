@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import {
   Users, LayoutDashboard, BarChart3, Settings, Sun, Moon,
   ShieldCheck, BookMarked, BookOpen, Activity, LogOut, Eye, MessageCircle,
-  AlertCircle, X
+  AlertCircle, X, Menu
 } from 'lucide-react';
 import LearningPathPage from './LearningPathPage';
 import BookInfoPage from './BookInfoPage';
@@ -70,6 +70,7 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
   const [pathToDelete, setPathToDelete] = useState(null);
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
   const [fetchErrors, setFetchErrors] = useState([]);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { addToast } = useToast();
 
   useEffect(() => {
@@ -154,6 +155,7 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
     setActiveTab(tab);
     setPreviewPathId(null);
     setPreviewBookId(null);
+    setMobileMenuOpen(false);
   };
 
   const handleSaveSettings = async () => {
@@ -260,8 +262,26 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
   return (
     <>
     <div className="flex h-screen overflow-hidden bg-bg font-inter antialiased transition-colors duration-300">
-      <aside className="w-64 bg-bg2 border-r border-border flex flex-col flex-shrink-0">
-        <div className="h-20 flex items-center px-6 border-b border-border">
+
+      {/* Mobile Header */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-bg2 border-b border-border flex items-center justify-between px-4 z-[60]">
+        <div onClick={() => handleTabChange('dashboard')} className="flex items-center gap-2 cursor-pointer group">
+          <ShieldCheck className="w-7 h-7 text-purple-600" />
+          <span className="text-lg font-display font-bold text-text">Admin Panel</span>
+        </div>
+        <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 text-text hover:bg-bg rounded-lg transition-colors">
+          {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
+      </div>
+
+      {/* Sidebar Overlay for Mobile */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[70]" onClick={() => setMobileMenuOpen(false)} />
+      )}
+
+      {/* Sidebar */}
+      <aside className={`bg-bg2 border-r border-border flex flex-col flex-shrink-0 fixed lg:relative z-[80] transition-all duration-300 ease-in-out h-full w-64 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+        <div className="h-16 lg:h-20 flex items-center px-6 border-b border-border">
           <div onClick={() => handleTabChange('dashboard')} className="flex items-center gap-2 cursor-pointer group">
             <ShieldCheck className="w-8 h-8 text-purple-600" />
             <span className="text-xl font-display font-bold text-text">Admin Panel</span>
@@ -277,7 +297,7 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
           <SidebarItem id="health" label="System Health" icon={Activity} activeTab={activeTab} setActiveTab={handleTabChange} />
           <div className="pt-4 border-t border-border mt-4 flex flex-col gap-2">
             <SidebarItem id="settings" label="Settings" icon={Settings} activeTab={activeTab} setActiveTab={handleTabChange} />
-            <button onClick={() => onNavigate('Dashboard')} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-text2 hover:bg-bg hover:text-text font-medium cursor-pointer">
+            <button onClick={() => { onNavigate('Dashboard'); setMobileMenuOpen(false); }} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-text2 hover:bg-bg hover:text-text font-medium cursor-pointer">
               <Eye className="w-5 h-5 shrink-0 text-accent" />
               <span>View as User</span>
             </button>
@@ -302,31 +322,31 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
 
       <main className="flex-1 flex flex-col overflow-hidden">
         {previewPathId ? (
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto pt-16 lg:pt-0">
             <LearningPathPage pathId={previewPathId} onBack={() => setPreviewPathId(null)} onBookSelect={(bookId) => setPreviewBookId(bookId)} />
           </div>
         ) : previewBookId ? (
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto pt-16 lg:pt-0">
             <BookInfoPage bookId={previewBookId} onBack={() => setPreviewBookId(null)} />
           </div>
         ) : (
           <>
-          <header className="h-20 bg-bg2/80 backdrop-blur-md border-b border-border flex items-center justify-between px-8 sticky top-0 z-40">
-            <h1 className="text-2xl font-display font-bold text-text capitalize">
+          <header className="h-16 lg:h-20 bg-bg2/80 backdrop-blur-md border-b border-border flex items-center justify-between px-4 md:px-6 lg:px-8 sticky top-0 z-40">
+            <h1 className="text-lg md:text-xl lg:text-2xl font-display font-bold text-text capitalize">
               {activeTab === 'dashboard' ? 'Overview' : activeTab.replace('-', ' ')}
             </h1>
-            <div className="flex items-center gap-4">
-              <button onClick={onThemeToggle} className="w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl transition-all" title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}>
-                {isDarkMode ? <Sun className="w-5 h-5 text-orange-500" /> : <Moon className="w-5 h-5 text-accent" />}
+            <div className="flex items-center gap-2 md:gap-4">
+              <button onClick={onThemeToggle} className="w-9 h-9 lg:w-10 lg:h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl transition-all" title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}>
+                {isDarkMode ? <Sun className="w-4 h-4 lg:w-5 lg:h-5 text-orange-500" /> : <Moon className="w-4 h-4 lg:w-5 lg:h-5 text-accent" />}
               </button>
-              <button onClick={async () => { await logout(); window.location.href = '/?page=Home'; }} className="px-4 py-2 flex items-center gap-2 text-sm font-bold text-red-500 hover:text-white hover:bg-red-500 rounded-xl transition-all border border-red-500/20">
+              <button onClick={async () => { await logout(); window.location.href = '/?page=Home'; }} className="px-3 lg:px-4 py-2 flex items-center gap-2 text-xs lg:text-sm font-bold text-red-500 hover:text-white hover:bg-red-500 rounded-xl transition-all border border-red-500/20">
                 <LogOut className="w-4 h-4" />
-                Logout
+                <span className="hidden sm:inline">Logout</span>
               </button>
             </div>
           </header>
 
-          <div className="flex-1 overflow-y-auto p-8 space-y-8">
+          <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-4 md:space-y-6 lg:space-y-8">
             {fetchErrors.length > 0 && (
               <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-4 flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 shrink-0" />

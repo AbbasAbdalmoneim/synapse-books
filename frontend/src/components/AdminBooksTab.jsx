@@ -70,12 +70,12 @@ const AdminBooksTab = ({ allBooks, onPreviewBook, onEditBook, onDeleteBook, onIn
               <h3 className="text-2xl font-display font-bold text-text">Library Catalog</h3>
               <p className="text-text3 text-sm mt-1">Manage and organize available learning resources</p>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="relative">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text3" />
-                <input type="text" placeholder="Search books..." value={bookSearchQuery} onChange={e => setBookSearchQuery(e.target.value)} className="w-56 bg-bg border border-border rounded-xl pl-10 pr-4 py-3 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all" />
+                <input type="text" placeholder="Search books..." value={bookSearchQuery} onChange={e => setBookSearchQuery(e.target.value)} className="w-full bg-bg border border-border rounded-xl pl-10 pr-4 py-3 text-sm text-text focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all" />
               </div>
-              <button onClick={() => setIsAddingBook(true)} className="px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all flex items-center gap-2 shadow-lg shadow-purple-500/20">
+              <button onClick={() => setIsAddingBook(true)} className="px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 shrink-0">
                 <Plus className="w-5 h-5" /> Add New Book
               </button>
             </div>
