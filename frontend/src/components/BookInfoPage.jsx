@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { apiFetch } from '../lib/api';
 import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -144,6 +144,28 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
     }
   };
 
+  const [marqueePaused, setMarqueePaused] = useState(false);
+  const pauseTimeoutRef = useRef(null);
+
+  const handleMarqueeTouchStart = () => {
+    if (pauseTimeoutRef.current) clearTimeout(pauseTimeoutRef.current);
+    setMarqueePaused(true);
+  };
+
+  const handleMarqueeTouchEnd = () => {
+    if (pauseTimeoutRef.current) clearTimeout(pauseTimeoutRef.current);
+    pauseTimeoutRef.current = setTimeout(() => setMarqueePaused(false), 3000);
+  };
+
+  const handleMarqueeMouseEnter = () => setMarqueePaused(true);
+  const handleMarqueeMouseLeave = () => setMarqueePaused(false);
+
+  useEffect(() => {
+    return () => {
+      if (pauseTimeoutRef.current) clearTimeout(pauseTimeoutRef.current);
+    };
+  }, []);
+
   if (isLoading) {
     return (
       <div className="flex min-h-screen bg-bg items-center justify-center">
@@ -160,8 +182,20 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
     );
   }
 
+  const renderBookCard = (book, key) => (
+    <div key={key} onClick={() => onNavigate && onNavigate('Book Info', book.id)} className="w-40 lg:w-48 shrink-0 cursor-pointer group">
+      <img src={book.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={book.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover:shadow-xl transition-all mb-3 border border-border" />
+      <h4 className="font-bold text-sm text-text line-clamp-2 group-hover:text-accent transition-colors">{book.title}</h4>
+    </div>
+  );
+
   return (
     <div className="flex min-h-screen bg-bg font-inter antialiased transition-colors duration-300 overflow-x-hidden">
+      <style>{`
+        @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .marquee-track { animation: marquee 50s linear infinite; will-change: transform; }
+        .marquee-track:hover { animation-play-state: paused; }
+      `}</style>
       <main className="flex-1 flex flex-col min-h-screen relative w-full min-w-0">
         {/* Decorative Background */}
         <div className="absolute top-0 left-0 w-full h-[400px] bg-gradient-to-b from-purple-900/20 to-bg pointer-events-none"></div>
@@ -349,13 +383,33 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
           {similarBooks.length > 0 && (
             <div className="mt-16 border-t border-border pt-12">
               <h3 className="text-2xl font-display font-bold text-text mb-6">Similar Books</h3>
-              <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-thin">
-                {similarBooks.map(sb => (
-                  <div key={sb.id} onClick={() => onNavigate && onNavigate('Book Info', sb.id)} className="w-40 lg:w-48 shrink-0 cursor-pointer group">
-                    <img src={sb.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover:shadow-xl transition-all mb-3 border border-border" />
-                    <h4 className="font-bold text-sm text-text line-clamp-2 group-hover:text-cyan-600 transition-colors">{sb.title}</h4>
-                  </div>
-                ))}
+
+              {/* Mobile: marquee auto-scroll */}
+              <div className="relative md:hidden">
+                <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-bg2/40 to-transparent z-10 pointer-events-none" />
+                <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-bg2/40 to-transparent z-10 pointer-events-none" />
+                <div
+                  className={marqueePaused ? 'overflow-x-auto rounded-2xl' : 'overflow-hidden rounded-2xl'}
+                  onTouchStart={handleMarqueeTouchStart}
+                  onTouchEnd={handleMarqueeTouchEnd}
+                  onMouseEnter={handleMarqueeMouseEnter}
+                  onMouseLeave={handleMarqueeMouseLeave}
+                >
+                  {marqueePaused ? (
+                    <div className="flex gap-6 pb-4">
+                      {similarBooks.map(sb => renderBookCard(sb, sb.id))}
+                    </div>
+                  ) : (
+                    <div className="flex gap-6 marquee-track" style={{ width: 'max-content' }}>
+                      {[...similarBooks, ...similarBooks].map((sb, idx) => renderBookCard(sb, `mob-${idx}`))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Desktop: normal scroll */}
+              <div className="hidden md:flex md:gap-6 md:overflow-x-auto md:pb-4 md:scrollbar-thin">
+                {similarBooks.map(sb => renderBookCard(sb, sb.id))}
               </div>
             </div>
           )}
@@ -363,13 +417,33 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
           {forYouBooks.length > 0 && (
             <div className="mt-12 border-t border-border pt-12">
               <h3 className="text-2xl font-display font-bold text-text mb-6">Recommended For You</h3>
-              <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-thin">
-                {forYouBooks.map(sb => (
-                  <div key={sb.id} onClick={() => onNavigate && onNavigate('Book Info', sb.id)} className="w-40 lg:w-48 shrink-0 cursor-pointer group">
-                    <img src={sb.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover:shadow-xl transition-all mb-3 border border-border" />
-                    <h4 className="font-bold text-sm text-text line-clamp-2 group-hover:text-cyan-600 transition-colors">{sb.title}</h4>
-                  </div>
-                ))}
+
+              {/* Mobile: marquee auto-scroll */}
+              <div className="relative md:hidden">
+                <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-bg2/40 to-transparent z-10 pointer-events-none" />
+                <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-bg2/40 to-transparent z-10 pointer-events-none" />
+                <div
+                  className={marqueePaused ? 'overflow-x-auto rounded-2xl' : 'overflow-hidden rounded-2xl'}
+                  onTouchStart={handleMarqueeTouchStart}
+                  onTouchEnd={handleMarqueeTouchEnd}
+                  onMouseEnter={handleMarqueeMouseEnter}
+                  onMouseLeave={handleMarqueeMouseLeave}
+                >
+                  {marqueePaused ? (
+                    <div className="flex gap-6 pb-4">
+                      {forYouBooks.map(sb => renderBookCard(sb, sb.id))}
+                    </div>
+                  ) : (
+                    <div className="flex gap-6 marquee-track" style={{ width: 'max-content' }}>
+                      {[...forYouBooks, ...forYouBooks].map((sb, idx) => renderBookCard(sb, `fymob-${idx}`))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Desktop: normal scroll */}
+              <div className="hidden md:flex md:gap-6 md:overflow-x-auto md:pb-4 md:scrollbar-thin">
+                {forYouBooks.map(sb => renderBookCard(sb, sb.id))}
               </div>
             </div>
           )}
