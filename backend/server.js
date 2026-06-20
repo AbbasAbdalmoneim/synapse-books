@@ -21,6 +21,7 @@ const settingsRoutes = require('./routes/settings');
 const analyticsRoutes = require('./routes/analytics');
 const uploadRoutes = require('./routes/upload');
 const notificationsRoutes = require('./routes/notifications');
+const ttsRoutes = require('./routes/tts');
 const { supabaseAdmin } = require('./lib/supabase');
 const { authenticate } = require('./middleware/authenticate');
 const { requireAdmin } = require('./middleware/requireAdmin');
@@ -99,6 +100,7 @@ app.use('/api/visit', visitRoutes);
 app.use('/api/admin/analytics', authenticate, requireAdmin, analyticsRoutes);
 app.use('/api', uploadRoutes);
 app.use('/api/notifications', notificationsRoutes);
+app.use('/api/tts', ttsRoutes);
 
 // ── Notification Cron: Daily reading reminders ───────────────
 const cron = require('node-cron');
