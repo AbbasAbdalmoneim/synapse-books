@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import ConfirmModal from './ConfirmModal';
 import { renderContent, CodeBlock, detectLanguage } from '../lib/renderContent';
 import {
@@ -72,6 +73,7 @@ const ALL_SORT_TABS = [
 ];
 
 const CommunityPage = ({ onNotify, onNavigate }) => {
+  const { addToast } = useToast();
   const { user, isAuthenticated, isAdmin } = useAuth();
   const SORT_TABS = isAuthenticated ? ALL_SORT_TABS : ALL_SORT_TABS.filter(t => t.key === 'top' || t.key === 'new' || t.key === 'trending');
   const requireAuth = (msg) => {
@@ -299,7 +301,7 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
       setPosts(prev => prev.filter(p => p.id !== postId));
       setConfirmDelete(null);
     } catch (err) {
-      alert(err.message);
+      addToast({ message: err.message, type: 'error' });
     } finally {
       setDeletingPosts(prev => ({ ...prev, [postId]: false }));
     }
@@ -346,7 +348,7 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
         p.id === postId ? { ...p, comments_count: (p.comments_count || 0) + 1 } : p
       ));
     } catch (err) {
-      alert(err.message);
+      addToast({ message: err.message, type: 'error' });
     } finally {
       setCommentSubmitting(prev => ({ ...prev, [postId]: false }));
     }
@@ -399,7 +401,7 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
       setNewTags('');
       setNewUploadedImages([]);
     } catch (err) {
-      alert(err.message);
+      addToast({ message: err.message, type: 'error' });
     } finally {
       setSubmitting(false);
     }

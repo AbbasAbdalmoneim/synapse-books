@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
+import { useToast } from '../context/ToastContext';
 import { apiFetch } from '../lib/api';
 import { 
   Zap, 
@@ -38,6 +39,7 @@ const getInitials = (name) => {
 const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
   const { user, refreshUser } = useAuth();
   const { toggleNotifications, notifUnreadCount, setPanelPosition, setTriggerEl } = useNotifications();
+  const { addToast } = useToast();
   const notifBtnRef = useRef(null);
   
   const [activeTab, setActiveTab] = useState('Profile');
@@ -192,7 +194,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
       await refreshUser();
     } catch (err) {
       console.error(err);
-      alert('Failed to save changes: ' + err.message);
+      addToast({ message: 'Failed to save changes: ' + err.message, type: 'error' });
     } finally {
       setIsSaving(false);
     }
@@ -235,7 +237,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
       window.dispatchEvent(new CustomEvent('avatarUpdated', { detail: url }));
     } catch (err) {
       console.error(err);
-      alert('Error updating avatar: ' + err.message);
+      addToast({ message: 'Error updating avatar: ' + err.message, type: 'error' });
     } finally {
       setIsUpdatingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -264,7 +266,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
       setIsDeleteModalOpen(false);
     } catch (err) {
       console.error(err);
-      alert('Error removing avatar: ' + err.message);
+      addToast({ message: 'Error removing avatar: ' + err.message, type: 'error' });
     } finally {
       setIsDeletingAvatar(false);
     }

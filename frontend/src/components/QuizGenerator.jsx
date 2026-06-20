@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
 import { Sparkles, Brain, CheckCircle2, XCircle, ArrowRight, Loader2, RefreshCw } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 const QuizGenerator = ({ bookId }) => {
+  const { addToast } = useToast();
   const [chapters, setChapters] = useState([]);
   const [isLoadingChapters, setIsLoadingChapters] = useState(true);
   
@@ -66,7 +68,7 @@ const QuizGenerator = ({ bookId }) => {
       setResults(null);
     } catch (err) {
       console.error(err);
-      alert('Failed to generate quiz: ' + err.message);
+      addToast({ message: 'Failed to generate quiz: ' + err.message, type: 'error' });
     } finally {
       setIsGenerating(false);
     }
@@ -86,7 +88,7 @@ const QuizGenerator = ({ bookId }) => {
 
   const handleSubmit = async () => {
     if (answers.includes(null)) {
-      alert("Please answer all questions before submitting.");
+      addToast({ message: 'Please answer all questions before submitting.', type: 'error' });
       return;
     }
     
@@ -101,7 +103,7 @@ const QuizGenerator = ({ bookId }) => {
       setResults(data);
     } catch (err) {
       console.error(err);
-      alert('Failed to submit quiz.');
+      addToast({ message: 'Failed to submit quiz.', type: 'error' });
     } finally {
       setIsSubmitting(false);
     }
