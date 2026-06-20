@@ -7,7 +7,7 @@ import { Trophy, Flame, Medal, Target, TrendingUp, Loader2, Award, Crown, Star, 
 const TierBadge = ({ tier }) => {
   if (!tier) return null;
   return (
-    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold" style={{ backgroundColor: tier.color + '20', color: tier.color }}>
+    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-base font-semibold" style={{ backgroundColor: tier.color + '20', color: tier.color }}>
       <span>{tier.icon}</span>
       <span>{tier.name}</span>
     </span>
@@ -77,7 +77,7 @@ const AchievementsPage = () => {
       <div className="min-h-full bg-bg p-6 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-8 h-8 text-purple-500 animate-spin" />
-          <p className="text-text2 text-sm">Loading achievements...</p>
+          <p className="text-text2 text-base">Loading achievements...</p>
         </div>
       </div>
     );
@@ -87,9 +87,9 @@ const AchievementsPage = () => {
     return (
       <div className="min-h-full bg-bg p-6 flex items-center justify-center">
         <div className="bg-bg2 rounded-2xl p-8 border border-border text-center max-w-md">
-          <Award className="w-12 h-12 text-text3 mx-auto mb-3" />
+          <Award className="w-12 h-12 text-text2 mx-auto mb-3" />
           <p className="text-text font-semibold mb-1">Oops!</p>
-          <p className="text-text2 text-sm">{error}</p>
+          <p className="text-text2 text-base">{error}</p>
         </div>
       </div>
     );
@@ -105,7 +105,7 @@ const AchievementsPage = () => {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-display font-bold text-text mb-1">Achievements</h1>
-          <p className="text-xs text-text3 font-medium">Track your progress and earn badges</p>
+          <p className="text-sm text-text2 font-medium">Track your progress and earn badges</p>
         </div>
         <button
           ref={(el) => { notifBtnRef.current = el; setTriggerEl(el); }}
@@ -138,7 +138,7 @@ const AchievementsPage = () => {
                 <TrendingUp className="w-6 h-6 text-white" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-text3 uppercase tracking-wider">Level</p>
+                <p className="text-sm font-semibold text-text2 uppercase tracking-wider">Level</p>
                 <p className="text-3xl font-bold text-text">{profile?.level || 1}</p>
               </div>
             </div>
@@ -146,7 +146,7 @@ const AchievementsPage = () => {
           </div>
           {progress && (
             <div className="space-y-2">
-              <div className="flex justify-between text-xs text-text3">
+              <div className="flex justify-between text-sm text-text2">
                 <span>{progress.currentXp.toLocaleString()} / {progress.nextLevelXp.toLocaleString()} XP</span>
                 <span>{progress.remaining.toLocaleString()} to go</span>
               </div>
@@ -156,10 +156,10 @@ const AchievementsPage = () => {
                   style={{ width: `${Math.min(100, progress.percentage)}%` }}
                 />
               </div>
-              <p className="text-xs text-text3">{Math.round(progress.percentage)}% to next level</p>
+              <p className="text-sm text-text2">{Math.round(progress.percentage)}% to next level</p>
             </div>
           )}
-          <div className="mt-4 pt-4 border-t border-border flex items-center justify-between text-sm">
+          <div className="mt-4 pt-4 border-t border-border flex items-center justify-between text-base">
             <span className="text-text2">Total XP</span>
             <span className="text-text font-bold">{profile?.xp_points?.toLocaleString() || 0}</span>
           </div>
@@ -173,12 +173,12 @@ const AchievementsPage = () => {
                 <Flame className="w-6 h-6 text-white" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-text3 uppercase tracking-wider">Streak</p>
-                <p className="text-3xl font-bold text-text">{streak?.current || 0} <span className="text-lg font-normal text-text3">days</span></p>
+                <p className="text-sm font-semibold text-text2 uppercase tracking-wider">Streak</p>
+                <p className="text-3xl font-bold text-text">{streak?.current || 0} <span className="text-lg font-normal text-text2">days</span></p>
               </div>
             </div>
           </div>
-          <div className="space-y-2 text-sm">
+          <div className="space-y-2 text-base">
             <div className="flex justify-between">
               <span className="text-text2">Longest</span>
               <span className="text-text font-semibold">{streak?.longest || 0} days</span>
@@ -192,12 +192,12 @@ const AchievementsPage = () => {
             {streak?.nextMilestone && (
               <div className="flex justify-between">
                 <span className="text-text2">Next Milestone</span>
-                <span className="text-text font-semibold">{streak.nextMilestone} days {streak.daysToMilestone > 0 && <span className="text-text3 font-normal">({streak.daysToMilestone} away)</span>}</span>
+                <span className="text-text font-semibold">{streak.nextMilestone} days {streak.daysToMilestone > 0 && <span className="text-text2 font-normal">({streak.daysToMilestone} away)</span>}</span>
               </div>
             )}
           </div>
           {streak?.status === 'active' && (
-            <div className="mt-4 pt-4 border-t border-border flex items-center gap-2 text-sm text-green-500">
+            <div className="mt-4 pt-4 border-t border-border flex items-center gap-2 text-base text-green-500">
               <Zap className="w-4 h-4" />
               <span className="font-medium">Active</span>
             </div>
@@ -212,12 +212,12 @@ const AchievementsPage = () => {
                 <Medal className="w-6 h-6 text-white" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-text3 uppercase tracking-wider">Rank</p>
+                <p className="text-sm font-semibold text-text2 uppercase tracking-wider">Rank</p>
                 <p className="text-3xl font-bold text-text">#{rank?.position || '-'}</p>
               </div>
             </div>
           </div>
-          <div className="space-y-2 text-sm">
+          <div className="space-y-2 text-base">
             <div className="flex justify-between">
               <span className="text-text2">Total Learners</span>
               <span className="text-text font-semibold">{rank?.total || 0}</span>
@@ -234,7 +234,7 @@ const AchievementsPage = () => {
                 style={{ width: `${Math.min(100, rank?.percentile ? 100 - rank.percentile : 0)}%` }}
               />
             </div>
-            <p className="text-xs text-text3 mt-1">Ahead of {rank?.percentile ? (100 - rank.percentile).toFixed(0) : 0}% of learners</p>
+            <p className="text-sm text-text2 mt-1">Ahead of {rank?.percentile ? (100 - rank.percentile).toFixed(0) : 0}% of learners</p>
           </div>
         </div>
       </div>
@@ -246,16 +246,16 @@ const AchievementsPage = () => {
             <Award className="w-5 h-5 text-purple-500" />
             <h2 className="text-lg font-display font-bold text-text">Badges</h2>
           </div>
-          <span className="text-sm text-text2">
+          <span className="text-base text-text2">
             <span className="text-text font-semibold">{badges.length}</span> / {profile?.badges?.total || 0} earned
           </span>
         </div>
 
         {badges.length === 0 ? (
           <div className="text-center py-12">
-            <Award className="w-16 h-16 text-text3 mx-auto mb-3 opacity-40" />
+            <Award className="w-16 h-16 text-text2 mx-auto mb-3 opacity-40" />
             <p className="text-text2 font-medium">No badges earned yet</p>
-            <p className="text-text3 text-sm mt-1">Keep reading and taking quizzes to earn your first badge!</p>
+            <p className="text-text2 text-base mt-1">Keep reading and taking quizzes to earn your first badge!</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -265,9 +265,9 @@ const AchievementsPage = () => {
                 className="flex flex-col items-center text-center p-4 rounded-xl bg-bg border border-border hover:border-purple-500/40 hover:shadow-md transition-all group"
               >
                 <div className="text-4xl mb-2 transition-transform group-hover:scale-110">{badge.icon || '🏅'}</div>
-                <p className="text-sm font-semibold text-text leading-tight">{badge.name || badge.badge_id}</p>
-                <p className="text-xs text-text3 mt-1 line-clamp-2">{badge.description || ''}</p>
-                <p className="text-[10px] text-purple-500/70 mt-2 font-medium">
+                <p className="text-base font-semibold text-text leading-tight">{badge.name || badge.badge_id}</p>
+                <p className="text-sm text-text2 mt-1 line-clamp-2">{badge.description || ''}</p>
+                <p className="text-xs text-purple-500 mt-2 font-medium">
                   {new Date(badge.earned_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                 </p>
               </div>
@@ -285,7 +285,7 @@ const AchievementsPage = () => {
               <h2 className="text-lg font-display font-bold text-text">Today's Quest</h2>
             </div>
             {dailyQuest.completed && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-green-500/10 text-green-500">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-semibold bg-green-500/10 text-green-500">
                 <Star className="w-3 h-3" />
                 Completed
               </span>
@@ -302,13 +302,13 @@ const AchievementsPage = () => {
                     style={{ width: `${Math.min(100, (dailyQuest.progress.current / dailyQuest.progress.target) * 100)}%` }}
                   />
                 </div>
-                <span className="text-xs text-text3 font-medium whitespace-nowrap">
+                <span className="text-sm text-text2 font-medium whitespace-nowrap">
                   {Math.min(dailyQuest.progress.current, dailyQuest.progress.target)} / {dailyQuest.progress.target}
                 </span>
               </div>
             </div>
             <div className="text-right">
-              <p className="text-xs text-text3">Reward</p>
+              <p className="text-sm text-text2">Reward</p>
               <p className="text-lg font-bold text-purple-500">+{dailyQuest.quest.reward} XP</p>
             </div>
           </div>
@@ -328,11 +328,11 @@ const AchievementsPage = () => {
                 key={entry.id}
                 className={`flex items-center gap-4 p-3 rounded-xl transition-all ${entry.isTop3 ? 'bg-bg border border-border' : 'bg-bg'}`}
               >
-                <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
+                <span className={`w-8 h-8 rounded-full flex items-center justify-center text-base font-bold ${
                   entry.rank === 1 ? 'bg-yellow-500/20 text-yellow-500' :
                   entry.rank === 2 ? 'bg-gray-400/20 text-gray-400' :
                   entry.rank === 3 ? 'bg-amber-700/20 text-amber-700' :
-                  'bg-bg3 text-text3'
+                  'bg-bg3 text-text2'
                 }`}>
                   {entry.rank}
                 </span>
@@ -342,18 +342,18 @@ const AchievementsPage = () => {
                   className="w-10 h-10 rounded-full border-2 border-border object-cover"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-text font-semibold text-sm truncate">
+                  <p className="text-text font-semibold text-base truncate">
                     {entry.full_name}
-                    {entry.id === user?.id && <span className="text-text3 font-normal ml-1">(you)</span>}
+                    {entry.id === user?.id && <span className="text-text2 font-normal ml-1">(you)</span>}
                   </p>
-                  <div className="flex items-center gap-2 text-xs text-text3">
+                  <div className="flex items-center gap-2 text-sm text-text2">
                     {entry.tier && <span>{entry.tier.icon} {entry.tier.name}</span>}
                     {entry.streak_days > 0 && <span>🔥 {entry.streak_days}d</span>}
                   </div>
                 </div>
                 <div className="text-right">
                   <p className="text-text font-bold">{entry.xp_points?.toLocaleString()}</p>
-                  <p className="text-[10px] text-text3 uppercase">Level {entry.level || 1}</p>
+                  <p className="text-xs text-text2 uppercase">Level {entry.level || 1}</p>
                 </div>
               </div>
             ))}
@@ -361,7 +361,7 @@ const AchievementsPage = () => {
           {rank && !leaderboard.some(e => e.id === user?.id) && (
             <div className="mt-4 pt-4 border-t border-border">
               <div className="flex items-center gap-4 p-3 rounded-xl bg-accent-soft/50">
-                <span className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-purple-500/20 text-purple-500">
+                <span className="w-8 h-8 rounded-full flex items-center justify-center text-base font-bold bg-purple-500/20 text-purple-500">
                   #{rank.position}
                 </span>
                 <img
@@ -370,12 +370,12 @@ const AchievementsPage = () => {
                   className="w-10 h-10 rounded-full border-2 border-purple-500/30 object-cover"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-text font-semibold text-sm truncate">{user?.full_name} <span className="text-text3 font-normal">(you)</span></p>
-                  <p className="text-xs text-text3">Top {rank.percentile}% · {rank.total} learners</p>
+                  <p className="text-text font-semibold text-base truncate">{user?.full_name} <span className="text-text2 font-normal">(you)</span></p>
+                  <p className="text-sm text-text2">Top {rank.percentile}% · {rank.total} learners</p>
                 </div>
                 <div className="text-right">
                   <p className="text-text font-bold">{profile?.xp_points?.toLocaleString() || 0}</p>
-                  <p className="text-[10px] text-text3 uppercase">Level {profile?.level || 1}</p>
+                  <p className="text-xs text-text2 uppercase">Level {profile?.level || 1}</p>
                 </div>
               </div>
             </div>

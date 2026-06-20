@@ -36,6 +36,7 @@
 
 @layer base {
   html {
+    font-size: 110%;
     @apply transition-colors duration-300;
   }
   
