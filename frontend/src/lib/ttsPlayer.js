@@ -1,63 +1,56 @@
 export class TtsAudioPlayer {
   constructor() {
-    this.ctx = null
-    this.source = null
+    this.audio = new Audio()
     this._onEnded = null
+    this._onProgress = null
+    
+    this.audio.addEventListener('ended', () => {
+      if (this._onEnded) this._onEnded()
+    })
+    
+    this.audio.addEventListener('timeupdate', () => {
+      if (this._onProgress && this.audio.duration) {
+        this._onProgress((this.audio.currentTime / this.audio.duration) * 100)
+      }
+    })
   }
 
   async play(audioBlob) {
     this.stop()
-
-    if (!this.ctx) {
-      this.ctx = new AudioContext()
-    }
-    if (this.ctx.state === 'suspended') {
-      await this.ctx.resume()
-    }
-
-    const buf = await this.ctx.decodeAudioData(await audioBlob.arrayBuffer())
-
-    this.source = this.ctx.createBufferSource()
-    this.source.buffer = buf
-    this.source.connect(this.ctx.destination)
-
+    const url = URL.createObjectURL(audioBlob)
+    this.audio.src = url
+    await this.audio.play()
     return new Promise((resolve) => {
-      this.source.onended = () => {
-        if (this._onEnded) {
-          this._onEnded()
-          this._onEnded = null
-        }
+      const handler = () => {
+        this.audio.removeEventListener('ended', handler)
         resolve()
       }
-      this.source.start()
+      this.audio.addEventListener('ended', handler)
     })
   }
 
   pause() {
-    if (this.ctx && this.ctx.state === 'running') {
-      return this.ctx.suspend()
-    }
+    this.audio.pause()
   }
 
   resume() {
-    if (this.ctx && this.ctx.state === 'suspended') {
-      return this.ctx.resume()
-    }
+    return this.audio.play()
   }
 
   stop() {
-    if (this.source) {
-      try { this.source.stop() } catch { /* already stopped */ }
-      this.source = null
+    this.audio.pause()
+    this.audio.currentTime = 0
+    if (this.audio.src) {
+        URL.revokeObjectURL(this.audio.src)
+        this.audio.src = ''
     }
-    if (this.ctx && this.ctx.state !== 'closed') {
-      this.ctx.close().catch(() => {})
-      this.ctx = null
-    }
-    this._onEnded = null
   }
 
   onEnded(callback) {
     this._onEnded = callback
+  }
+
+  onProgress(callback) {
+    this._onProgress = callback
   }
 }

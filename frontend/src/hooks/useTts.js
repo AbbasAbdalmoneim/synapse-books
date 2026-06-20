@@ -61,6 +61,9 @@ export default function useTts() {
         setState('idle')
         setProgress(100)
       })
+      player.onProgress((pct) => {
+        setProgress(pct)
+      })
 
       await player.play(blob)
     } catch (err) {

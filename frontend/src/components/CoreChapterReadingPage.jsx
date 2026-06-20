@@ -472,6 +472,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   }
 
   const playTTS = async () => {
+    stopTTS();
     const pdfDoc = ttsPdfDocRef.current;
     if (!pdfDoc) return;
 
@@ -1049,15 +1050,15 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               </div>
               <div className="flex items-center gap-2 mb-3">
                 {ttsState === 'idle' ? (
-                  <button onClick={playTTS} className="w-10 h-10 rounded-full bg-gradient-to-r from-accent to-cyan-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0">
+                  <button onClick={playTTS} className="w-10 h-10 rounded-full bg-gradient-to-r from-accent to-cyan-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0" title="Play">
                     <Play className="w-4 h-4 fill-current" />
                   </button>
                 ) : (
-                  <button onClick={stopTTS} className="w-10 h-10 rounded-full bg-red-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0">
+                  <button onClick={stopTTS} className="w-10 h-10 rounded-full bg-red-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0" title="Stop">
                     <X className="w-4 h-4" />
                   </button>
                 )}
-                <button onClick={pauseTTS} className="w-9 h-9 rounded-xl bg-bg flex items-center justify-center text-text2 hover:bg-bg2 transition-all border border-border shrink-0">
+                <button onClick={pauseTTS} disabled={ttsState === 'idle'} className="w-9 h-9 rounded-xl bg-bg flex items-center justify-center text-text2 hover:bg-bg2 transition-all border border-border shrink-0 disabled:opacity-50" title={ttsState === 'paused' ? 'Resume' : 'Pause'}>
                   {ttsState === 'paused' ? <Play className="w-4 h-4 fill-current" /> : <Pause className="w-4 h-4" />}
                 </button>
                 <div className="flex bg-bg border border-border rounded-xl p-0.5 gap-0.5">
