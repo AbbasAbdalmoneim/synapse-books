@@ -438,8 +438,8 @@ const ContactPage = ({ onNavigate }) => {
             <div className="lg:col-span-2">
               <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Resources</h5>
               <ul className="flex flex-col gap-4">
-                {['Community', 'Help Center', 'Blog', 'API Docs'].map(item => (
-                  <li key={item}><a href="#" className="text-text2 hover:text-purple-600 text-sm transition-colors">{item}</a></li>
+                {[{ name: 'Community', page: 'Community' }, { name: 'Contact Us', page: 'Contact' }, { name: 'Privacy Policy', page: 'Privacy Policy' }, { name: 'Terms of Service', page: 'Terms of Service' }].map(item => (
+                  <li key={item.name}><button onClick={() => onNavigate && onNavigate(item.page)} className="text-text2 hover:text-purple-600 text-sm transition-colors">{item.name}</button></li>
                 ))}
               </ul>
             </div>
@@ -457,8 +457,8 @@ const ContactPage = ({ onNavigate }) => {
           <div className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-border gap-4">
             <p className="text-text3 text-sm">© 2026 {platform_name} Learning. All rights reserved.</p>
             <div className="flex gap-6">
-              <a href="#" className="text-text3 hover:text-text text-sm transition-colors">Privacy Policy</a>
-              <a href="#" className="text-text3 hover:text-text text-sm transition-colors">Terms of Service</a>
+              <button onClick={() => onNavigate && onNavigate('Privacy Policy')} className="text-text3 hover:text-text text-sm transition-colors">Privacy Policy</button>
+              <button onClick={() => onNavigate && onNavigate('Terms of Service')} className="text-text3 hover:text-text text-sm transition-colors">Terms of Service</button>
             </div>
           </div>
         </div>

@@ -23,6 +23,8 @@ import LearningPathPage from './LearningPathPage';
 import DashboardLayout from './DashboardLayout';
 import NoteDetailPage from './NoteDetailPage';
 import OnboardingPage from './OnboardingPage';
+import PrivacyPolicyPage from './PrivacyPolicyPage';
+import TermsOfServicePage from './TermsOfServicePage';
 import YourLibraryPage from './YourLibraryPage';
 import Toast from './Toast';
 
@@ -52,7 +54,7 @@ import {
   } from 'lucide-react';
 
 // Pages that anyone can see without logging in
-const PUBLIC_PAGES = ['Home', 'Login', 'Sign Up', 'ResetPassword', 'Contact', 'Library', 'Community', 'Learning Paths'];
+const PUBLIC_PAGES = ['Home', 'Login', 'Sign Up', 'ResetPassword', 'Contact', 'Library', 'Community', 'Learning Paths', 'Privacy Policy', 'Terms of Service'];
 
 const PageWrapper = () => {
   const { user, loading, isAuthenticated, isAdmin, logout } = useAuth();
@@ -273,8 +275,10 @@ const PageWrapper = () => {
   const pages = [
     { name: 'Home', icon: <Layout className="w-4 h-4" />, public: true, component: <HomePage onNavigate={navigate} isDarkMode={isDarkMode} onThemeToggle={toggleGlobalTheme} /> },
     { name: 'Contact', icon: <Mail className="w-4 h-4" />, public: true, component: <ContactPage onNavigate={navigate} /> },
+    { name: 'Privacy Policy', icon: <FileText className="w-4 h-4" />, public: true, hidden: true, component: <PrivacyPolicyPage onNavigate={navigate} /> },
+    { name: 'Terms of Service', icon: <FileText className="w-4 h-4" />, public: true, hidden: true, component: <TermsOfServicePage onNavigate={navigate} /> },
     { name: 'Library', icon: <Library className="w-4 h-4" />, public: true, component: <LibraryDashboardPage onNavigate={navigateTo} onBookSelect={(bookId) => { if (!isAuthenticated) { notify('Please log in to read this book.'); return; } navigateTo('Book Info', bookId); }} onTopicSelect={(topicId) => { if (!isAuthenticated) { notify('Please log in to explore this topic.'); return; } navigateTo('Topic', null, topicId); }} onNotify={notify} /> },
-    { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, public: true, component: <RoadmapsPage onBookSelect={(bookId) => { if (!isAuthenticated) { notify('Please log in to read this book.'); return; } navigateTo('Book Info', bookId); }} onNotify={notify} /> },
+    { name: 'Learning Paths', icon: <Map className="w-4 h-4" />, public: true, component: <RoadmapsPage onNavigate={navigate} onBookSelect={(bookId) => { if (!isAuthenticated) { notify('Please log in to read this book.'); return; } navigateTo('Book Info', bookId); }} onNotify={notify} /> },
     { name: 'Community', icon: <Users className="w-4 h-4" />, public: true, component: <CommunityPage onNotify={notify} onNavigate={navigateTo} /> },
   ];
 

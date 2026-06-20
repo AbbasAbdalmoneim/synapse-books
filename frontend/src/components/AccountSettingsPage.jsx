@@ -569,34 +569,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
             <h2 className="text-xl font-display font-bold text-text mb-6">App Preferences & Notifications</h2>
             
             <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-semibold text-text2 mb-2">Language</label>
-                  <div className="relative">
-                    <select className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all appearance-none cursor-pointer">
-                      <option>English (US)</option>
-                      <option>Spanish</option>
-                      <option>French</option>
-                      <option>Chinese (Simplified)</option>
-                      <option>Japanese</option>
-                    </select>
-                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-text3 pointer-events-none w-4 h-4" />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-text2 mb-2">Timezone</label>
-                  <div className="relative">
-                    <select className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all appearance-none cursor-pointer">
-                      <option>Pacific Time (PT)</option>
-                      <option>Eastern Time (ET)</option>
-                      <option>UTC</option>
-                    </select>
-                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-text3 pointer-events-none w-4 h-4" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-6 border-t border-border">
+              <div>
                 <h3 className="text-lg font-display font-bold text-text mb-4">Appearance</h3>
                 <div className="flex items-center justify-between p-4 bg-bg rounded-2xl border border-border hover:border-border transition-all">
                   <div className="flex items-center gap-4">
