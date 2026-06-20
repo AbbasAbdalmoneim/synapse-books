@@ -3,7 +3,7 @@ import { TtsAudioPlayer } from '../lib/ttsPlayer'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000'
 
-export default function useKokoroTts() {
+export default function useTts() {
   const [state, setState] = useState('idle')
   const [progress, setProgress] = useState(0)
   const [voice, setVoice] = useState('female')

@@ -21,8 +21,6 @@ import {
   Code2, 
   ThumbsUp, 
   Copy, 
-  Mic, 
-  Image as ImageIcon, 
   Send,
   ZoomIn,
   ZoomOut,

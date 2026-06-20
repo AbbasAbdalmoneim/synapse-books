@@ -1,12 +1,3 @@
-export const VOICE_MAP = {
-  female: 'en-US-JennyNeural',
-  male: 'en-US-GuyNeural',
-}
-
-export function getVoiceForGender(gender) {
-  return VOICE_MAP[gender] || 'en-US-JennyNeural'
-}
-
 export class TtsAudioPlayer {
   constructor() {
     this.ctx = null
