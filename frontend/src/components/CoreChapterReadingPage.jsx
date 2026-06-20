@@ -731,7 +731,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       {/* Left Section: Reading Canvas */}
       <div 
         style={{ direction: 'rtl' }}
-        className={`w-full flex-1 flex flex-col bg-bg2 overflow-y-auto border-r border-border ${!isResizing ? 'transition-all duration-500' : ''}`}
+        className={`w-full flex-1 flex flex-col bg-bg2 overflow-y-auto border-r border-border relative ${!isResizing ? 'transition-all duration-500' : ''}`}
         onMouseEnter={() => setIsHoveringContent(true)}
         onMouseLeave={() => setIsHoveringContent(false)}
       >
@@ -783,13 +783,13 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           </div>
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
+            <div className="lg:flex-1 lg:text-left">
               <h1 className="font-display text-xl lg:text-2xl font-bold text-text truncate">{book ? book.title : 'Book Title'}</h1>
               <p className="text-text2 text-xs lg:text-sm mt-0.5 lg:mt-1 truncate">{book ? book.author : 'Author'}</p>
             </div>
             
             {/* PDF Zoom Controls */}
-            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-2 bg-bg rounded-xl border border-border p-1">
+            <div className="flex flex-wrap sm:flex-nowrap items-center lg:justify-center gap-2 bg-bg rounded-xl border border-border p-1">
               <button 
                 onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
                 className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors"
@@ -805,7 +805,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               </button>
             </div>
 
-            <div className="flex items-center gap-4 w-full lg:w-auto min-w-[200px] lg:min-w-[280px]">
+            <div className="flex items-center gap-4 w-full lg:w-auto lg:flex-1 lg:justify-end min-w-[200px] lg:min-w-[280px]">
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-[10px] lg:text-xs font-medium text-text2 uppercase tracking-wider">Progress</span>
@@ -965,6 +965,14 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
           </div>
         </div>
+
+        {/* Desktop toggle slider between PDF and sidebar */}
+        <button
+          onClick={() => setShowTutor(s => !s)}
+          className="hidden lg:flex absolute right-0 top-1/2 -translate-y-1/2 z-50 items-center justify-center w-6 h-24 bg-bg2 border border-border rounded-l-md shadow-lg hover:bg-accent/10 transition-all group cursor-pointer"
+        >
+          <ChevronLeft className={`w-4 h-4 text-text2 group-hover:text-accent transition-transform duration-300 ${showTutor ? '' : 'rotate-180'}`} />
+        </button>
       </div>
 
       {/* Right Section: Interactive Panel */}
