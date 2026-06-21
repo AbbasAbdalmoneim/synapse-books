@@ -1018,7 +1018,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                       />
                       {pageNumber < numPages && (
                         <>
-                          <div className="w-px bg-gradient-to-b from-transparent via-border to-transparent mx-2 shrink-0" />
+                          <div className="w-px bg-text3/20 mx-2 shrink-0" />
                           <Page
                             pageNumber={pageNumber + 1}
                             scale={scale}
