@@ -15,6 +15,8 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
   const [userRating, setUserRating] = useState(0);
 
   useEffect(() => {
+    setIsLoading(true);
+    setBook(null);
     setIsAdded(false);
     setHasStarted(false);
     setUserRating(0);
@@ -164,10 +166,70 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
     };
   }, []);
 
-  if (isLoading) {
+  // Show skeleton if loading OR if we have stale data from a previous book
+  if (isLoading || (book && String(book.id) !== String(bookId))) {
     return (
-      <div className="flex min-h-screen bg-bg items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+      <div className="flex min-h-screen bg-bg font-inter antialiased transition-colors duration-300 overflow-x-hidden">
+        <main className="flex-1 flex flex-col min-h-screen relative w-full min-w-0">
+          <div className="absolute top-0 left-0 w-full h-[400px] bg-gradient-to-b from-purple-900/20 to-bg pointer-events-none"></div>
+          
+          <div className="max-w-6xl mx-auto px-6 lg:px-12 w-full pt-12 pb-24 relative z-10">
+            {/* Back Button Skeleton */}
+            <div className="w-32 h-6 bg-bg2 rounded animate-pulse mb-8"></div>
+
+            <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
+              
+              {/* Left Column (Cover + Actions) */}
+              <div className="w-full lg:w-1/3 flex flex-col gap-6 md:gap-8 shrink-0">
+                <div className="flex flex-row lg:flex-col gap-6 items-start">
+                  {/* Cover Skeleton */}
+                  <div className="w-32 sm:w-48 lg:w-full shrink-0 aspect-[2/3] rounded-2xl lg:rounded-3xl bg-bg2 animate-pulse shadow-2xl shadow-purple-500/5"></div>
+                  
+                  {/* Title Mobile Skeleton */}
+                  <div className="flex-1 lg:hidden flex flex-col justify-center min-w-0 gap-3 w-full">
+                    <div className="w-16 h-6 bg-bg2 rounded animate-pulse"></div>
+                    <div className="w-full h-8 bg-bg2 rounded animate-pulse"></div>
+                    <div className="w-2/3 h-8 bg-bg2 rounded animate-pulse"></div>
+                    <div className="w-1/2 h-5 bg-bg2 rounded animate-pulse mt-2"></div>
+                  </div>
+                </div>
+
+                {/* Buttons Skeleton */}
+                <div className="flex flex-col gap-4">
+                  <div className="w-full h-14 bg-bg2 rounded-xl animate-pulse"></div>
+                  <div className="w-full h-14 bg-bg2 rounded-xl animate-pulse"></div>
+                </div>
+              </div>
+
+              {/* Right Column (Content) */}
+              <div className="flex-1 flex flex-col min-w-0">
+                {/* Title Desktop Skeleton */}
+                <div className="hidden lg:block mb-8">
+                  <div className="w-20 h-7 bg-bg2 rounded animate-pulse mb-4"></div>
+                  <div className="w-3/4 h-12 bg-bg2 rounded animate-pulse mb-3"></div>
+                  <div className="w-1/2 h-12 bg-bg2 rounded animate-pulse mb-4"></div>
+                  <div className="w-1/3 h-6 bg-bg2 rounded animate-pulse"></div>
+                </div>
+
+                {/* Stats Row Skeleton */}
+                <div className="flex flex-wrap gap-4 mb-8">
+                  <div className="w-24 h-24 sm:w-32 sm:h-24 bg-bg2 rounded-2xl animate-pulse"></div>
+                  <div className="w-24 h-24 sm:w-32 sm:h-24 bg-bg2 rounded-2xl animate-pulse"></div>
+                  <div className="w-24 h-24 sm:w-32 sm:h-24 bg-bg2 rounded-2xl animate-pulse"></div>
+                </div>
+
+                {/* Description Skeleton */}
+                <div className="space-y-3 mb-10">
+                  <div className="w-full h-4 bg-bg2 rounded animate-pulse"></div>
+                  <div className="w-full h-4 bg-bg2 rounded animate-pulse"></div>
+                  <div className="w-full h-4 bg-bg2 rounded animate-pulse"></div>
+                  <div className="w-5/6 h-4 bg-bg2 rounded animate-pulse"></div>
+                  <div className="w-4/6 h-4 bg-bg2 rounded animate-pulse"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }
