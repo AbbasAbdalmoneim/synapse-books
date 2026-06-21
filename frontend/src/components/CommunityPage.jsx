@@ -7,7 +7,7 @@ import { renderContent, CodeBlock, detectLanguage } from '../lib/renderContent';
 import {
   ArrowUp, ArrowDown, MessageSquare, Share2, Bookmark, Flame,
   Plus, X, Loader2, AlertCircle, Send, Hash, Trash2, ChevronDown, ChevronUp,
-  BookmarkCheck, Search, Bold, Italic, Code2, Image as ImageIcon, Activity
+  BookmarkCheck, Search, Bold, Italic, Code2, Image as ImageIcon
 } from 'lucide-react';
 
 const LANGUAGES = [
@@ -103,7 +103,6 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTag, setActiveTag] = useState(null);
-  const [todayActivity, setTodayActivity] = useState(0);
 
 
   const insertCodeBlock = (taId, lang) => {
@@ -168,7 +167,6 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
       setPosts(data.posts || []);
       setTrendingTopics(data.trending || []);
       setPopularTags(data.popular || []);
-      setTodayActivity(data.todayActivity ?? 0);
     } catch (err) {
       console.error('Fetch posts error:', err);
       setError(err.message);
@@ -750,22 +748,6 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
               ))}
             </div>
             <button className="w-full mt-6 py-3 bg-bg hover:bg-bg3 rounded-xl text-sm font-semibold text-text2 transition-all border border-border cursor-pointer">View All Tags</button>
-          </div>
-
-          <div className="bg-bg2/85 backdrop-blur-xl rounded-2xl p-6 border border-border shadow-sm">
-            <div className="flex items-center gap-2 mb-4 text-accent">
-              <Activity className="w-5 h-5" />
-              <h2 className="font-display text-lg font-bold text-text">Today's Activity</h2>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-accent-soft flex items-center justify-center">
-                <MessageSquare className="w-6 h-6 text-accent" />
-              </div>
-              <div>
-                <span className="text-2xl font-bold text-text">{todayActivity}</span>
-                <span className="text-sm text-text3 ml-2">posts today</span>
-              </div>
-            </div>
           </div>
 
           <div className="bg-bg2/85 backdrop-blur-xl rounded-2xl p-6 border border-border shadow-sm">
