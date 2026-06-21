@@ -36,8 +36,14 @@
 
 @layer base {
   html {
-    font-size: 110%;
+    font-size: 100%;
     @apply transition-colors duration-300;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 85%;
+    }
   }
   
   body {
