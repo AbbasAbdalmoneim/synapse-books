@@ -157,6 +157,48 @@ cron.schedule('0 14 * * *', async () => {
   }
 });
 
+// ── Notification Cron: Weekly progress reports ───────────────
+cron.schedule('0 9 * * 1', async () => {
+  try {
+    const lastWeek = new Date();
+    lastWeek.setDate(lastWeek.getDate() - 7);
+    const lastWeekStr = lastWeek.toISOString();
+
+    const { data: xpLogs } = await supabaseAdmin
+      .from('xp_transactions')
+      .select('user_id, total')
+      .eq('source', 'reading')
+      .gte('created_at', lastWeekStr);
+
+    if (!xpLogs || xpLogs.length === 0) return;
+
+    const xpByUser = {};
+    for (const log of xpLogs) {
+      xpByUser[log.user_id] = (xpByUser[log.user_id] || 0) + log.total;
+    }
+
+    const rawIds = Object.keys(xpByUser);
+    const userIds = await getUsersWithCategoryEnabled(rawIds, 'progress');
+
+    if (userIds.length === 0) return;
+
+    for (const userId of userIds) {
+      await createNotification({
+        userId,
+        category: 'progress',
+        skipPrefCheck: true,
+        type: 'weekly_report',
+        title: '📊 Weekly Progress Report',
+        body: `Great job! You earned ${xpByUser[userId]} reading XP this past week. Keep the momentum going!`,
+      });
+    }
+
+    console.log(`Weekly progress reports sent: ${userIds.length}`);
+  } catch (err) {
+    console.error('Weekly progress cron error:', err);
+  }
+});
+
 // ── Health Check ──────────────────────────────────────────────
 app.get('/api/health', (req, res) => {
     res.json({ 
