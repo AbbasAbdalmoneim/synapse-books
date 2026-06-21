@@ -1,6 +1,5 @@
 const pdfParse = require('pdf-parse');
-const ai = require('./ai'); 
-const { chunkText } = require('./embeddings');
+const ai = require('./ai');
 const PDFJS = require('pdf-parse/lib/pdf.js/v1.10.100/build/pdf.js');
 
 async function extractChapters(buffer) {
@@ -98,7 +97,7 @@ async function extractChapters(buffer) {
                 'You are a strict data extractor. You must reply ONLY with a valid, raw JSON object representing the chapters found in the TOC. Do not output any text before or after the JSON. Use this exact schema: {"chapters": ["Title 1", "Title 2"]}', 
                 'Extract chapter titles from this TOC text:\n' + tocContext
             );
-            const chapterTitles = Array.isArray(aiResponse.chapters) ? aiResponse.chapters : [];
+            const chapterTitles = Array.isArray(aiResponse.content?.chapters) ? aiResponse.content.chapters : [];
             
             let lastFoundPage = 0;
             let seenFallbackTitles = {};

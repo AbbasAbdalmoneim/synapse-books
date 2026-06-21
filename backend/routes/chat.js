@@ -192,6 +192,7 @@ router.post('/', authenticate, async (req, res) => {
 
             try {
                 const result = await ai.chatStream(systemPrompt, message, conversationHistory, { provider, model });
+                console.log(`🤖 ${result.provider}/${result.model || 'unknown'} → "${message.slice(0, 60)}..."`);
                 const aiStream = result.stream;
                 let fullAnswer = '';
 
@@ -230,6 +231,7 @@ router.post('/', authenticate, async (req, res) => {
         } else {
             try {
                 const result = await ai.chat(systemPrompt, message, conversationHistory, { provider, model });
+                console.log(`🤖 ${result.provider}/${result.model || 'unknown'} → "${message.slice(0, 60)}..."`);
                 const parsedResponse = result.content;
                 const answer = parsedResponse.answer || (typeof parsedResponse === 'string' ? parsedResponse : '');
                 const found = parsedResponse.found_in_books || false;

@@ -160,7 +160,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [chatInput, setChatInput] = useState('');
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [chatHistoryLoaded, setChatHistoryLoaded] = useState(false);
-  const [chatProvider, setChatProvider] = useState(() => localStorage.getItem('chat_provider') || 'groq');
+  const [chatProvider, setChatProvider] = useState(() => localStorage.getItem('chat_provider') || 'qwen');
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
   const loadingTimerRef = useRef(null);
   const [notes, setNotes] = useState('[]');
@@ -1238,18 +1238,22 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <div className="flex items-center justify-center gap-3 flex-wrap">
                   <button
                     onClick={() => {
-                      const next = chatProvider === 'groq' ? 'openrouter' : 'groq';
+                      const cycle = ['qwen', 'groq', 'openrouter'];
+                      const idx = cycle.indexOf(chatProvider);
+                      const next = cycle[(idx + 1) % cycle.length];
                       setChatProvider(next);
                       localStorage.setItem('chat_provider', next);
                     }}
                     className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-[0.08em] transition-all border ${
                       chatProvider === 'groq'
                         ? 'bg-yellow-500/10 border-yellow-500/20 text-yellow-600'
+                        : chatProvider === 'qwen'
+                        ? 'bg-orange-500/10 border-orange-500/20 text-orange-600'
                         : 'bg-blue-500/10 border-blue-500/20 text-blue-600'
                     }`}
                   >
                     <Zap className="w-3 h-3" />
-                    {chatProvider === 'groq' ? 'Groq' : 'OpenRouter'}
+                    {chatProvider === 'groq' ? 'Groq' : chatProvider === 'qwen' ? 'Qwen' : 'OpenRouter'}
                   </button>
                   <div className="flex items-center gap-1.5 opacity-40">
                     <Sparkles className="w-3 h-3 text-accent" />

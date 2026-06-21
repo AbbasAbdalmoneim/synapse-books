@@ -81,15 +81,22 @@ const AdminSettingsTab = ({ settings, onUpdateSetting, onSaveSettings, settingsS
             <div className="space-y-6">
               <div className="space-y-2">
                 <label className="text-sm font-bold text-text2">Default Provider</label>
-                <select value={settings.ai?.provider || 'groq'} onChange={e => onUpdateSetting('ai', 'provider', e.target.value)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all appearance-none">
+                <select value={settings.ai?.provider || 'qwen'} onChange={e => onUpdateSetting('ai', 'provider', e.target.value)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all appearance-none">
+                  <option value="qwen">Qwen (DashScope)</option>
                   <option value="groq">Groq</option>
                   <option value="openrouter">OpenRouter</option>
                 </select>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-bold text-text2">Default LLM Model</label>
-                <select value={settings.ai?.model || 'llama-3.3-70b-versatile'} onChange={e => onUpdateSetting('ai', 'model', e.target.value)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all appearance-none">
-                  {settings.ai?.provider === 'openrouter' ? (
+                <select value={settings.ai?.model || 'qwen-plus'} onChange={e => onUpdateSetting('ai', 'model', e.target.value)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all appearance-none">
+                  {settings.ai?.provider === 'qwen' ? (
+                    <>
+                      <option value="qwen-plus">Qwen Plus</option>
+                      <option value="qwen-turbo">Qwen Turbo</option>
+                      <option value="qwen-max">Qwen Max</option>
+                    </>
+                  ) : settings.ai?.provider === 'openrouter' ? (
                     <>
                       <option value="openrouter/free">OpenRouter Free</option>
                       <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku</option>
