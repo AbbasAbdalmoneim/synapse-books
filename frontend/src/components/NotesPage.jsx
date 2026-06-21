@@ -8,6 +8,7 @@ const getNotePreview = (content) => {
     let parsed = content;
     if (typeof content === 'string') {
       if (content.trim().startsWith('[')) parsed = JSON.parse(content);
+      else if (content.trim().startsWith('{')) parsed = JSON.parse(content);
       else return content;
     }
     if (Array.isArray(parsed)) {
@@ -19,6 +20,10 @@ const getNotePreview = (content) => {
         text += " ";
       });
       return text.trim() || "Empty note";
+    }
+    if (parsed && typeof parsed === 'object') {
+      if (parsed.title) return parsed.title + (parsed.body ? ' — ' + parsed.body.slice(0, 80) : '');
+      if (parsed.body) return parsed.body.slice(0, 100);
     }
     if (typeof content === 'object') return JSON.stringify(content);
     return String(content);
@@ -82,11 +87,16 @@ const NotesPage = ({ onNavigate }) => {
         if (n.content.trim().startsWith('[')) {
           const parsed = JSON.parse(n.content);
           textContent = parsed.map(b => (b.content || []).map(c => c.text).join('')).join(' ');
+        } else if (n.content.trim().startsWith('{')) {
+          const parsed = JSON.parse(n.content);
+          textContent = (parsed.title || '') + ' ' + (parsed.body || '');
         } else {
           textContent = n.content;
         }
       } else if (Array.isArray(n.content)) {
         textContent = n.content.map(b => (b.content || []).map(c => c.text).join('')).join(' ');
+      } else if (n.content && typeof n.content === 'object') {
+        textContent = (n.content.title || '') + ' ' + (n.content.body || '');
       }
     } catch(e) {}
     
@@ -170,14 +180,14 @@ const NotesPage = ({ onNavigate }) => {
                 </div>
                 <div className="grid lg:grid-cols-3 gap-6">
                   {bookNotes.map(note => (
-                    <div 
+                      <div 
                       key={note.id} 
                       onClick={() => onNavigate('Note Detail', null, null, null, false, note.id)}
                       className="bg-bg2 border border-border rounded-2xl p-6 shadow-sm hover:shadow-lg hover:border-purple-500/30 transition-all relative overflow-hidden group cursor-pointer"
                     >
                       <div className="absolute top-0 right-0 w-24 h-24 bg-orange-500/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none"></div>
                       
-                      <div className="flex justify-end items-start mb-2">
+                      <div className="flex justify-end items-start mb-3">
                         <button
                           onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(note.id); }}
                           className="w-8 h-8 rounded-lg flex items-center justify-center text-text3 hover:text-red-500 hover:bg-red-500/10 transition-all opacity-0 group-hover:opacity-100"
@@ -186,11 +196,32 @@ const NotesPage = ({ onNavigate }) => {
                         </button>
                       </div>
 
-                      <p className="text-text leading-relaxed text-sm line-clamp-4 mb-4 mt-2">
-                        {getNotePreview(note.content)}
-                      </p>
+                      {(() => {
+                        let title = '';
+                        let body = '';
+                        try {
+                          const parsed = typeof note.content === 'string' ? JSON.parse(note.content) : note.content;
+                          if (Array.isArray(parsed)) {
+                            const text = parsed.map(b => (b.content || []).map(c => c.text).join('')).join('\n');
+                            title = text.split('\n')[0] || '';
+                            body = text.split('\n').slice(1).join('\n');
+                          } else if (parsed && typeof parsed === 'object') {
+                            title = parsed.title || '';
+                            body = parsed.body || '';
+                          } else {
+                            body = String(note.content);
+                          }
+                        } catch { body = String(note.content); }
+                        return (
+                          <div className="flex flex-col">
+                            {title && <h4 className="text-lg font-bold text-gray-100 truncate">{title}</h4>}
+                            {body && <p className="text-sm text-gray-400 mt-1 line-clamp-2">{body}</p>}
+                            {!title && !body && <p className="text-sm text-text3 italic">Empty note</p>}
+                          </div>
+                        );
+                      })()}
 
-                      <div className="flex justify-between items-center text-xs text-text3 font-medium pt-4 border-t border-border">
+                      <div className="flex justify-between items-center text-xs text-text3 font-medium pt-4 mt-4 border-t border-border">
                         <span className="flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5" />
                           {new Date(note.updated_at).toLocaleDateString()}

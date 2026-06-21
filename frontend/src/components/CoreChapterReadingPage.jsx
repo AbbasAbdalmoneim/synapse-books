@@ -52,11 +52,6 @@ import 'react-pdf/dist/Page/TextLayer.css';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
-import { useCreateBlockNote } from "@blocknote/react";
-import { BlockNoteView } from "@blocknote/mantine";
-import "@blocknote/mantine/style.css";
-import "@blocknote/core/fonts/inter.css";
-
 import QuizGenerator from './QuizGenerator';
 
 const CoreChapterReadingPage = ({ bookId, onBack }) => {
@@ -207,6 +202,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const loadingTimerRef = useRef(null);
   const [notes, setNotes] = useState('[]');
   const [isSavingNote, setIsSavingNote] = useState(false);
+  const [noteTitle, setNoteTitle] = useState('');
+  const [noteBody, setNoteBody] = useState('');
 
   const loadingMessages = ['Thinking...', 'Analyzing textbooks...', 'Formulating response...', 'Almost there...'];
   
@@ -218,7 +215,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const codeOutputRef = useRef(null);
   const codeEditorRef = useRef(null);
   const messagesEndRef = React.useRef(null);
-  const noteSaveTimerRef = React.useRef(null);
   const latestPageRef = React.useRef(pageNumber);
   const ttsPdfDocRef = React.useRef(null);
   const [selectionPopup, setSelectionPopup] = useState(null);
@@ -267,8 +263,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [isHoveringContent, setIsHoveringContent] = useState(false);
   const readerContainerRef = React.useRef(null);
   const pdfViewerRef = React.useRef(null);
-
-  const editor = useCreateBlockNote();
 
   const toggleFocusMode = () => {
     setIsFocusMode(!isFocusMode);
@@ -839,74 +833,98 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     .catch(err => console.error('Error fetching note', err));
   }, [bookId]);
 
-  const handleNotesChange = () => {
-    if (noteSaveTimerRef.current) {
-      clearTimeout(noteSaveTimerRef.current);
-    }
-
-    noteSaveTimerRef.current = setTimeout(async () => {
-      if (!currentNoteId) return;
-      const content = editor.document;
-      setIsSavingNote(true);
-      const token = localStorage.getItem('synapse_token');
-      if (!token) {
-          setIsSavingNote(false);
-          return;
-      }
-
-      try {
-        await apiFetch(`/api/notes`, {
-          method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}` 
-          },
-          body: JSON.stringify({ 
-            noteId: currentNoteId,
-            bookId, 
-            bookTitle: book?.title,
-            content 
-          })
-        });
-        setBookNotes(prev => prev.map(n => n.id === currentNoteId ? { ...n, content, updated_at: new Date() } : n));
-      } catch (err) {
-        console.error('Error saving note', err);
-      } finally {
-        setIsSavingNote(false);
-      }
-    }, 1000);
-  };
-
-  const handleCreateNewNote = async () => {
+  const saveNote = React.useCallback(async (title, body) => {
+    if (!currentNoteId) return;
     setIsSavingNote(true);
     const token = localStorage.getItem('synapse_token');
+    if (!token) {
+        setIsSavingNote(false);
+        return;
+    }
+    const content = JSON.stringify({ title, body });
+    const isTemp = currentNoteId.startsWith('temp_');
     try {
       const res = await apiFetch(`/api/notes`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` 
+        },
         body: JSON.stringify({ 
+          ...(isTemp ? {} : { noteId: currentNoteId }),
           bookId, 
           bookTitle: book?.title,
-          content: [{ type: "paragraph", content: "" }]
+          content 
         })
       });
-      const data = await res.json();
-      if (data.note) {
-        setBookNotes(prev => [data.note, ...prev]);
-        setCurrentNoteId(data.note.id);
-        editor.replaceBlocks(editor.document, data.note.content || [{ type: "paragraph", content: "" }]);
-        setIsEditingNote(true);
+      if (isTemp) {
+        const data = await res.json();
+        if (data.note) {
+          setBookNotes(prev => prev.map(n => n.id === currentNoteId ? data.note : n));
+          setCurrentNoteId(data.note.id);
+        }
+      } else {
+        setBookNotes(prev => prev.map(n => n.id === currentNoteId ? { ...n, content, updated_at: new Date() } : n));
       }
-    } catch(err) {
-      console.error(err);
+    } catch (err) {
+      console.error('Error saving note', err);
     } finally {
       setIsSavingNote(false);
     }
+  }, [currentNoteId, bookId, book?.title]);
+
+  const handleBackToNotes = () => {
+    const isTemp = currentNoteId?.startsWith('temp_');
+    const isEmpty = !noteTitle.trim() && !noteBody.trim();
+    if (isTemp && isEmpty) {
+      setBookNotes(prev => prev.filter(n => n.id !== currentNoteId));
+    }
+    setIsEditingNote(false);
+  };
+
+  const noteSaveTimerRef = React.useRef(null);
+
+  const handleTitleChange = (e) => {
+    const val = e.target.value;
+    setNoteTitle(val);
+    if (noteSaveTimerRef.current) clearTimeout(noteSaveTimerRef.current);
+    noteSaveTimerRef.current = setTimeout(() => saveNote(val, noteBody), 800);
+  };
+
+  const handleBodyChange = (e) => {
+    const val = e.target.value;
+    setNoteBody(val);
+    if (noteSaveTimerRef.current) clearTimeout(noteSaveTimerRef.current);
+    noteSaveTimerRef.current = setTimeout(() => saveNote(noteTitle, val), 800);
+  };
+
+  const handleCreateNewNote = async () => {
+    const tempId = 'temp_' + Date.now();
+    const tempNote = { id: tempId, content: JSON.stringify({ title: '', body: '' }), updated_at: new Date() };
+
+    setBookNotes(prev => [tempNote, ...prev]);
+    setCurrentNoteId(tempId);
+    setNoteTitle('');
+    setNoteBody('');
+    setIsEditingNote(true);
   };
 
   const handleOpenNote = (note) => {
     setCurrentNoteId(note.id);
-    editor.replaceBlocks(editor.document, note.content || [{ type: "paragraph", content: "" }]);
+    try {
+      const parsed = typeof note.content === 'string' ? JSON.parse(note.content) : note.content;
+      if (Array.isArray(parsed)) {
+        const text = parsed.map(b => (b.content || []).map(c => c.text).join('')).join('\n');
+        setNoteTitle(text.split('\n')[0] || '');
+        setNoteBody(text.split('\n').slice(1).join('\n'));
+      } else {
+        setNoteTitle(parsed.title || '');
+        setNoteBody(parsed.body || '');
+      }
+    } catch {
+      setNoteTitle('');
+      setNoteBody(typeof note.content === 'string' ? note.content : '');
+    }
     setIsEditingNote(true);
   };
 
@@ -1708,17 +1726,25 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               {isEditingNote ? (
                 <>
                   <div className="flex items-center justify-between mb-4">
-                    <button onClick={() => setIsEditingNote(false)} className="text-text3 hover:text-text flex items-center gap-1 text-sm font-medium">
+                    <button onClick={handleBackToNotes} className="text-text3 hover:text-text flex items-center gap-1 text-sm font-medium">
                       <ChevronLeft className="w-4 h-4" /> Back to Notes
                     </button>
-                    {isSavingNote && <span className="text-xs text-text3 flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></div> Saving...</span>}
+                    {isSavingNote && <span className="text-xs text-text3 flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse"></div> Saving...</span>}
                   </div>
-                  <div className="flex-1 overflow-y-auto bg-bg border border-border rounded-2xl p-2 shadow-inner">
-                    <BlockNoteView 
-                      editor={editor} 
-                      onChange={handleNotesChange}
-                      theme="light"
-                      className="min-h-full"
+                  <div className="flex-1 flex flex-col bg-bg rounded-2xl overflow-hidden">
+                    <input
+                      value={noteTitle}
+                      onChange={handleTitleChange}
+                      placeholder="Untitled"
+                      className="w-full px-6 pt-5 pb-2 text-3xl font-bold text-gray-200 placeholder-gray-600 bg-transparent border-none focus:outline-none focus:ring-0"
+                    />
+                    <div className="mx-6 mb-2 border-t border-border/40" />
+                    <textarea
+                      value={noteBody}
+                      onChange={handleBodyChange}
+                      placeholder="Start writing..."
+                      className="flex-1 w-full px-6 pb-6 text-base text-gray-300 placeholder-gray-600 bg-transparent border-none resize-none focus:outline-none focus:ring-0 leading-relaxed"
+                      style={{ minHeight: '200px' }}
                     />
                   </div>
                 </>
@@ -1735,19 +1761,29 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                       <div className="text-center text-text3 py-10 text-sm">No notes yet. Create one!</div>
                     ) : (
                       bookNotes.map(n => {
-                        let previewText = "Empty note";
+                        let title = '';
+                        let body = '';
                         try {
-                          if (Array.isArray(n.content)) {
-                            previewText = n.content.map(b => (b.content || []).map(c => c.text).join('')).join(' ').trim() || "Empty note";
-                          } else if (typeof n.content === 'string') {
-                            const parsed = JSON.parse(n.content);
-                            previewText = parsed.map(b => (b.content || []).map(c => c.text).join('')).join(' ').trim() || "Empty note";
+                          const parsed = typeof n.content === 'string' ? JSON.parse(n.content) : n.content;
+                          if (Array.isArray(parsed)) {
+                            const text = parsed.map(b => (b.content || []).map(c => c.text).join('')).join('\n');
+                            title = text.split('\n')[0] || '';
+                            body = text.split('\n').slice(1).join('\n');
+                          } else if (parsed && typeof parsed === 'object') {
+                            title = parsed.title || '';
+                            body = parsed.body || '';
+                          } else {
+                            body = String(n.content);
                           }
-                        } catch(e) { previewText = String(n.content); }
+                        } catch { body = String(n.content); }
 
                         return (
                           <div key={n.id} onClick={() => handleOpenNote(n)} className="p-4 bg-bg2 border border-border rounded-xl cursor-pointer hover:border-accent/50 transition-all">
-                            <p className="text-sm text-text line-clamp-2">{previewText}</p>
+                            <div className="flex flex-col">
+                              {title && <h4 className="text-sm font-bold text-gray-100 truncate">{title}</h4>}
+                              {body && <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{body}</p>}
+                              {!title && !body && <p className="text-xs text-text3 italic">Empty note</p>}
+                            </div>
                             <p className="text-[10px] text-text3 mt-2">{new Date(n.updated_at).toLocaleString()}</p>
                           </div>
                         );

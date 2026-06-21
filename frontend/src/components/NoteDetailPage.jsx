@@ -1,18 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { apiFetch } from '../lib/api';
-import { ArrowLeft, Book, Calendar, Loader, Trash2 } from 'lucide-react';
-import { useCreateBlockNote } from "@blocknote/react";
-import { BlockNoteView } from "@blocknote/mantine";
-import "@blocknote/mantine/style.css";
-import "@blocknote/core/fonts/inter.css";
+import { ArrowLeft, Calendar, Loader, Trash2, Pencil, Check } from 'lucide-react';
 
 const NoteDetailPage = ({ noteId, onBack, onNavigate }) => {
   const [note, setNote] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-
-  const editor = useCreateBlockNote();
+  const [noteTitle, setNoteTitle] = useState('');
+  const [noteBody, setNoteBody] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const saveTimer = useRef(null);
+  const titleRef = useRef(null);
 
   useEffect(() => {
     if (!noteId) { setLoading(false); return; }
@@ -21,6 +21,23 @@ const NoteDetailPage = ({ noteId, onBack, onNavigate }) => {
       .then(data => {
         const found = data.notes?.find(n => n.id === noteId);
         setNote(found || null);
+        if (found) {
+          try {
+            const parsed = typeof found.content === 'string' ? JSON.parse(found.content) : found.content;
+            if (Array.isArray(parsed)) {
+              const text = parsed.map(b => (b.content || []).map(c => c.text).join('')).join('\n');
+              setNoteTitle(text.split('\n')[0] || '');
+              setNoteBody(text.split('\n').slice(1).join('\n'));
+            } else if (parsed && typeof parsed === 'object') {
+              setNoteTitle(parsed.title || '');
+              setNoteBody(parsed.body || '');
+            } else {
+              setNoteBody(String(found.content));
+            }
+          } catch {
+            setNoteBody(String(found.content));
+          }
+        }
         setLoading(false);
       })
       .catch(err => {
@@ -29,28 +46,60 @@ const NoteDetailPage = ({ noteId, onBack, onNavigate }) => {
       });
   }, [noteId]);
 
-  useEffect(() => {
-    if (note && note.content) {
-      try {
-        editor.replaceBlocks(editor.document, note.content);
-      } catch (e) {
-        console.error('Error loading note content into editor:', e);
-      }
+  const saveNote = useCallback(async (title, body) => {
+    if (!noteId) return;
+    setIsSaving(true);
+    const token = localStorage.getItem('synapse_token');
+    if (!token) { setIsSaving(false); return; }
+    const content = JSON.stringify({ title, body });
+    try {
+      await apiFetch(`/api/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ noteId, bookId: note?.bookId, bookTitle: note?.book_title, content })
+      });
+      setNote(prev => prev ? { ...prev, content, updated_at: new Date() } : prev);
+    } catch (err) {
+      console.error('Error saving note', err);
+    } finally {
+      setIsSaving(false);
     }
-  }, [note, editor]);
+  }, [noteId, note?.bookId, note?.book_title]);
+
+  const handleTitleChange = (e) => {
+    const val = e.target.value;
+    setNoteTitle(val);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => saveNote(val, noteBody), 800);
+  };
+
+  const handleBodyChange = (e) => {
+    const val = e.target.value;
+    setNoteBody(val);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => saveNote(noteTitle, val), 800);
+  };
 
   const handleDelete = async () => {
     setDeleting(true);
     try {
       const res = await apiFetch(`/api/notes/${noteId}`, { method: 'DELETE' });
-      if (res.ok) {
-        onNavigate('Notes');
-      }
+      if (res.ok) onNavigate('Notes');
     } catch (err) {
       console.error('Error deleting note:', err);
     } finally {
       setDeleting(false);
       setShowDeleteConfirm(false);
+    }
+  };
+
+  const handleEditToggle = () => {
+    if (isEditing) {
+      saveNote(noteTitle, noteBody);
+      setIsEditing(false);
+    } else {
+      setIsEditing(true);
+      setTimeout(() => titleRef.current?.focus(), 0);
     }
   };
 
@@ -92,18 +141,31 @@ const NoteDetailPage = ({ noteId, onBack, onNavigate }) => {
                   <Calendar className="w-3.5 h-3.5" />
                   {new Date(note.updated_at).toLocaleDateString()}
                 </span>
+                {isSaving && (
+                  <span className="text-[10px] text-cyan-600 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <div className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse" /> Saving
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Delete Button */}
-          <button
-            onClick={() => setShowDeleteConfirm(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-500/30 text-red-500 hover:bg-red-500/10 transition-all text-sm font-semibold"
-          >
-            <Trash2 className="w-4 h-4" />
-            Delete
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleEditToggle}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-purple-500/30 text-purple-500 hover:bg-purple-500/10 transition-all text-sm font-semibold"
+            >
+              {isEditing ? <Check className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
+              {isEditing ? 'Done' : 'Edit'}
+            </button>
+            <button
+              onClick={() => setShowDeleteConfirm(true)}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-500/30 text-red-500 hover:bg-red-500/10 transition-all text-sm font-semibold"
+            >
+              <Trash2 className="w-4 h-4" />
+              Delete
+            </button>
+          </div>
         </div>
 
         {/* Delete Confirmation Modal */}
@@ -132,13 +194,36 @@ const NoteDetailPage = ({ noteId, onBack, onNavigate }) => {
         )}
 
         {/* Note Content */}
-        <div className="bg-bg border border-border rounded-2xl p-8 shadow-sm">
-          <BlockNoteView 
-            editor={editor} 
-            editable={false} 
-            theme="light" 
-            className="min-h-full"
-          />
+        <div className="bg-bg border border-border rounded-2xl shadow-sm overflow-hidden">
+          {isEditing ? (
+            <>
+              <input
+                ref={titleRef}
+                value={noteTitle}
+                onChange={handleTitleChange}
+                placeholder="Untitled"
+                className="w-full px-8 pt-7 pb-3 text-3xl font-bold text-gray-200 placeholder-gray-600 bg-transparent border-none focus:outline-none focus:ring-0"
+              />
+              <div className="mx-8 mb-3 border-t border-border/40" />
+              <textarea
+                value={noteBody}
+                onChange={handleBodyChange}
+                placeholder="Start writing..."
+                className="w-full px-8 pb-8 text-base text-gray-300 placeholder-gray-600 bg-transparent border-none resize-none focus:outline-none focus:ring-0 leading-relaxed min-h-[300px]"
+              />
+            </>
+          ) : (
+            <div className="px-8 py-7">
+              <h2 className="text-3xl font-bold text-gray-100 mb-4">
+                {noteTitle || 'Untitled'}
+              </h2>
+              {noteBody ? (
+                <p className="text-base text-gray-400 whitespace-pre-wrap leading-relaxed">{noteBody}</p>
+              ) : (
+                <p className="text-gray-600 italic">Empty note</p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

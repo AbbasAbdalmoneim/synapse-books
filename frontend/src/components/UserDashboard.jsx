@@ -68,6 +68,8 @@ const UserDashboard = ({ onNavigate }) => {
       if (typeof content === 'string') {
         if (content.trim().startsWith('[')) {
           parsed = JSON.parse(content);
+        } else if (content.trim().startsWith('{')) {
+          parsed = JSON.parse(content);
         } else {
           return content;
         }
@@ -83,6 +85,10 @@ const UserDashboard = ({ onNavigate }) => {
           text += " ";
         });
         return text.trim() || "Empty note";
+      }
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.title) return parsed.title + (parsed.body ? ' — ' + parsed.body.slice(0, 80) : '');
+        if (parsed.body) return parsed.body.slice(0, 100);
       }
       if (typeof content === 'object') return JSON.stringify(content);
       return String(content);
@@ -389,8 +395,31 @@ const UserDashboard = ({ onNavigate }) => {
                           <i className="fa-solid fa-highlighter text-purple-600 dark:text-purple-400 text-xs md:text-sm"></i>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs md:text-sm text-text font-medium mb-1 line-clamp-2">{getNotePreview(note.content)}</p>
-                          <div className="flex flex-wrap items-center gap-2 md:gap-3 text-[10px] md:text-xs text-text3">
+                          {(() => {
+                            let title = '';
+                            let body = '';
+                            try {
+                              const parsed = typeof note.content === 'string' ? JSON.parse(note.content) : note.content;
+                              if (Array.isArray(parsed)) {
+                                const text = parsed.map(b => (b.content || []).map(c => c.text).join('')).join('\n');
+                                title = text.split('\n')[0] || '';
+                                body = text.split('\n').slice(1).join('\n');
+                              } else if (parsed && typeof parsed === 'object') {
+                                title = parsed.title || '';
+                                body = parsed.body || '';
+                              } else {
+                                body = String(note.content);
+                              }
+                            } catch { body = String(note.content); }
+                            return (
+                              <div className="flex flex-col">
+                                {title && <p className="text-sm font-bold text-gray-100 truncate">{title}</p>}
+                                {body && <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{body}</p>}
+                                {!title && !body && <p className="text-xs text-text3 italic">Empty note</p>}
+                              </div>
+                            );
+                          })()}
+                          <div className="flex flex-wrap items-center gap-2 md:gap-3 text-[10px] md:text-xs text-text3 mt-2">
                             <span className="truncate max-w-[120px] md:max-w-[150px]">{note.book_title || "Unknown Book"}</span>
                             <span>•</span>
                             <span>{new Date(note.updated_at || note.created_at).toLocaleDateString()}</span>
