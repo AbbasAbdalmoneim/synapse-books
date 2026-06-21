@@ -439,10 +439,6 @@ const HomePage = ({ onNavigate, isDarkMode, onThemeToggle }) => {
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(124,109,250,0.2)_0%,transparent_70%)] pointer-events-none animate-gradient anim-bg-fade" />
           <div className="w-full mx-auto px-4 md:px-6 lg:px-8 max-w-7xl grid lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-24 items-center">
             <div className="space-y-6 md:space-y-10 relative z-10 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-accent/30 bg-accent/10 text-[0.7rem] md:text-[0.75rem] text-accent2 font-bold uppercase tracking-[0.15em] anim-badge-drop">
-                <span className="w-2 h-2 rounded-full bg-green animate-pulse" />
-                AI-Powered Learning Platform v2.0
-              </div>
               <h1 className="font-display font-extrabold text-[clamp(2.5rem,10vw,5.5rem)] leading-[0.95] tracking-tighter text-text anim-headline">
                 Learn<br /><span className="text-transparent bg-clip-text bg-gradient-to-br from-accent2 via-pink to-orange animate-gradient">Smarter</span><br />with AI.
               </h1>
