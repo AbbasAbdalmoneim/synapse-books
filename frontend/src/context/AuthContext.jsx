@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { apiFetch } from '../lib/api';
 import { supabase } from '../lib/supabase';
 
@@ -8,6 +8,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(() => localStorage.getItem('synapse_token'));
   const [loading, setLoading] = useState(true);
+  const loggingOutRef = useRef(false);
 
   // Fetch the current user profile using the stored token
   const fetchUser = useCallback(async (accessToken) => {
@@ -83,6 +84,9 @@ export function AuthProvider({ children }) {
             await fetchUser(accessToken);
           }
         } else if (event === 'SIGNED_OUT') {
+          // Intentional logout — skip re-validation, state will be cleared by logout()'s finally
+          if (loggingOutRef.current) return;
+
           // Supabase fires SIGNED_OUT on visibility change when refresh token expires,
           // but our backend token may still be valid. Re-validate before logging out.
           const stored = localStorage.getItem('synapse_token');
@@ -168,6 +172,7 @@ export function AuthProvider({ children }) {
 
   // ── Logout ───────────────────────────────────────────────────
   const logout = async () => {
+    loggingOutRef.current = true;
     try {
       await supabase.auth.signOut();
 
@@ -179,7 +184,7 @@ export function AuthProvider({ children }) {
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
-      // 3. Always clear local state regardless of server response
+      loggingOutRef.current = false;
       localStorage.removeItem('synapse_token');
       setToken(null);
       setUser(null);

@@ -72,8 +72,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [isResizing, setIsResizing] = useState(false);
   const [containerWidth, setContainerWidth] = useState(null);
   const pdfWrapperRef = useRef(null);
-  const [scrollRatio, setScrollRatio] = useState(0);
-  const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
   useEffect(() => {
     const observer = new ResizeObserver(entries => {
@@ -166,34 +164,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [pageNumber, setPageNumber] = useState(1);
   const [scale, setScale] = useState(1.0);
   const [editingZoom, setEditingZoom] = useState(false);
-
-  useEffect(() => {
-    const el = pdfWrapperRef.current;
-    if (!el) return;
-    const handleScroll = () => {
-      const maxScroll = el.scrollWidth - el.clientWidth;
-      if (maxScroll <= 1) { setShowScrollIndicator(false); return; }
-      setScrollRatio(Math.max(0, Math.min(1, Math.abs(el.scrollLeft) / maxScroll)));
-      setShowScrollIndicator(true);
-    };
-    const checkOverflow = () => {
-      if (el.scrollWidth > el.clientWidth + 1) {
-        setShowScrollIndicator(true);
-        const maxScroll = el.scrollWidth - el.clientWidth;
-        setScrollRatio(maxScroll > 1 ? Math.abs(el.scrollLeft) / maxScroll : 0);
-      } else {
-        setShowScrollIndicator(false);
-        setScrollRatio(0);
-      }
-    };
-    el.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', checkOverflow);
-    requestAnimationFrame(checkOverflow);
-    return () => {
-      el.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', checkOverflow);
-    };
-  }, [numPages, scale]);
 
   const [bookmarks, setBookmarks] = useState([]);
   const [chatMessages, setChatMessages] = useState([]);
@@ -967,6 +937,19 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     );
   }
 
+  const getExpectedWidth = () => {
+    const width = containerWidth || (typeof window !== 'undefined' ? window.innerWidth - 32 : 800);
+    if (spreadMode) {
+      const singlePageWidth = Math.min((width - 48) / 2, 550);
+      const hasNextPage = !numPages || pageNumber < numPages;
+      const totalWidth = hasNextPage ? (singlePageWidth * 2 + 17) : singlePageWidth;
+      return `${totalWidth * scale}px`;
+    } else {
+      const pageWidth = width > 800 ? 800 : width - 32;
+      return `${pageWidth * scale}px`;
+    }
+  };
+
   return (
     <div 
       ref={readerContainerRef}
@@ -1189,7 +1172,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
         </div>
 
         {/* Reading Content Area */}
-        <div ref={pdfWrapperRef} style={{ direction: 'rtl' }} className={`flex-1 overflow-x-auto overflow-y-auto bg-bg transition-all duration-500 pb-16 ${isFocusMode ? 'pt-0' : 'pt-8'} hide-scrollbar`}>
+        <div ref={pdfWrapperRef} style={{ direction: 'rtl' }} className={`flex-1 overflow-x-auto overflow-y-auto bg-bg transition-all duration-500 pb-16 ${isFocusMode ? 'pt-0' : 'pt-8'} styled-scrollbar`}>
           <div style={{ direction: 'ltr' }} className="flex flex-col items-center min-h-full w-full">
             <div
               ref={pdfViewerRef}
@@ -1199,6 +1182,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               onTouchEnd={handleTouchEnd}
               className={`transition-shadow duration-500 relative ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white`} 
               style={{ 
+                width: getExpectedWidth(),
                 minWidth: 'min-content',
                 filter: readerTheme === 'dark' ? 'invert(0.9) hue-rotate(180deg)' : 'none'
               }}
@@ -1432,41 +1416,12 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           </div>
         )}
 
-        {/* Custom bottom-center scroll indicator */}
-        {showScrollIndicator && (
-          <div
-            className="fixed z-[60] bottom-6 left-1/2 -translate-x-1/2 cursor-grab active:cursor-grabbing select-none h-1.5 w-48 rounded-full bg-bg3/60 backdrop-blur-sm hover:bg-bg3/80 transition-colors duration-200 shadow-lg"
-            onMouseDown={(e) => {
-              const el = pdfWrapperRef.current;
-              if (!el) return;
-              const bar = e.currentTarget;
-              const barRect = bar.getBoundingClientRect();
-              const scrollTo = (clientX) => {
-                const pct = Math.max(0, Math.min(1, (clientX - barRect.left) / barRect.width));
-                const maxScroll = el.scrollWidth - el.clientWidth;
-                const dir = getComputedStyle(el).direction;
-                el.scrollLeft = dir === 'rtl' ? -(pct * maxScroll) : pct * maxScroll;
-              };
-              scrollTo(e.clientX);
-              const onMove = (e) => scrollTo(e.clientX);
-              const onUp = () => {
-                window.removeEventListener('mousemove', onMove);
-                window.removeEventListener('mouseup', onUp);
-              };
-              window.addEventListener('mousemove', onMove);
-              window.addEventListener('mouseup', onUp);
-            }}
-          >
-            <div
-              className="h-full rounded-full bg-accent/70 transition-all duration-100"
-              style={{ width: `${Math.max(scrollRatio * 100, 12)}%` }}
-            />
-          </div>
-        )}
-
         <style>{`
-          .hide-scrollbar::-webkit-scrollbar { display: none; }
-          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+          .styled-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+          .styled-scrollbar::-webkit-scrollbar-track { background: transparent; }
+          .styled-scrollbar::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.25); border-radius: 3px; }
+          .styled-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,0.4); }
+          .styled-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(128,128,128,0.25) transparent; }
         `}</style>
 
         {/* Desktop toggle slider between PDF and sidebar */}

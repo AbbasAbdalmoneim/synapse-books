@@ -90,6 +90,21 @@ router.post('/', authenticate, async (req, res) => {
     }
 });
 
+// DELETE /api/notes
+router.delete('/', authenticate, async (req, res) => {
+    try {
+        const { error } = await supabaseAdmin.from('notes')
+            .delete()
+            .eq('user_id', req.user.id);
+
+        if (error) throw error;
+        res.json({ success: true });
+    } catch (err) {
+        console.error('Error deleting all notes:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // DELETE /api/notes/:noteId
 router.delete('/:noteId', authenticate, async (req, res) => {
     try {

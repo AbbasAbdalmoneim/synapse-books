@@ -222,7 +222,10 @@ const HomePage = ({ onNavigate, isDarkMode, onThemeToggle }) => {
   useEffect(() => {
     fetch(`${API_BASE}/api/books?limit=10&offset=0`)
       .then(res => res.json())
-      .then(data => setBooks(data.books || data || []))
+      .then(data => {
+        const raw = data.books || data || [];
+        setBooks(raw.filter(b => b.cover_url));
+      })
       .catch(() => {});
   }, []);
 
