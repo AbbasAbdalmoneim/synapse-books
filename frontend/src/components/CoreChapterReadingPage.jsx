@@ -190,6 +190,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     pause: aiPause,
     stop: aiStop,
     speakSelection: aiSpeakSelection,
+    frequencies: ttsFrequencies,
+    seek: seekTTS,
   } = useTts();
 
   React.useEffect(() => {
@@ -473,7 +475,15 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
   const playTTS = async () => {
     stopTTS();
-    const pdfDoc = ttsPdfDocRef.current;
+
+    let pdfDoc = ttsPdfDocRef.current;
+    if (!pdfDoc) {
+      const start = Date.now();
+      while (!pdfDoc && Date.now() - start < 8000) {
+        await new Promise(r => setTimeout(r, 100));
+        pdfDoc = ttsPdfDocRef.current;
+      }
+    }
     if (!pdfDoc) return;
 
     try {
@@ -491,6 +501,16 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const pauseTTS = aiPause;
 
   const stopTTS = aiStop;
+
+  const playTTSRef = React.useRef(playTTS);
+  React.useEffect(() => { playTTSRef.current = playTTS; });
+
+  const handleVoiceChange = (newVoice) => {
+    const wasActive = ttsState !== 'idle';
+    if (wasActive) stopTTS();
+    setTtsVoice(newVoice);
+    if (wasActive) setTimeout(() => playTTSRef.current(), 16);
+  };
 
   const speakSelection = (text) => {
     aiSpeakSelection(text);
@@ -1060,65 +1080,116 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
         {showTTS ? (
           <div className="p-4 border-b border-border bg-accent-soft/30 transition-colors duration-300">
             <div className="bg-bg2/80 backdrop-blur rounded-2xl p-4 border border-accent/10 shadow-sm">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-accent-soft flex items-center justify-center text-accent">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-accent/20 to-accent/5 flex items-center justify-center text-accent">
                     <Volume2 className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-text">Text-to-Speech</p>
-                    <p className="text-[10px] text-text3">Listen while you learn</p>
+                    <p className="text-sm font-bold text-text leading-tight">Text-to-Speech</p>
+                    <p className="text-[11px] text-text3 leading-tight">Listen while you learn</p>
                   </div>
                 </div>
-                <button onClick={() => setShowTTS(false)} className="w-7 h-7 rounded-lg hover:bg-bg3 flex items-center justify-center text-text3 hover:text-text transition-all">
-                  <ChevronUp className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="flex items-center gap-2 mb-3">
-                {ttsState === 'idle' ? (
-                  <button onClick={playTTS} className="w-10 h-10 rounded-full bg-gradient-to-r from-accent to-cyan-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0" title="Play">
-                    <Play className="w-4 h-4 fill-current" />
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => handleVoiceChange(ttsVoice === 'female' ? 'male' : 'female')}
+                    className={`relative w-9 h-9 rounded-full p-[2.5px] transition-all duration-500 hover:scale-110 active:scale-95 ${
+                      ttsVoice === 'female'
+                        ? 'bg-gradient-to-br from-accent to-pink-500'
+                        : 'bg-gradient-to-br from-accent to-cyan-500'
+                    } ${ttsState === 'playing' ? 'animate-aura-breathe' : ''}`}
+                    style={{
+                      boxShadow: ttsVoice === 'female'
+                        ? '0 0 14px rgba(244, 114, 182, 0.25)'
+                        : '0 0 14px rgba(34, 211, 238, 0.25)',
+                    }}
+                    title={`Switch to ${ttsVoice === 'female' ? 'male' : 'female'} voice`}
+                  >
+                    <div className="w-full h-full rounded-full bg-bg2 flex items-center justify-center">
+                      <div className="relative w-4 h-4">
+                        <Venus className={`absolute inset-0 w-4 h-4 transition-all duration-300 ${
+                          ttsVoice === 'female'
+                            ? 'opacity-100 scale-100 rotate-0'
+                            : 'opacity-0 scale-50 rotate-180'
+                        } ${ttsVoice === 'female' ? 'text-pink-500' : 'text-transparent'}`} />
+                        <Mars className={`absolute inset-0 w-4 h-4 transition-all duration-300 ${
+                          ttsVoice === 'male'
+                            ? 'opacity-100 scale-100 rotate-0'
+                            : 'opacity-0 scale-50 -rotate-180'
+                        } ${ttsVoice === 'male' ? 'text-cyan-500' : 'text-transparent'}`} />
+                      </div>
+                    </div>
                   </button>
-                ) : (
-                  <button onClick={stopTTS} className="w-10 h-10 rounded-full bg-red-500 flex items-center justify-center text-white hover:shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0" title="Stop">
-                    <X className="w-4 h-4" />
+                  <button onClick={() => setShowTTS(false)} className="w-7 h-7 rounded-lg hover:bg-bg3 flex items-center justify-center text-text3 hover:text-text transition-all">
+                    <ChevronUp className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4 mb-3">
+                <button
+                  onClick={ttsState === 'idle' ? playTTS : pauseTTS}
+                  className={`relative w-12 h-12 rounded-full flex items-center justify-center text-white shrink-0 transition-all duration-300 ${
+                    ttsState === 'playing'
+                      ? 'bg-gradient-to-r from-accent to-cyan-500 animate-pulse-glow'
+                      : 'bg-gradient-to-r from-accent to-cyan-500 hover:shadow-lg hover:scale-105 active:scale-95'
+                  }`}
+                  title={ttsState === 'idle' ? 'Play' : ttsState === 'paused' ? 'Resume' : 'Pause'}
+                >
+                  {ttsState === 'playing' ? (
+                    <Pause className="w-5 h-5" />
+                  ) : (
+                    <Play className="w-5 h-5 fill-current ml-0.5" />
+                  )}
+                </button>
+
+                <div className="flex-1 flex items-end justify-evenly h-12">
+                  {ttsFrequencies.map((freq, i) => (
+                    <div
+                      key={i}
+                      className={`w-2 rounded-full transition-all duration-75 ${
+                        ttsVoice === 'female'
+                          ? 'bg-gradient-to-t from-pink-400 to-accent'
+                          : 'bg-gradient-to-t from-accent to-cyan-400'
+                      }`}
+                      style={{
+                        height: ttsState === 'idle' ? '4px' : `${Math.max(4, (freq / 255) * 48)}px`,
+                        opacity: ttsState === 'idle' ? 0.15 : ttsState === 'paused' ? 0.45 : 1,
+                        transformOrigin: 'bottom',
+                      }}
+                    />
+                  ))}
+                </div>
+
+                {ttsState !== 'idle' && (
+                  <button
+                    onClick={stopTTS}
+                    className="w-8 h-8 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 hover:bg-red-500/20 hover:scale-105 active:scale-95 transition-all shrink-0"
+                    title="Stop"
+                  >
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
-                <button onClick={pauseTTS} disabled={ttsState === 'idle'} className="w-9 h-9 rounded-xl bg-bg flex items-center justify-center text-text2 hover:bg-bg2 transition-all border border-border shrink-0 disabled:opacity-50" title={ttsState === 'paused' ? 'Resume' : 'Pause'}>
-                  {ttsState === 'paused' ? <Play className="w-4 h-4 fill-current" /> : <Pause className="w-4 h-4" />}
-                </button>
-                <div className="flex bg-bg border border-border rounded-xl p-0.5 gap-0.5">
-                  <button
-                    onClick={() => setTtsVoice('female')}
-                    disabled={ttsState !== 'idle'}
-                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-                      ttsVoice === 'female'
-                        ? 'bg-gradient-to-r from-accent to-cyan-500 text-white shadow-sm'
-                        : 'text-text3 hover:text-text2'
-                    }`}
-                  >
-                    <Venus className="w-3 h-3" />
-                    Female
-                  </button>
-                  <button
-                    onClick={() => setTtsVoice('male')}
-                    disabled={ttsState !== 'idle'}
-                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-                      ttsVoice === 'male'
-                        ? 'bg-gradient-to-r from-accent to-cyan-500 text-white shadow-sm'
-                        : 'text-text3 hover:text-text2'
-                    }`}
-                  >
-                    <Mars className="w-3 h-3" />
-                    Male
-                  </button>
-                </div>
+
               </div>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 h-1.5 bg-bg3 rounded-full overflow-hidden">
-                  <div className="bg-gradient-to-r from-accent to-cyan-500 h-full transition-all duration-200" style={{ width: ttsProgress + '%' }}></div>
+
+              <div
+                className="h-1.5 bg-bg3/60 rounded-full overflow-hidden cursor-pointer group relative"
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect()
+                  const pct = ((e.clientX - rect.left) / rect.width) * 100
+                  seekTTS(Math.max(0, Math.min(100, pct)))
+                }}
+              >
+                <div
+                  className="h-full rounded-full transition-all duration-200 relative"
+                  style={{
+                    width: `${ttsProgress}%`,
+                    background: 'linear-gradient(to right, #7c6dfa, #22d3ee)',
+                  }}
+                >
+                  <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-accent shadow-md opacity-0 group-hover:opacity-100 transition-all scale-0 group-hover:scale-100" />
                 </div>
-                <span className="text-xs font-bold text-text3 shrink-0">{ttsState === 'idle' ? 'Ready' : ttsState === 'paused' ? 'Paused' : 'Playing'}</span>
               </div>
             </div>
           </div>

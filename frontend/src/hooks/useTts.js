@@ -7,6 +7,7 @@ export default function useTts() {
   const [state, setState] = useState('idle')
   const [progress, setProgress] = useState(0)
   const [voice, setVoice] = useState('female')
+  const [frequencies, setFrequencies] = useState([0, 0, 0, 0, 0, 0, 0, 0])
 
   const playerRef = useRef(null)
   const activeEngineRef = useRef('browser')
@@ -15,7 +16,7 @@ export default function useTts() {
     playerRef.current = new TtsAudioPlayer()
     return () => {
       window.speechSynthesis.cancel()
-      if (playerRef.current) playerRef.current.stop()
+      if (playerRef.current) playerRef.current.destroy()
     }
   }, [])
 
@@ -43,6 +44,7 @@ export default function useTts() {
 
     setState('playing')
     setProgress(0)
+    setFrequencies([0, 0, 0, 0, 0, 0, 0, 0])
 
     try {
       const res = await fetch(`${API_BASE}/api/tts`, {
@@ -60,9 +62,14 @@ export default function useTts() {
       player.onEnded(() => {
         setState('idle')
         setProgress(100)
+        setFrequencies([0, 0, 0, 0, 0, 0, 0, 0])
       })
       player.onProgress((pct) => {
         setProgress(pct)
+        if (pct >= 100) setFrequencies([0, 0, 0, 0, 0, 0, 0, 0])
+      })
+      player.onVisualization((data) => {
+        setFrequencies(data)
       })
 
       await player.play(blob)
@@ -74,6 +81,7 @@ export default function useTts() {
       speakBrowser(text, () => {
         setState('idle')
         setProgress(100)
+        setFrequencies([0, 0, 0, 0, 0, 0, 0, 0])
       })
     }
   }, [voice, speakBrowser])
@@ -104,6 +112,14 @@ export default function useTts() {
     if (playerRef.current) playerRef.current.stop()
     setState('idle')
     setProgress(0)
+    setFrequencies([0, 0, 0, 0, 0, 0, 0, 0])
+  }, [])
+
+  const seek = useCallback((pct) => {
+    if (activeEngineRef.current === 'api') {
+      const player = playerRef.current
+      if (player) player.seek(pct)
+    }
   }, [])
 
   const speakSelection = useCallback((text) => {
@@ -120,6 +136,8 @@ export default function useTts() {
     play,
     pause,
     stop,
+    seek,
+    frequencies,
     speakSelection,
   }
 }
