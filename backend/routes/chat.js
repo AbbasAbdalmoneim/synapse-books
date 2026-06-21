@@ -39,6 +39,38 @@ router.get('/history/:bookId', authenticate, async (req, res) => {
   }
 });
 
+router.delete('/history/:bookId', authenticate, async (req, res) => {
+  try {
+    const { bookId } = req.params;
+
+    const { data: session } = await supabaseAdmin
+      .from('chat_sessions')
+      .select('id')
+      .eq('user_id', req.user.id)
+      .eq('book_id', bookId)
+      .order('started_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (!session) return res.json({ status: 'success' });
+
+    await supabaseAdmin
+      .from('chat_messages')
+      .delete()
+      .eq('session_id', session.id);
+
+    await supabaseAdmin
+      .from('chat_sessions')
+      .delete()
+      .eq('id', session.id);
+
+    res.json({ status: 'success' });
+  } catch (err) {
+    console.error('Clear chat history error:', err.message);
+    res.status(500).json({ error: 'Failed to clear history' });
+  }
+});
+
 router.post('/', authenticate, async (req, res) => {
     try {
         const { message, bookId, chapterId, bookTitle, chapterTitle, stream, provider, model } = req.body;

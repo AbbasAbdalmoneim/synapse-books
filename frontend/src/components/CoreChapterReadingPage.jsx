@@ -43,6 +43,7 @@ import {
   Mars,
   Columns2,
   Search,
+  Trash2,
 } from 'lucide-react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -199,7 +200,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [chatInput, setChatInput] = useState('');
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [chatHistoryLoaded, setChatHistoryLoaded] = useState(false);
-  const [chatProvider, setChatProvider] = useState(() => localStorage.getItem('chat_provider') || 'qwen');
+
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
   const loadingTimerRef = useRef(null);
   const [notes, setNotes] = useState('[]');
@@ -459,6 +460,20 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     };
   }, [isChatLoading]);
 
+  const handleClearHistory = async () => {
+    const token = localStorage.getItem('synapse_token');
+    if (!token || !bookId) return;
+    try {
+      await apiFetch(`/api/chat/history/${bookId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      setChatMessages([]);
+    } catch (err) {
+      console.error('Failed to clear history:', err);
+    }
+  };
+
   const handleSendMessage = async () => {
     if (!chatInput.trim() || isChatLoading) return;
     const userMsg = chatInput.trim();
@@ -478,7 +493,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     const res = await apiFetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: userMsg, bookId, chapterId, bookTitle, chapterTitle, stream: true, provider: chatProvider })
+      body: JSON.stringify({ message: userMsg, bookId, chapterId, bookTitle, chapterTitle, stream: true })
     });
 
     let providerSwitched = false;
@@ -1581,11 +1596,25 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           {activeTab === 'Quiz' && <QuizGenerator bookId={bookId} />}
           {activeTab === 'Samir' && (
             <>
+              {chatMessages.length > 0 && (
+                <div className="px-6 pt-4 pb-0 flex items-center justify-between shrink-0">
+                  <button 
+                    onClick={handleClearHistory}
+                    className="group flex items-center p-2 rounded-full bg-bg border border-border text-text3 hover:bg-red-500 hover:text-white hover:border-red-500/20 transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] overflow-hidden w-8 h-8 hover:w-[145px] hover:shadow-sm"
+                    title="Wipe Chat Memory"
+                  >
+                    <Trash2 className="w-4 h-4 shrink-0" />
+                    <span className="ml-2 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-75">
+                      Clear History
+                    </span>
+                  </button>
+                </div>
+              )}
               <div className="flex-1 overflow-y-auto p-6 space-y-6 [scrollbar-gutter:stable]">
                 {chatMessages.length === 0 ? (
                   <div className="text-center py-8">
-                    <div className="w-16 h-16 rounded-full mx-auto mb-4 overflow-hidden shadow-lg border border-accent/10 bg-bg3">
-                      <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-cover" style={{ mixBlendMode: 'multiply' }} />
+                    <div className="w-16 h-16 rounded-full mx-auto mb-4 overflow-hidden shadow-lg border border-accent/10 bg-white dark:bg-white/90 p-1">
+                      <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-contain" />
                     </div>
                     <h3 className="font-display text-lg font-bold text-text mb-1">Samir Ready</h3>
                     <p className="text-text3 text-sm max-w-[240px] mx-auto leading-relaxed">Ask me anything about this chapter or highlight text for explanations.</p>
@@ -1593,8 +1622,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 ) : (
                   chatMessages.map((msg, idx) => (
                     <div key={idx} className={`flex gap-3 max-w-[90%] ${msg.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
-                      <div className={`w-8 h-8 rounded-full shrink-0 shadow-sm overflow-hidden ${msg.role === 'user' ? 'bg-bg3 text-text flex items-center justify-center' : 'bg-bg3'}`}>
-                        {msg.role === 'user' ? <div className="text-xs font-bold">U</div> : <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-cover" style={{ mixBlendMode: 'multiply' }} />}
+                      <div className={`w-8 h-8 rounded-full shrink-0 shadow-sm overflow-hidden ${msg.role === 'user' ? 'bg-bg3 text-text flex items-center justify-center' : 'bg-white p-0.5'}`}>
+                        {msg.role === 'user' ? <div className="text-xs font-bold">U</div> : <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-contain" />}
                       </div>
                       <div className={`space-y-3 ${msg.role === 'user' ? 'text-right' : ''}`}>
                         <div className={`border border-border rounded-2xl p-5 shadow-sm ${msg.role === 'user' ? 'bg-bg3 text-text rounded-tr-none' : 'bg-bg text-text rounded-tl-none'}`}>
@@ -1616,8 +1645,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 
                 {isChatLoading && (
                   <div className="flex gap-3 max-w-[90%]">
-                    <div className="w-8 h-8 rounded-full shrink-0 shadow-sm overflow-hidden bg-bg3">
-                      <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-cover" style={{ mixBlendMode: 'multiply' }} />
+                    <div className="w-8 h-8 rounded-full shrink-0 shadow-sm overflow-hidden bg-white p-0.5">
+                      <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-contain" />
                     </div>
                     <div className="bg-bg border border-border rounded-2xl rounded-tl-none p-5 shadow-sm flex items-center gap-2">
                       <span className="text-sm text-text3 font-medium transition-all duration-300">{loadingMessages[loadingMessageIndex]}</span>
@@ -1659,25 +1688,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                   </button>
                 </div>
                 <div className="flex items-center justify-center gap-3 flex-wrap">
-                  <button
-                    onClick={() => {
-                      const cycle = ['qwen', 'groq', 'openrouter'];
-                      const idx = cycle.indexOf(chatProvider);
-                      const next = cycle[(idx + 1) % cycle.length];
-                      setChatProvider(next);
-                      localStorage.setItem('chat_provider', next);
-                    }}
-                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-[0.08em] transition-all border ${
-                      chatProvider === 'groq'
-                        ? 'bg-yellow-500/10 border-yellow-500/20 text-yellow-600'
-                        : chatProvider === 'qwen'
-                        ? 'bg-orange-500/10 border-orange-500/20 text-orange-600'
-                        : 'bg-blue-500/10 border-blue-500/20 text-blue-600'
-                    }`}
-                  >
-                    <Zap className="w-3 h-3" />
-                    {chatProvider === 'groq' ? 'Groq' : chatProvider === 'qwen' ? 'Qwen' : 'OpenRouter'}
-                  </button>
                   <div className="flex items-center gap-1.5 opacity-40">
                     <Sparkles className="w-3 h-3 text-accent" />
                     <span className="text-[10px] font-bold text-text3 uppercase tracking-[0.2em]">Synapse</span>
