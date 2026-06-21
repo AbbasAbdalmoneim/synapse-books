@@ -38,6 +38,7 @@ const NotesPage = ({ onNavigate }) => {
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [showDeleteAllModal, setShowDeleteAllModal] = useState(false);
 
   const fetchNotes = () => {
     setLoading(true);
@@ -68,6 +69,19 @@ const NotesPage = ({ onNavigate }) => {
     } finally {
       setDeletingId(null);
       setConfirmDeleteId(null);
+    }
+  };
+
+  const handleDeleteAll = async () => {
+    try {
+      const res = await apiFetch('/api/notes', { method: 'DELETE' });
+      if (res.ok) {
+        setNotes([]);
+      }
+    } catch (err) {
+      console.error('Error deleting all notes:', err);
+    } finally {
+      setShowDeleteAllModal(false);
     }
   };
 
@@ -117,17 +131,29 @@ const NotesPage = ({ onNavigate }) => {
             </div>
           </div>
           
-          <div className="relative w-full md:w-72">
-            <input 
-              type="text" 
-              placeholder="Search notes or book titles..." 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-bg2 border border-border rounded-xl px-4 py-2.5 text-sm text-text focus:outline-none focus:border-purple-500/50 focus:ring-2 focus:ring-purple-500/20 transition-all pl-10"
-            />
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text3">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <div className="flex items-center gap-2 w-full md:w-auto">
+            <div className="relative flex-1 md:w-72">
+              <input 
+                type="text" 
+                placeholder="Search notes or book titles..." 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-bg2 border border-border rounded-xl px-4 py-2.5 text-sm text-text focus:outline-none focus:border-purple-500/50 focus:ring-2 focus:ring-purple-500/20 transition-all pl-10"
+              />
+              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              </div>
             </div>
+            {notes.length > 0 && (
+              <button
+                title="Delete all notes"
+                onClick={() => setShowDeleteAllModal(true)}
+                className="flex items-center gap-2 p-2.5 rounded-xl border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all shrink-0 group"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span className="hidden group-hover:inline text-sm font-semibold">Delete All</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -150,6 +176,35 @@ const NotesPage = ({ onNavigate }) => {
                   className="flex-1 px-4 py-3 rounded-xl bg-red-500 text-white font-semibold hover:bg-red-600 transition-all disabled:opacity-50"
                 >
                   {deletingId === confirmDeleteId ? 'Deleting...' : 'Delete'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Delete All Confirmation Modal */}
+        {showDeleteAllModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-modal-overlay">
+            <div className="bg-bg2 border border-border rounded-2xl p-8 shadow-2xl max-w-md w-full mx-4 animate-modal-content">
+              <h3 className="text-lg font-bold text-text mb-2">Delete all notes?</h3>
+              <p className="text-text2 text-sm mb-4">
+                This will permanently delete <strong className="text-text">all {notes.length} notes</strong> across all books. This action cannot be undone.
+              </p>
+              <p className="text-text2 text-sm mb-6">
+                Your reading progress, bookmarks, and highlights will not be affected.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowDeleteAllModal(false)}
+                  className="flex-1 px-4 py-3 rounded-xl border border-border text-text font-semibold hover:bg-bg transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleDeleteAll}
+                  className="flex-1 px-4 py-3 rounded-xl bg-red-500 text-white font-semibold hover:bg-red-600 transition-all"
+                >
+                  Delete All Notes
                 </button>
               </div>
             </div>
