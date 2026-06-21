@@ -15,6 +15,10 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
   const [userRating, setUserRating] = useState(0);
 
   useEffect(() => {
+    setIsAdded(false);
+    setHasStarted(false);
+    setUserRating(0);
+
     if (!bookId) {
       setIsLoading(false);
       return;
