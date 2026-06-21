@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { apiFetch, API_BASE } from '../lib/api';
 import CodeMirror from '@uiw/react-codemirror';
 import { python } from '@codemirror/lang-python';
@@ -59,6 +60,7 @@ import "@blocknote/core/fonts/inter.css";
 import QuizGenerator from './QuizGenerator';
 
 const CoreChapterReadingPage = ({ bookId, onBack }) => {
+  const { user } = useAuth();
   const [showTutor, setShowTutor] = useState(() => typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
   const [showTTS, setShowTTS] = useState(true);
   const [showBookmarksSidebar, setShowBookmarksSidebar] = useState(false);
@@ -1623,7 +1625,11 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                   chatMessages.map((msg, idx) => (
                     <div key={idx} className={`flex gap-3 max-w-[90%] ${msg.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
                       <div className={`w-8 h-8 rounded-full shrink-0 shadow-sm overflow-hidden ${msg.role === 'user' ? 'bg-bg3 text-text flex items-center justify-center' : 'bg-white p-0.5'}`}>
-                        {msg.role === 'user' ? <div className="text-xs font-bold">U</div> : <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-contain" />}
+                        {msg.role === 'user'
+                          ? user?.avatar_url
+                            ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" />
+                            : <div className="text-xs font-bold">U</div>
+                          : <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-contain" />}
                       </div>
                       <div className={`space-y-3 ${msg.role === 'user' ? 'text-right' : ''}`}>
                         <div className={`border border-border rounded-2xl p-5 shadow-sm ${msg.role === 'user' ? 'bg-bg3 text-text rounded-tr-none' : 'bg-bg text-text rounded-tl-none'}`}>
