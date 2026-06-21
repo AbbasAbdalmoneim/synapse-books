@@ -573,7 +573,7 @@ const HomePage = ({ onNavigate, isDarkMode, onThemeToggle }) => {
                     const steps = path.steps || [];
                     return (
                       <SlideUp key={path.id} delay={i * 100}>
-                        <div className="group relative bg-bg2/80 backdrop-blur-sm border border-border/80 hover:border-accent rounded-[32px] md:rounded-[40px] p-8 md:p-10 hover:-translate-y-1 transition-transform duration-300 overflow-hidden flex flex-col h-full">
+                        <div className="group relative bg-bg2/80 backdrop-blur-sm border border-border hover:border-accent rounded-[32px] md:rounded-[40px] p-8 md:p-10 hover:-translate-y-1 transition-transform duration-300 overflow-hidden flex flex-col h-full">
                           <div className="absolute inset-0 bg-gradient-to-b from-accent/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                           <div className="absolute -top-20 -right-20 w-40 h-40 bg-accent/5 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-500" />
                           <div className="relative z-10 flex flex-col flex-1">
@@ -621,7 +621,7 @@ const HomePage = ({ onNavigate, isDarkMode, onThemeToggle }) => {
                 </div>
                 <SlideUp delay={200}>
                   <div className="text-center mt-12 md:mt-16">
-                    <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Learning Paths'); }} className="inline-flex items-center gap-3 bg-card border-2 border-border/80 hover:border-accent/40 text-text font-extrabold px-8 md:px-12 py-4 md:py-5 rounded-2xl transition-all duration-200 text-sm md:text-base uppercase tracking-[0.2em] shadow-lg group">
+                    <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Learning Paths'); }} className="inline-flex items-center gap-3 bg-card border-2 border-border hover:border-accent/40 text-text font-extrabold px-8 md:px-12 py-4 md:py-5 rounded-2xl transition-all duration-200 text-sm md:text-base uppercase tracking-[0.2em] shadow-lg group">
                       View All Paths <ArrowRight className="w-5 h-5 group-hover:translate-x-1.5 transition-transform duration-200" />
                     </button>
                   </div>
