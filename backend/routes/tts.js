@@ -5,9 +5,16 @@ const fs = require('fs')
 const path = require('path')
 const os = require('os')
 
+// Mapping of neural voices for different languages
 const VOICE_MAP = {
-  female: 'en-US-JennyNeural',
-  male: 'en-US-GuyNeural',
+  en: {
+    female: 'en-US-JennyNeural',
+    male: 'en-US-GuyNeural',
+  },
+  ar: {
+    female: 'ar-EG-SalmaNeural',
+    male: 'ar-EG-ShakirNeural',
+  }
 }
 
 router.post('/', async (req, res, next) => {
@@ -17,7 +24,11 @@ router.post('/', async (req, res, next) => {
       return res.status(400).json({ error: 'Text is required' })
     }
 
-    const voiceName = VOICE_MAP[voice] || VOICE_MAP.female
+    // Detect if text contains Arabic characters
+    const isArabic = /[\u0600-\u06FF]/.test(text)
+    const lang = isArabic ? 'ar' : 'en'
+    
+    const voiceName = VOICE_MAP[lang][voice] || VOICE_MAP.en.female
     const tts = new EdgeTTS({ voice: voiceName })
     const tmpFile = path.join(os.tmpdir(), `tts-${Date.now()}-${Math.random().toString(36).slice(2)}.mp3`)
 
@@ -34,3 +45,4 @@ router.post('/', async (req, res, next) => {
 })
 
 module.exports = router
+
