@@ -17,6 +17,8 @@ const UserDashboard = ({ onNavigate }) => {
   const [dailyQuest, setDailyQuest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [greeting, setGreeting] = useState('');
+  const [timeLeft, setTimeLeft] = useState('');
+  const [fetchTrigger, setFetchTrigger] = useState(0);
 
   const greetings = [
     "Welcome back",
@@ -25,6 +27,34 @@ const UserDashboard = ({ onNavigate }) => {
     "Let's get started",
     "Happy learning"
   ];
+
+  useEffect(() => {
+    const calculateTimeLeft = () => {
+      const now = new Date();
+      const nextUtcMidnight = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+      const diffMs = nextUtcMidnight - now;
+
+      if (diffMs <= 0) {
+        setFetchTrigger(prev => prev + 1);
+        return "00:00:00";
+      }
+
+      const hours = Math.floor(diffMs / (1000 * 60 * 60));
+      const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
+
+      const formatNum = (num) => String(num).padStart(2, '0');
+
+      return `${formatNum(hours)}:${formatNum(minutes)}:${formatNum(seconds)}`;
+    };
+
+    setTimeLeft(calculateTimeLeft());
+    const timer = setInterval(() => {
+      setTimeLeft(calculateTimeLeft());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     setGreeting(greetings[Math.floor(Math.random() * greetings.length)]);
@@ -54,7 +84,7 @@ const UserDashboard = ({ onNavigate }) => {
       }
     };
     if (user?.id) fetchData();
-  }, [user?.id]);
+  }, [user?.id, fetchTrigger]);
 
   const { books: rawBooks, paths: rawPaths, streak, notes } = dashboardData;
   const books = rawBooks ? rawBooks.filter(b => b && b.books) : [];
@@ -275,7 +305,15 @@ const UserDashboard = ({ onNavigate }) => {
             {/* Right: Daily Quest (1 col) */}
             <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-poppins font-bold text-text">Today's Quest</h2>
+                <div>
+                  <h2 className="text-lg font-poppins font-bold text-text">Today's Quest</h2>
+                  {timeLeft && (
+                    <div className="flex items-center gap-1.5 mt-1 text-xs text-text2 bg-bg3/50 px-2 py-0.5 rounded-md border border-border/50 w-fit">
+                      <i className="fa-regular fa-clock text-purple-500 dark:text-purple-400 animate-pulse"></i>
+                      <span className="font-medium">New quest in <span className="text-purple-600 dark:text-purple-400 font-mono font-semibold">{timeLeft}</span></span>
+                    </div>
+                  )}
+                </div>
                 {dailyQuest && (
                   <div className="relative w-14 h-14 md:w-16 md:h-16">
                     <svg viewBox="0 0 56 56" className="w-14 h-14 md:w-16 md:h-16 transform -rotate-90">
