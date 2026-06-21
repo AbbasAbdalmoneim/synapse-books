@@ -41,6 +41,7 @@ import {
   Info,
   Venus,
   Mars,
+  Columns2,
 } from 'lucide-react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -60,6 +61,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [showTTS, setShowTTS] = useState(true);
   const [showBookmarksSidebar, setShowBookmarksSidebar] = useState(false);
   const [activeTab, setActiveTab] = useState('Samir');
+  const [spreadMode, setSpreadMode] = useState(false);
   const [book, setBook] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -548,11 +550,27 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
   // Keyboard Navigation
   const changePage = React.useCallback((offset) => {
+    const step = spreadMode ? offset * 2 : offset;
     if (pdfViewerRef.current) {
       pdfViewerRef.current.style.minHeight = `${pdfViewerRef.current.offsetHeight}px`;
     }
-    setPageNumber(prev => Math.min(Math.max(1, prev + offset), numPages || 1));
-  }, [numPages]);
+    setPageNumber(prev => {
+      let next = prev + step;
+      if (spreadMode) {
+        next = Math.min(Math.max(1, next), Math.max(1, (numPages || 1) - 1));
+      } else {
+        next = Math.min(Math.max(1, next), numPages || 1);
+      }
+      return next;
+    });
+  }, [numPages, spreadMode]);
+
+  const toggleSpread = () => {
+    if (!spreadMode && pageNumber === numPages && numPages > 1) {
+      setPageNumber(numPages - 1);
+    }
+    setSpreadMode(s => !s);
+  };
 
   React.useEffect(() => {
     const handleKeyDown = (e) => {
@@ -986,17 +1004,47 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                     </div>
                   }
                 >
-                  <Page 
-                    pageNumber={pageNumber} 
-                    scale={scale}
-                    width={containerWidth ? (containerWidth > 800 ? 800 : containerWidth - 32) : undefined}
-                    onLoadSuccess={() => {
-                      if (pdfViewerRef.current) pdfViewerRef.current.style.minHeight = 'auto';
-                    }}
-                    renderTextLayer={true}
-                    renderAnnotationLayer={true}
-                    className="bg-white"
-                  />
+                  {spreadMode ? (
+                    <div className="flex gap-0 justify-center">
+                      <Page
+                        pageNumber={pageNumber}
+                        scale={scale}
+                        width={containerWidth ? Math.min((containerWidth - 48) / 2, 550) : undefined}
+                        onLoadSuccess={() => {
+                          if (pdfViewerRef.current) pdfViewerRef.current.style.minHeight = 'auto';
+                        }}
+                        renderTextLayer={true}
+                        renderAnnotationLayer={true}
+                      />
+                      {pageNumber < numPages && (
+                        <>
+                          <div className="w-px bg-gradient-to-b from-transparent via-border to-transparent mx-2 shrink-0" />
+                          <Page
+                            pageNumber={pageNumber + 1}
+                            scale={scale}
+                            width={containerWidth ? Math.min((containerWidth - 48) / 2, 550) : undefined}
+                            onLoadSuccess={() => {
+                              if (pdfViewerRef.current) pdfViewerRef.current.style.minHeight = 'auto';
+                            }}
+                            renderTextLayer={true}
+                            renderAnnotationLayer={true}
+                          />
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <Page 
+                      pageNumber={pageNumber} 
+                      scale={scale}
+                      width={containerWidth ? (containerWidth > 800 ? 800 : containerWidth - 32) : undefined}
+                      onLoadSuccess={() => {
+                        if (pdfViewerRef.current) pdfViewerRef.current.style.minHeight = 'auto';
+                      }}
+                      renderTextLayer={true}
+                      renderAnnotationLayer={true}
+                      className="bg-white"
+                    />
+                  )}
                 </Document>
               )}
               {!book && (
@@ -1008,8 +1056,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
             {/* Pagination Controls (Inline Below PDF) */}
             <div className="flex items-center justify-center gap-6 mt-8 mb-16 z-10 w-full transition-all duration-500">
-              <div className="flex items-center gap-4 bg-bg2 border border-border p-2 rounded-2xl shadow-sm">
-                <button 
+              <div className="flex items-center gap-2 bg-bg2 border border-border p-2 rounded-2xl shadow-sm">
+                <button
                   type="button"
                   onClick={() => changePage(-1)}
                   disabled={pageNumber <= 1}
@@ -1017,32 +1065,61 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 >
                   <ChevronLeft className="w-6 h-6" />
                 </button>
-                
+
+                <button
+                  onClick={toggleSpread}
+                  disabled={!numPages || numPages <= 1}
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all border ${
+                    spreadMode
+                      ? 'bg-accent text-white border-accent shadow-sm'
+                      : 'bg-bg text-text2 hover:text-accent border-border hover:shadow-md'
+                  } active:scale-95 disabled:opacity-30`}
+                  title={spreadMode ? 'Single Page' : 'Two-Page Spread'}
+                >
+                  <Columns2 className="w-4 h-4" />
+                </button>
+
                 <form onSubmit={(e) => {
                   e.preventDefault();
                   const target = parseInt(e.target.elements.pageInput.value, 10);
-                  if (!isNaN(target) && target >= 1 && (!numPages || target <= numPages)) {
+                  const max = spreadMode ? Math.max(1, (numPages || 1) - 1) : (numPages || 1);
+                  if (!isNaN(target) && target >= 1 && target <= max) {
                     setPageNumber(target);
                   } else {
                     e.target.elements.pageInput.value = pageNumber;
                   }
-                }} className="flex flex-col items-center min-w-[100px]">
+                }} className="flex flex-col items-center min-w-[80px]">
                   <span className="text-[10px] font-bold text-text3 uppercase tracking-widest mb-0.5">Page</span>
                   <div className="flex items-center gap-1 text-sm font-black text-text font-mono tracking-tighter">
-                    <input 
-                      name="pageInput"
-                      key={pageNumber}
-                      defaultValue={pageNumber}
-                      className="w-8 text-center bg-transparent border-b border-transparent focus:border-accent outline-none"
-                    />
-                    <span className="text-text3">/ {numPages || '-'}</span>
+                    {spreadMode ? (
+                      <>
+                        <input 
+                          name="pageInput"
+                          key={pageNumber}
+                          defaultValue={pageNumber}
+                          className="w-8 text-center bg-transparent border-b border-transparent focus:border-accent outline-none"
+                        />
+                        <span className="text-text3">-{Math.min(pageNumber + 1, numPages)}</span>
+                        <span className="text-text3">/ {numPages || '-'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <input 
+                          name="pageInput"
+                          key={pageNumber}
+                          defaultValue={pageNumber}
+                          className="w-8 text-center bg-transparent border-b border-transparent focus:border-accent outline-none"
+                        />
+                        <span className="text-text3">/ {numPages || '-'}</span>
+                      </>
+                    )}
                   </div>
                 </form>
 
-                <button 
+                <button
                   type="button"
                   onClick={() => changePage(1)}
-                  disabled={pageNumber >= numPages}
+                  disabled={spreadMode ? pageNumber >= (numPages || 1) - 1 : pageNumber >= numPages}
                   className="w-12 h-12 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent disabled:opacity-30 transition-all border border-border hover:shadow-md active:scale-95"
                 >
                   <ChevronRight className="w-6 h-6" />
