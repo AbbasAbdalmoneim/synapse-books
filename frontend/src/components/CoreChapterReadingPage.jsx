@@ -41,6 +41,7 @@ import {
   Info,
   Venus,
   Mars,
+  Columns2,
 } from 'lucide-react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -60,6 +61,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [showTTS, setShowTTS] = useState(true);
   const [showBookmarksSidebar, setShowBookmarksSidebar] = useState(false);
   const [activeTab, setActiveTab] = useState('Samir');
+  const [spreadMode, setSpreadMode] = useState(false);
   const [book, setBook] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -67,6 +69,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [isResizing, setIsResizing] = useState(false);
   const [containerWidth, setContainerWidth] = useState(null);
   const pdfWrapperRef = useRef(null);
+  const [scrollRatio, setScrollRatio] = useState(0);
+  const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
   useEffect(() => {
     const observer = new ResizeObserver(entries => {
@@ -155,6 +159,36 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [numPages, setNumPages] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [scale, setScale] = useState(1.2);
+  const [editingZoom, setEditingZoom] = useState(false);
+
+  useEffect(() => {
+    const el = pdfWrapperRef.current;
+    if (!el) return;
+    const handleScroll = () => {
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      if (maxScroll <= 1) { setShowScrollIndicator(false); return; }
+      setScrollRatio(Math.max(0, Math.min(1, Math.abs(el.scrollLeft) / maxScroll)));
+      setShowScrollIndicator(true);
+    };
+    const checkOverflow = () => {
+      if (el.scrollWidth > el.clientWidth + 1) {
+        setShowScrollIndicator(true);
+        const maxScroll = el.scrollWidth - el.clientWidth;
+        setScrollRatio(maxScroll > 1 ? Math.abs(el.scrollLeft) / maxScroll : 0);
+      } else {
+        setShowScrollIndicator(false);
+        setScrollRatio(0);
+      }
+    };
+    el.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', checkOverflow);
+    requestAnimationFrame(checkOverflow);
+    return () => {
+      el.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', checkOverflow);
+    };
+  }, [numPages, scale]);
+
   const [bookmarks, setBookmarks] = useState([]);
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
@@ -548,11 +582,27 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
   // Keyboard Navigation
   const changePage = React.useCallback((offset) => {
+    const step = spreadMode ? offset * 2 : offset;
     if (pdfViewerRef.current) {
       pdfViewerRef.current.style.minHeight = `${pdfViewerRef.current.offsetHeight}px`;
     }
-    setPageNumber(prev => Math.min(Math.max(1, prev + offset), numPages || 1));
-  }, [numPages]);
+    setPageNumber(prev => {
+      let next = prev + step;
+      if (spreadMode) {
+        next = Math.min(Math.max(1, next), Math.max(1, (numPages || 1) - 1));
+      } else {
+        next = Math.min(Math.max(1, next), numPages || 1);
+      }
+      return next;
+    });
+  }, [numPages, spreadMode]);
+
+  const toggleSpread = () => {
+    if (!spreadMode && pageNumber === numPages && numPages > 1) {
+      setPageNumber(numPages - 1);
+    }
+    setSpreadMode(s => !s);
+  };
 
   React.useEffect(() => {
     const handleKeyDown = (e) => {
@@ -882,7 +932,37 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               >
                 <ZoomOut className="w-4 h-4" />
               </button>
-              <span className="text-xs font-bold text-text3 min-w-[3rem] text-center">{Math.round(scale * 100)}%</span>
+              {editingZoom ? (
+                <input
+                  autoFocus
+                  type="number"
+                  defaultValue={Math.round(scale * 100)}
+                  min={50}
+                  max={300}
+                  className="w-14 text-center bg-bg border border-accent rounded text-xs font-bold text-text outline-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      const val = parseInt(e.target.value, 10);
+                      if (!isNaN(val) && val >= 50 && val <= 300) setScale(val / 100);
+                      setEditingZoom(false);
+                    } else if (e.key === 'Escape') {
+                      setEditingZoom(false);
+                    }
+                  }}
+                  onBlur={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    if (!isNaN(val) && val >= 50 && val <= 300) setScale(val / 100);
+                    setEditingZoom(false);
+                  }}
+                />
+              ) : (
+                <span
+                  className="text-xs font-bold text-text3 min-w-[3rem] text-center cursor-pointer hover:text-text transition-colors"
+                  onClick={() => setEditingZoom(true)}
+                >
+                  {Math.round(scale * 100)}%
+                </span>
+              )}
               <button 
                 onClick={() => setScale(s => Math.min(3, s + 0.2))}
                 className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors"
@@ -905,48 +985,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           </div>
         </div>
 
-        {/* Floating Controls for Immersive Mode */}
-        {isFocusMode && (
-          <div className={`fixed top-6 right-6 z-50 flex items-center gap-3 transition-all duration-500 ${isHoveringContent ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
-            <div className="flex items-center gap-1 bg-bg2/80 backdrop-blur-xl border border-border p-1.5 rounded-2xl shadow-2xl">
-              <button 
-                onClick={() => handleThemeChange('light')}
-                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'light' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
-              >
-                <div className="w-4 h-4 rounded-full bg-white border border-border"></div>
-              </button>
-              <button 
-                onClick={() => handleThemeChange('dark')}
-                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'dark' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
-              >
-                <div className="w-4 h-4 rounded-full bg-[#0a0a0f] border border-white/20"></div>
-              </button>
-              <div className="w-px h-6 bg-border mx-1"></div>
-              <button 
-                onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
-                className="p-2 text-text3 hover:text-text hover:bg-bg rounded-lg transition-colors"
-              >
-                <ZoomOut className="w-4 h-4" />
-              </button>
-              <button 
-                onClick={() => setScale(s => Math.min(3, s + 0.2))}
-                className="p-2 text-text3 hover:text-text hover:bg-bg rounded-lg transition-colors"
-              >
-                <ZoomIn className="w-4 h-4" />
-              </button>
-              <div className="w-px h-6 bg-border mx-1"></div>
-              <button 
-                onClick={toggleFocusMode}
-                className="p-2 text-accent hover:bg-accent-soft rounded-lg transition-colors"
-                title="Exit Immersive Mode"
-              >
-                <EyeOff className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-        )}
         {/* Reading Content Area */}
-        <div ref={pdfWrapperRef} style={{ direction: 'rtl' }} className={`flex-1 overflow-y-auto bg-bg transition-all duration-500 pb-16 ${isFocusMode ? 'pt-0' : 'pt-8'}`}>
+        <div ref={pdfWrapperRef} style={{ direction: 'rtl' }} className={`flex-1 overflow-x-auto overflow-y-auto bg-bg transition-all duration-500 pb-16 ${isFocusMode ? 'pt-0' : 'pt-8'} hide-scrollbar`}>
           <div style={{ direction: 'ltr' }} className="flex flex-col items-center min-h-full w-full">
             <div
               ref={pdfViewerRef}
@@ -986,17 +1026,47 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                     </div>
                   }
                 >
-                  <Page 
-                    pageNumber={pageNumber} 
-                    scale={scale}
-                    width={containerWidth ? (containerWidth > 800 ? 800 : containerWidth - 32) : undefined}
-                    onLoadSuccess={() => {
-                      if (pdfViewerRef.current) pdfViewerRef.current.style.minHeight = 'auto';
-                    }}
-                    renderTextLayer={true}
-                    renderAnnotationLayer={true}
-                    className="bg-white"
-                  />
+                  {spreadMode ? (
+                    <div className="flex gap-0 justify-center">
+                      <Page
+                        pageNumber={pageNumber}
+                        scale={scale}
+                        width={containerWidth ? Math.min((containerWidth - 48) / 2, 550) : undefined}
+                        onLoadSuccess={() => {
+                          if (pdfViewerRef.current) pdfViewerRef.current.style.minHeight = 'auto';
+                        }}
+                        renderTextLayer={true}
+                        renderAnnotationLayer={true}
+                      />
+                      {pageNumber < numPages && (
+                        <>
+                          <div className="w-px bg-text3/20 mx-2 shrink-0" />
+                          <Page
+                            pageNumber={pageNumber + 1}
+                            scale={scale}
+                            width={containerWidth ? Math.min((containerWidth - 48) / 2, 550) : undefined}
+                            onLoadSuccess={() => {
+                              if (pdfViewerRef.current) pdfViewerRef.current.style.minHeight = 'auto';
+                            }}
+                            renderTextLayer={true}
+                            renderAnnotationLayer={true}
+                          />
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <Page 
+                      pageNumber={pageNumber} 
+                      scale={scale}
+                      width={containerWidth ? (containerWidth > 800 ? 800 : containerWidth - 32) : undefined}
+                      onLoadSuccess={() => {
+                        if (pdfViewerRef.current) pdfViewerRef.current.style.minHeight = 'auto';
+                      }}
+                      renderTextLayer={true}
+                      renderAnnotationLayer={true}
+                      className="bg-white"
+                    />
+                  )}
                 </Document>
               )}
               {!book && (
@@ -1008,8 +1078,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
             {/* Pagination Controls (Inline Below PDF) */}
             <div className="flex items-center justify-center gap-6 mt-8 mb-16 z-10 w-full transition-all duration-500">
-              <div className="flex items-center gap-4 bg-bg2 border border-border p-2 rounded-2xl shadow-sm">
-                <button 
+              <div className="flex items-center gap-2 bg-bg2 border border-border p-2 rounded-2xl shadow-sm">
+                <button
                   type="button"
                   onClick={() => changePage(-1)}
                   disabled={pageNumber <= 1}
@@ -1017,32 +1087,61 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 >
                   <ChevronLeft className="w-6 h-6" />
                 </button>
-                
+
+                <button
+                  onClick={toggleSpread}
+                  disabled={!numPages || numPages <= 1}
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all border ${
+                    spreadMode
+                      ? 'bg-accent text-white border-accent shadow-sm'
+                      : 'bg-bg text-text2 hover:text-accent border-border hover:shadow-md'
+                  } active:scale-95 disabled:opacity-30`}
+                  title={spreadMode ? 'Single Page' : 'Two-Page Spread'}
+                >
+                  <Columns2 className="w-4 h-4" />
+                </button>
+
                 <form onSubmit={(e) => {
                   e.preventDefault();
                   const target = parseInt(e.target.elements.pageInput.value, 10);
-                  if (!isNaN(target) && target >= 1 && (!numPages || target <= numPages)) {
+                  const max = spreadMode ? Math.max(1, (numPages || 1) - 1) : (numPages || 1);
+                  if (!isNaN(target) && target >= 1 && target <= max) {
                     setPageNumber(target);
                   } else {
                     e.target.elements.pageInput.value = pageNumber;
                   }
-                }} className="flex flex-col items-center min-w-[100px]">
+                }} className="flex flex-col items-center min-w-[80px]">
                   <span className="text-[10px] font-bold text-text3 uppercase tracking-widest mb-0.5">Page</span>
                   <div className="flex items-center gap-1 text-sm font-black text-text font-mono tracking-tighter">
-                    <input 
-                      name="pageInput"
-                      key={pageNumber}
-                      defaultValue={pageNumber}
-                      className="w-8 text-center bg-transparent border-b border-transparent focus:border-accent outline-none"
-                    />
-                    <span className="text-text3">/ {numPages || '-'}</span>
+                    {spreadMode ? (
+                      <>
+                        <input 
+                          name="pageInput"
+                          key={pageNumber}
+                          defaultValue={pageNumber}
+                          className="w-8 text-center bg-transparent border-b border-transparent focus:border-accent outline-none"
+                        />
+                        <span className="text-text3">-{Math.min(pageNumber + 1, numPages)}</span>
+                        <span className="text-text3">/ {numPages || '-'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <input 
+                          name="pageInput"
+                          key={pageNumber}
+                          defaultValue={pageNumber}
+                          className="w-8 text-center bg-transparent border-b border-transparent focus:border-accent outline-none"
+                        />
+                        <span className="text-text3">/ {numPages || '-'}</span>
+                      </>
+                    )}
                   </div>
                 </form>
 
-                <button 
+                <button
                   type="button"
                   onClick={() => changePage(1)}
-                  disabled={pageNumber >= numPages}
+                  disabled={spreadMode ? pageNumber >= (numPages || 1) - 1 : pageNumber >= numPages}
                   className="w-12 h-12 rounded-xl bg-bg flex items-center justify-center text-text2 hover:text-accent disabled:opacity-30 transition-all border border-border hover:shadow-md active:scale-95"
                 >
                   <ChevronRight className="w-6 h-6" />
@@ -1053,9 +1152,124 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           </div>
         </div>
 
+        {/* Floating Controls for Immersive Mode */}
+        {isFocusMode && (
+          <div className={`fixed top-6 right-6 z-50 flex items-center gap-3 transition-all duration-500 ${isHoveringContent || editingZoom ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
+            <div className="flex items-center gap-1 bg-bg2/80 backdrop-blur-xl border border-border p-1.5 rounded-2xl shadow-2xl">
+              <button 
+                onClick={() => handleThemeChange('light')}
+                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'light' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
+              >
+                <div className="w-4 h-4 rounded-full bg-white border border-border"></div>
+              </button>
+              <button 
+                onClick={() => handleThemeChange('dark')}
+                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'dark' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
+              >
+                <div className="w-4 h-4 rounded-full bg-[#0a0a0f] border border-white/20"></div>
+              </button>
+              <div className="w-px h-6 bg-border mx-1"></div>
+              <button 
+                onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
+                className="p-2 text-text3 hover:text-text hover:bg-bg rounded-lg transition-colors"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              {editingZoom ? (
+                <input
+                  autoFocus
+                  type="number"
+                  defaultValue={Math.round(scale * 100)}
+                  min={50}
+                  max={300}
+                  className="w-12 text-center bg-bg border border-accent rounded text-[11px] font-bold text-text outline-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      const val = parseInt(e.target.value, 10);
+                      if (!isNaN(val) && val >= 50 && val <= 300) setScale(val / 100);
+                      setEditingZoom(false);
+                    } else if (e.key === 'Escape') {
+                      setEditingZoom(false);
+                    }
+                  }}
+                  onBlur={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    if (!isNaN(val) && val >= 50 && val <= 300) setScale(val / 100);
+                    setEditingZoom(false);
+                  }}
+                />
+              ) : (
+                <span
+                  className="text-[11px] font-bold text-text3 min-w-[2.5rem] text-center cursor-pointer hover:text-text transition-colors"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setEditingZoom(true);
+                  }}
+                >
+                  {Math.round(scale * 100)}%
+                </span>
+              )}
+              <button 
+                onClick={() => setScale(s => Math.min(3, s + 0.2))}
+                className="p-2 text-text3 hover:text-text hover:bg-bg rounded-lg transition-colors"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              <div className="w-px h-6 bg-border mx-1"></div>
+              <button 
+                onClick={toggleFocusMode}
+                className="p-2 text-accent hover:bg-accent-soft rounded-lg transition-colors"
+                title="Exit Immersive Mode"
+              >
+                <EyeOff className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Custom bottom-center scroll indicator */}
+        {showScrollIndicator && (
+          <div
+            className="fixed z-[60] bottom-6 left-1/2 -translate-x-1/2 cursor-grab active:cursor-grabbing select-none h-1.5 w-48 rounded-full bg-bg3/60 backdrop-blur-sm hover:bg-bg3/80 transition-colors duration-200 shadow-lg"
+            onMouseDown={(e) => {
+              const el = pdfWrapperRef.current;
+              if (!el) return;
+              const bar = e.currentTarget;
+              const barRect = bar.getBoundingClientRect();
+              const scrollTo = (clientX) => {
+                const pct = Math.max(0, Math.min(1, (clientX - barRect.left) / barRect.width));
+                const maxScroll = el.scrollWidth - el.clientWidth;
+                const dir = getComputedStyle(el).direction;
+                el.scrollLeft = dir === 'rtl' ? -(pct * maxScroll) : pct * maxScroll;
+              };
+              scrollTo(e.clientX);
+              const onMove = (e) => scrollTo(e.clientX);
+              const onUp = () => {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+              };
+              window.addEventListener('mousemove', onMove);
+              window.addEventListener('mouseup', onUp);
+            }}
+          >
+            <div
+              className="h-full rounded-full bg-accent/70 transition-all duration-100"
+              style={{ width: `${Math.max(scrollRatio * 100, 12)}%` }}
+            />
+          </div>
+        )}
+
+        <style>{`
+          .hide-scrollbar::-webkit-scrollbar { display: none; }
+          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        `}</style>
+
         {/* Desktop toggle slider between PDF and sidebar */}
         <button
-          onClick={() => setShowTutor(s => !s)}
+          onClick={() => {
+            setShowTutor(s => !s);
+            if (isFocusMode) setIsFocusMode(false);
+          }}
           className="hidden lg:flex absolute right-0 top-1/2 -translate-y-1/2 z-50 items-center justify-center w-6 h-24 bg-bg2 border border-border rounded-l-md shadow-lg hover:bg-accent/10 transition-all group cursor-pointer"
         >
           <ChevronLeft className={`w-4 h-4 text-text2 group-hover:text-accent transition-transform duration-300 ${showTutor ? '' : 'rotate-180'}`} />
@@ -1229,7 +1443,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           {activeTab === 'Quiz' && <QuizGenerator bookId={bookId} />}
           {activeTab === 'Samir' && (
             <>
-              <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin">
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 [scrollbar-gutter:stable]">
                 {chatMessages.length === 0 ? (
                   <div className="text-center py-8">
                     <div className="w-16 h-16 rounded-full mx-auto mb-4 overflow-hidden shadow-lg border border-accent/10 bg-bg3">
