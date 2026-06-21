@@ -286,7 +286,7 @@ const PageWrapper = () => {
     }
   };
 
-  const navigate = (pageName) => navigateTo(pageName);
+  const navigate = (pageName, ...rest) => navigateTo(pageName, ...rest);
 
   // ── Build the pages array ──────────────────────────────────
   // Public pages (visible to everyone)

@@ -218,8 +218,7 @@ app.get('/api/health', (req, res) => {
 app.use((err, req, res, next) => {
     console.error('💥 Unhandled error:', err.stack);
     res.status(err.status || 500).json({ 
-        status: "error",
-        message: err.message || 'Internal server error' 
+        error: err.message || 'Internal server error' 
     });
 });
 

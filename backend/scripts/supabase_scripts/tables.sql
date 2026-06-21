@@ -73,6 +73,7 @@ CREATE TABLE public.learning_paths (
   cover_url text,
   enrolled_count integer NOT NULL DEFAULT 0,
   sections bigint NOT NULL,
+  is_ai_generated boolean NOT NULL DEFAULT false,
   CONSTRAINT learning_paths_pkey PRIMARY KEY (id)
 );
 CREATE TABLE public.learning_path_books (
