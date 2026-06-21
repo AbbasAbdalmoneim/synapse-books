@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
-import { Book, FileText, Calendar, Loader, ArrowLeft, Trash2, ChevronRight } from 'lucide-react';
+import { FileText, Calendar, Loader, ArrowLeft, Trash2, ChevronRight } from 'lucide-react';
+
+const fallbackCover = 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png';
 
 const getNotePreview = (content) => {
   if (!content) return "Empty note";
@@ -35,6 +37,7 @@ const getNotePreview = (content) => {
 
 const NotesPage = ({ onNavigate }) => {
   const [notes, setNotes] = useState([]);
+  const [books, setBooks] = useState({});
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -42,19 +45,42 @@ const NotesPage = ({ onNavigate }) => {
 
   const fetchNotes = () => {
     setLoading(true);
-    apiFetch('/api/notes')
-      .then(res => res.json())
-      .then(data => {
-        if (data.notes) setNotes(data.notes);
+    Promise.all([
+      apiFetch('/api/notes').then(res => res.json()),
+      apiFetch('/api/books?limit=1000').then(res => res.json()).catch(err => {
+        console.error('Error fetching books for covers:', err);
+        return { books: [] };
+      })
+    ])
+      .then(([notesData, booksData]) => {
+        if (notesData.notes) setNotes(notesData.notes);
+        if (booksData && booksData.books) {
+          const map = {};
+          booksData.books.forEach(b => {
+            if (b.id) map[b.id] = b.cover_url;
+            if (b.title) map[b.title.toLowerCase()] = b.cover_url;
+          });
+          setBooks(map);
+        }
         setLoading(false);
       })
       .catch(err => {
-        console.error('Error fetching notes:', err);
+        console.error('Error fetching notes page data:', err);
         setLoading(false);
       });
   };
 
   useEffect(() => { fetchNotes(); }, []);
+
+  const getBookCover = (bookNotes) => {
+    if (!bookNotes || bookNotes.length === 0) return fallbackCover;
+    const firstNote = bookNotes[0];
+    const coverById = books[firstNote.book_id];
+    if (coverById) return coverById;
+    const coverByTitle = books[(firstNote.book_title || '').toLowerCase()];
+    if (coverByTitle) return coverByTitle;
+    return fallbackCover;
+  };
 
   const handleDelete = async (noteId, e) => {
     e.stopPropagation();
@@ -227,8 +253,13 @@ const NotesPage = ({ onNavigate }) => {
             ).map(([bookTitle, bookNotes]) => (
               <div key={bookTitle} className="space-y-6">
                 <div className="flex items-center gap-3 border-b border-border pb-3">
-                  <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center">
-                    <Book className="w-4 h-4 text-orange-600" />
+                  <div className="w-8 h-11 rounded shadow-md border border-border/40 overflow-hidden flex-shrink-0 bg-bg3">
+                    <img 
+                      src={getBookCover(bookNotes)} 
+                      alt={bookTitle} 
+                      className="w-full h-full object-cover"
+                      onError={(e) => { e.target.src = fallbackCover; }}
+                    />
                   </div>
                   <h2 className="text-xl font-bold text-text">{bookTitle}</h2>
                   <span className="text-xs font-medium text-text3 bg-bg2 px-2 py-1 rounded-md">{bookNotes.length} note{bookNotes.length !== 1 ? 's' : ''}</span>
