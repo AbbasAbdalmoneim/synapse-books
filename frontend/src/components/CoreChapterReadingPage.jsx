@@ -1443,7 +1443,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           {activeTab === 'Quiz' && <QuizGenerator bookId={bookId} />}
           {activeTab === 'Samir' && (
             <>
-              <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin">
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 [scrollbar-gutter:stable]">
                 {chatMessages.length === 0 ? (
                   <div className="text-center py-8">
                     <div className="w-16 h-16 rounded-full mx-auto mb-4 overflow-hidden shadow-lg border border-accent/10 bg-bg3">
