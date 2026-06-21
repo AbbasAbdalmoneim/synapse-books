@@ -50,6 +50,17 @@ const levelOptions = [
   { value: 'advanced', label: 'Advanced' }
 ];
 
+const sortOptions = [
+  { value: 'title-asc', label: 'Sort: Title (A-Z)' },
+  { value: 'title-desc', label: 'Sort: Title (Z-A)' },
+  { value: 'pages-asc', label: 'Sort: Pages (Short)' },
+  { value: 'pages-desc', label: 'Sort: Pages (Long)' },
+  { value: 'difficulty-asc', label: 'Sort: Easy first' },
+  { value: 'difficulty-desc', label: 'Sort: Hard first' },
+  { value: 'rating-desc', label: 'Sort: Top Rated' },
+  { value: 'rating-asc', label: 'Sort: Lowest Rated' },
+];
+
 const CustomSelect = ({ value, onChange, options, placeholder }) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -122,6 +133,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
   const [isSearching, setIsSearching] = useState(false);
 
   const [librarySearch, setLibrarySearch] = useState('');
+  const [sortOption, setSortOption] = useState('title-asc');
 
   const [forYouBooks, setForYouBooks] = useState([]);
   const [marqueePaused, setMarqueePaused] = useState(false);
@@ -157,7 +169,25 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
 
   const filteredBooks = books.filter(b =>
     !librarySearch.trim() || b.title.toLowerCase().includes(librarySearch.toLowerCase())
-  );
+  ).sort((a, b) => {
+    switch (sortOption) {
+      case 'title-asc': return a.title.localeCompare(b.title);
+      case 'title-desc': return b.title.localeCompare(a.title);
+      case 'pages-asc': return (a.total_pages || 0) - (b.total_pages || 0);
+      case 'pages-desc': return (b.total_pages || 0) - (a.total_pages || 0);
+      case 'difficulty-asc': {
+        const diffRank = { 'beginner': 1, 'intermediate': 2, 'advanced': 3 };
+        return (diffRank[a.difficulty_level] || 0) - (diffRank[b.difficulty_level] || 0);
+      }
+      case 'difficulty-desc': {
+        const diffRank = { 'beginner': 1, 'intermediate': 2, 'advanced': 3 };
+        return (diffRank[b.difficulty_level] || 0) - (diffRank[a.difficulty_level] || 0);
+      }
+      case 'rating-desc': return (b.avg_rating || 0) - (a.avg_rating || 0);
+      case 'rating-asc': return (a.avg_rating || 0) - (b.avg_rating || 0);
+      default: return 0;
+    }
+  });
 
   useEffect(() => {
     let url = '/api/books?limit=1000';
@@ -537,8 +567,14 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                 options={levelOptions} 
                 placeholder="Level: All" 
               />
+              <CustomSelect 
+                value={sortOption} 
+                onChange={setSortOption} 
+                options={sortOptions} 
+                placeholder="Sort: Title (A-Z)" 
+              />
               <button 
-                onClick={() => { setTopicFilter(''); setLevelFilter(''); }} 
+                onClick={() => { setTopicFilter(''); setLevelFilter(''); setSortOption('title-asc'); }} 
                 className="px-4 py-2.5 md:py-3 text-text3 hover:text-red-500 hover:bg-red-500/10 rounded-xl text-xs md:text-sm font-bold transition-all cursor-pointer"
               >
                 Clear
