@@ -8,6 +8,7 @@ export const supabase = (supabaseUrl && supabaseAnonKey && supabaseUrl.startsWit
   ? createClient(supabaseUrl, supabaseAnonKey)
   : { 
       auth: { 
+        getSession: () => Promise.resolve({ data: { session: null }, error: null }),
         signInWithOAuth: () => { 
           console.warn('Supabase not configured. Google login will not work.'); 
           return Promise.resolve({ error: new Error('Supabase not configured') }); 

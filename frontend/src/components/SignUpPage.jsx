@@ -49,7 +49,7 @@ const SignUpPage = ({ onNavigate }) => {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.origin + "/?page=UserDashboard"
+        redirectTo: window.location.origin + "/?page=Dashboard"
       }
     });
   };
@@ -58,7 +58,7 @@ const SignUpPage = ({ onNavigate }) => {
     await supabase.auth.signInWithOAuth({
       provider: 'github',
       options: {
-        redirectTo: window.location.origin + "/?page=UserDashboard"
+        redirectTo: window.location.origin + "/?page=Dashboard"
       }
     });
   };

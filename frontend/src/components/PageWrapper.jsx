@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -179,8 +179,8 @@ const PageWrapper = () => {
     }
   };
 
-  // Initial auth checks
-  useEffect(() => {
+  // Initial auth checks — run before paint to prevent flash
+  useLayoutEffect(() => {
     if (!loading) {
       if (!isAuthenticated) {
         if (!PUBLIC_PAGES.includes(currentPage)) {
