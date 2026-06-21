@@ -69,6 +69,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [isResizing, setIsResizing] = useState(false);
   const [containerWidth, setContainerWidth] = useState(null);
   const pdfWrapperRef = useRef(null);
+  const [scrollRatio, setScrollRatio] = useState(0);
+  const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
   useEffect(() => {
     const observer = new ResizeObserver(entries => {
@@ -157,6 +159,36 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [numPages, setNumPages] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [scale, setScale] = useState(1.2);
+  const [editingZoom, setEditingZoom] = useState(false);
+
+  useEffect(() => {
+    const el = pdfWrapperRef.current;
+    if (!el) return;
+    const handleScroll = () => {
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      if (maxScroll <= 1) { setShowScrollIndicator(false); return; }
+      setScrollRatio(Math.max(0, Math.min(1, Math.abs(el.scrollLeft) / maxScroll)));
+      setShowScrollIndicator(true);
+    };
+    const checkOverflow = () => {
+      if (el.scrollWidth > el.clientWidth + 1) {
+        setShowScrollIndicator(true);
+        const maxScroll = el.scrollWidth - el.clientWidth;
+        setScrollRatio(maxScroll > 1 ? Math.abs(el.scrollLeft) / maxScroll : 0);
+      } else {
+        setShowScrollIndicator(false);
+        setScrollRatio(0);
+      }
+    };
+    el.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', checkOverflow);
+    requestAnimationFrame(checkOverflow);
+    return () => {
+      el.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', checkOverflow);
+    };
+  }, [numPages, scale]);
+
   const [bookmarks, setBookmarks] = useState([]);
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
@@ -900,7 +932,37 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               >
                 <ZoomOut className="w-4 h-4" />
               </button>
-              <span className="text-xs font-bold text-text3 min-w-[3rem] text-center">{Math.round(scale * 100)}%</span>
+              {editingZoom ? (
+                <input
+                  autoFocus
+                  type="number"
+                  defaultValue={Math.round(scale * 100)}
+                  min={50}
+                  max={300}
+                  className="w-14 text-center bg-bg border border-accent rounded text-xs font-bold text-text outline-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      const val = parseInt(e.target.value, 10);
+                      if (!isNaN(val) && val >= 50 && val <= 300) setScale(val / 100);
+                      setEditingZoom(false);
+                    } else if (e.key === 'Escape') {
+                      setEditingZoom(false);
+                    }
+                  }}
+                  onBlur={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    if (!isNaN(val) && val >= 50 && val <= 300) setScale(val / 100);
+                    setEditingZoom(false);
+                  }}
+                />
+              ) : (
+                <span
+                  className="text-xs font-bold text-text3 min-w-[3rem] text-center cursor-pointer hover:text-text transition-colors"
+                  onClick={() => setEditingZoom(true)}
+                >
+                  {Math.round(scale * 100)}%
+                </span>
+              )}
               <button 
                 onClick={() => setScale(s => Math.min(3, s + 0.2))}
                 className="p-2 text-text3 hover:text-text hover:bg-bg2 rounded-lg transition-colors"
@@ -923,48 +985,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           </div>
         </div>
 
-        {/* Floating Controls for Immersive Mode */}
-        {isFocusMode && (
-          <div className={`fixed top-6 right-6 z-50 flex items-center gap-3 transition-all duration-500 ${isHoveringContent ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
-            <div className="flex items-center gap-1 bg-bg2/80 backdrop-blur-xl border border-border p-1.5 rounded-2xl shadow-2xl">
-              <button 
-                onClick={() => handleThemeChange('light')}
-                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'light' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
-              >
-                <div className="w-4 h-4 rounded-full bg-white border border-border"></div>
-              </button>
-              <button 
-                onClick={() => handleThemeChange('dark')}
-                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'dark' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
-              >
-                <div className="w-4 h-4 rounded-full bg-[#0a0a0f] border border-white/20"></div>
-              </button>
-              <div className="w-px h-6 bg-border mx-1"></div>
-              <button 
-                onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
-                className="p-2 text-text3 hover:text-text hover:bg-bg rounded-lg transition-colors"
-              >
-                <ZoomOut className="w-4 h-4" />
-              </button>
-              <button 
-                onClick={() => setScale(s => Math.min(3, s + 0.2))}
-                className="p-2 text-text3 hover:text-text hover:bg-bg rounded-lg transition-colors"
-              >
-                <ZoomIn className="w-4 h-4" />
-              </button>
-              <div className="w-px h-6 bg-border mx-1"></div>
-              <button 
-                onClick={toggleFocusMode}
-                className="p-2 text-accent hover:bg-accent-soft rounded-lg transition-colors"
-                title="Exit Immersive Mode"
-              >
-                <EyeOff className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-        )}
         {/* Reading Content Area */}
-        <div ref={pdfWrapperRef} style={{ direction: 'rtl' }} className={`flex-1 overflow-y-auto bg-bg transition-all duration-500 pb-16 ${isFocusMode ? 'pt-0' : 'pt-8'}`}>
+        <div ref={pdfWrapperRef} style={{ direction: 'rtl' }} className={`flex-1 overflow-x-auto overflow-y-auto bg-bg transition-all duration-500 pb-16 ${isFocusMode ? 'pt-0' : 'pt-8'} hide-scrollbar`}>
           <div style={{ direction: 'ltr' }} className="flex flex-col items-center min-h-full w-full">
             <div
               ref={pdfViewerRef}
@@ -1129,6 +1151,118 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
           </div>
         </div>
+
+        {/* Floating Controls for Immersive Mode */}
+        {isFocusMode && (
+          <div className={`fixed top-6 right-6 z-50 flex items-center gap-3 transition-all duration-500 ${isHoveringContent || editingZoom ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
+            <div className="flex items-center gap-1 bg-bg2/80 backdrop-blur-xl border border-border p-1.5 rounded-2xl shadow-2xl">
+              <button 
+                onClick={() => handleThemeChange('light')}
+                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'light' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
+              >
+                <div className="w-4 h-4 rounded-full bg-white border border-border"></div>
+              </button>
+              <button 
+                onClick={() => handleThemeChange('dark')}
+                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${readerTheme === 'dark' ? 'bg-accent text-white shadow-lg shadow-accent/20' : 'text-text3 hover:bg-bg'}`}
+              >
+                <div className="w-4 h-4 rounded-full bg-[#0a0a0f] border border-white/20"></div>
+              </button>
+              <div className="w-px h-6 bg-border mx-1"></div>
+              <button 
+                onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
+                className="p-2 text-text3 hover:text-text hover:bg-bg rounded-lg transition-colors"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              {editingZoom ? (
+                <input
+                  autoFocus
+                  type="number"
+                  defaultValue={Math.round(scale * 100)}
+                  min={50}
+                  max={300}
+                  className="w-12 text-center bg-bg border border-accent rounded text-[11px] font-bold text-text outline-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      const val = parseInt(e.target.value, 10);
+                      if (!isNaN(val) && val >= 50 && val <= 300) setScale(val / 100);
+                      setEditingZoom(false);
+                    } else if (e.key === 'Escape') {
+                      setEditingZoom(false);
+                    }
+                  }}
+                  onBlur={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    if (!isNaN(val) && val >= 50 && val <= 300) setScale(val / 100);
+                    setEditingZoom(false);
+                  }}
+                />
+              ) : (
+                <span
+                  className="text-[11px] font-bold text-text3 min-w-[2.5rem] text-center cursor-pointer hover:text-text transition-colors"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setEditingZoom(true);
+                  }}
+                >
+                  {Math.round(scale * 100)}%
+                </span>
+              )}
+              <button 
+                onClick={() => setScale(s => Math.min(3, s + 0.2))}
+                className="p-2 text-text3 hover:text-text hover:bg-bg rounded-lg transition-colors"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              <div className="w-px h-6 bg-border mx-1"></div>
+              <button 
+                onClick={toggleFocusMode}
+                className="p-2 text-accent hover:bg-accent-soft rounded-lg transition-colors"
+                title="Exit Immersive Mode"
+              >
+                <EyeOff className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Custom bottom-center scroll indicator */}
+        {showScrollIndicator && (
+          <div
+            className="fixed z-[60] bottom-6 left-1/2 -translate-x-1/2 cursor-grab active:cursor-grabbing select-none h-1.5 w-48 rounded-full bg-bg3/60 backdrop-blur-sm hover:bg-bg3/80 transition-colors duration-200 shadow-lg"
+            onMouseDown={(e) => {
+              const el = pdfWrapperRef.current;
+              if (!el) return;
+              const bar = e.currentTarget;
+              const barRect = bar.getBoundingClientRect();
+              const scrollTo = (clientX) => {
+                const pct = Math.max(0, Math.min(1, (clientX - barRect.left) / barRect.width));
+                const maxScroll = el.scrollWidth - el.clientWidth;
+                const dir = getComputedStyle(el).direction;
+                el.scrollLeft = dir === 'rtl' ? -(pct * maxScroll) : pct * maxScroll;
+              };
+              scrollTo(e.clientX);
+              const onMove = (e) => scrollTo(e.clientX);
+              const onUp = () => {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+              };
+              window.addEventListener('mousemove', onMove);
+              window.addEventListener('mouseup', onUp);
+            }}
+          >
+            <div
+              className="h-full rounded-full bg-accent/70 transition-all duration-100"
+              style={{ width: `${Math.max(scrollRatio * 100, 12)}%` }}
+            />
+          </div>
+        )}
+
+        <style>{`
+          .hide-scrollbar::-webkit-scrollbar { display: none; }
+          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        `}</style>
 
         {/* Desktop toggle slider between PDF and sidebar */}
         <button
