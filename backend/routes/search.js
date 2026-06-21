@@ -44,7 +44,10 @@ router.get('/', async (req, res) => {
                 bestMatches.set(id, {
                     book_id: id,
                     score: point.score.toFixed(3),
-                    rawScore: point.score
+                    rawScore: point.score,
+                    page_start: point.payload.page_start,
+                    chapter_title: point.payload.chapter_title,
+                    text: point.payload.text
                 });
             }
         });
@@ -74,7 +77,10 @@ router.get('/', async (req, res) => {
                 difficulty_level: book?.difficulty_level || null,
                 genres: book?.genres || [],
                 total_pages: book?.total_pages || 0,
-                score: m.score
+                score: m.score,
+                page_start: m.page_start,
+                chapter_title: m.chapter_title,
+                text: m.text
             };
         });
 
