@@ -38,14 +38,39 @@ export function AuthProvider({ children }) {
 
   // On mount: Listen for Supabase OAuth state changes and validate tokens
   useEffect(() => {
-    // 1. Initial check: Do we have a token stored manually?
-    if (token) {
-      fetchUser(token).finally(() => setLoading(false));
-    } else {
-      setLoading(false);
+    let cancelled = false;
+    let checksDone = 0;
+
+    function checkFinished() {
+      checksDone++;
+      if (checksDone >= 2 && !cancelled) {
+        setLoading(false);
+      }
     }
 
-    // 2. The Magic Listener: Catch GitHub/Google OAuth logins!
+    // 1. Check our stored token
+    if (token) {
+      fetchUser(token).finally(checkFinished);
+    } else {
+      checkFinished();
+    }
+
+    // 2. Check for existing Supabase session (OAuth return, SSO, etc.)
+    supabase.auth
+      .getSession()
+      .then(({ data: { session: supabaseSession } }) => {
+        if (cancelled) return;
+        if (supabaseSession?.access_token) {
+          const accessToken = supabaseSession.access_token;
+          localStorage.setItem('synapse_token', accessToken);
+          setToken(accessToken);
+          return fetchUser(accessToken);
+        }
+      })
+      .catch(() => {})
+      .finally(checkFinished);
+
+    // 3. The Magic Listener: Catch GitHub/Google OAuth logins!
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
@@ -67,6 +92,7 @@ export function AuthProvider({ children }) {
 
     // Cleanup listener on unmount
     return () => {
+      cancelled = true;
       subscription.unsubscribe();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -86,14 +112,18 @@ export function AuthProvider({ children }) {
 
     const accessToken = data.session.access_token;
     localStorage.setItem('synapse_token', accessToken);
-    setToken(accessToken);
 
-    // Fetch full user profile (includes role, streaks, etc.)
+    // Fetch user profile BEFORE setting token — so React batches
+    // setUser (inside fetchUser) + setToken as one commit, and
+    // isAuthenticated flips true in a single render.
     const userProfile = await fetchUser(accessToken);
 
     if (!userProfile) {
+      localStorage.removeItem('synapse_token');
       throw new Error('Account data missing. It may have been deleted or corrupted.');
     }
+
+    setToken(accessToken);
 
     return data;
   };
@@ -115,8 +145,11 @@ export function AuthProvider({ children }) {
     if (data.session && data.session.access_token) {
       const accessToken = data.session.access_token;
       localStorage.setItem('synapse_token', accessToken);
-      setToken(accessToken);
+
+      // Fetch user profile before setting token (same batching logic as login)
       await fetchUser(accessToken);
+
+      setToken(accessToken);
     }
 
     return data;

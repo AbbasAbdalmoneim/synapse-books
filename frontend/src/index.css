@@ -147,10 +147,39 @@
 }
 
 /* View Transitions CSS for Dark Mode Toggle */
-.theme-transitioning,
-.theme-transitioning *,
-.theme-transitioning *:before,
-.theme-transitioning *:after {
-  transition: none !important;
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
+.dark::view-transition-old(root) {
+  z-index: 9999;
+}
+.dark::view-transition-new(root) {
+  z-index: 1;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 18px rgba(124, 109, 250, 0.25), 0 0 8px rgba(34, 211, 238, 0.15); }
+  50% { box-shadow: 0 0 30px rgba(124, 109, 250, 0.45), 0 0 15px rgba(34, 211, 238, 0.3); }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes aura-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.animate-aura-breathe {
+  animation: aura-breathe 2s ease-in-out infinite;
 }
 
