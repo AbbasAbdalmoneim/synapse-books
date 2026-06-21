@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import RoadmapsExplorer from './RoadmapsExplorer';
 import LearningPathPage from './LearningPathPage';
-import GeneratePathPage from './GeneratePathPage';
+import GeneratePathModal from './GeneratePathPage';
 import { Sparkles, Wand2 } from 'lucide-react';
 
 const MyGeneratedPaths = ({ onSelectRoadmap, onNotify }) => {
@@ -88,6 +88,7 @@ const RoadmapsPage = ({ onBookSelect, onNotify, onNavigate }) => {
   const { isAuthenticated } = useAuth();
   const [currentView, setCurrentView] = useState('explorer');
   const [selectedRoadmapId, setSelectedRoadmapId] = useState(null);
+  const [showGenerateModal, setShowGenerateModal] = useState(false);
 
   const handleSelectRoadmap = (id) => {
     setSelectedRoadmapId(id);
@@ -104,7 +105,16 @@ const RoadmapsPage = ({ onBookSelect, onNotify, onNavigate }) => {
   return (
     <div className="min-h-screen bg-bg2">
       {currentView === 'explorer' && (
-        <RoadmapsExplorer onSelectRoadmap={handleSelectRoadmap} onNotify={onNotify} onNavigate={onNavigate} onGeneratePath={() => setCurrentView('generate')} />
+        <RoadmapsExplorer onSelectRoadmap={handleSelectRoadmap} onNotify={onNotify} onNavigate={onNavigate} onGeneratePath={() => setShowGenerateModal(true)} />
+      )}
+
+      {showGenerateModal && (
+        <GeneratePathModal
+          onClose={() => setShowGenerateModal(false)}
+          onBookSelect={onBookSelect}
+          onNotify={onNotify}
+          onSelectRoadmap={handleSelectRoadmap}
+        />
       )}
 
       {currentView === 'my-paths' && isAuthenticated && (
@@ -112,15 +122,6 @@ const RoadmapsPage = ({ onBookSelect, onNotify, onNavigate }) => {
           <h2 className="font-display font-bold text-3xl text-text mb-8">Your AI-Generated Paths</h2>
           <MyGeneratedPaths onSelectRoadmap={handleSelectRoadmap} onNotify={onNotify} />
         </div>
-      )}
-
-      {currentView === 'generate' && isAuthenticated && (
-        <GeneratePathPage
-          onBack={() => setCurrentView('explorer')}
-          onBookSelect={onBookSelect}
-          onNotify={onNotify}
-          onNavigate={onNavigate}
-        />
       )}
 
       {currentView === 'details' && (

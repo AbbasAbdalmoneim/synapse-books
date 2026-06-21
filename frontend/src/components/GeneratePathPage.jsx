@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import {
   Sparkles,
-  ArrowLeft,
+  X,
   BookOpen,
   ChevronDown,
   ChevronRight,
@@ -80,7 +80,7 @@ const LoadingSpinner = ({ message }) => (
   </div>
 );
 
-const GeneratePathPage = ({ onBack, onBookSelect, onNotify, onNavigate }) => {
+const GeneratePathModal = ({ onClose, onBookSelect, onNotify, onSelectRoadmap }) => {
   const { user } = useAuth();
   const [step, setStep] = useState('form');
   const [formData, setFormData] = useState({
@@ -147,7 +147,7 @@ const GeneratePathPage = ({ onBack, onBookSelect, onNotify, onNavigate }) => {
   const handleStartLearning = () => {
     if (!generatedPath) return;
     onNotify?.('Learning path created and enrolled successfully!');
-    onNavigate?.('Learning Path', null, null, generatedPath.path.id);
+    onSelectRoadmap?.(generatedPath.path.id);
   };
 
   const sectionsMap = {};
@@ -170,24 +170,24 @@ const GeneratePathPage = ({ onBack, onBookSelect, onNotify, onNavigate }) => {
   const sectionKeys = Object.keys(sectionsMap).map(Number).sort((a, b) => a - b);
 
   return (
-    <div className="min-h-screen bg-bg font-inter p-4 md:p-8">
-      <div className="max-w-4xl mx-auto space-y-6 md:space-y-8">
-
-        <button onClick={onBack} className="flex items-center gap-2 text-text3 hover:text-text transition-colors text-sm">
-          <ArrowLeft className="w-4 h-4" /> Back to Learning Paths
+    <div className="fixed inset-0 z-[90] flex items-start justify-center bg-black/50 backdrop-blur-sm overflow-y-auto py-8" onClick={onClose}>
+      <div className="relative bg-bg border border-border rounded-2xl shadow-2xl w-full max-w-3xl mx-4 my-auto" onClick={e => e.stopPropagation()}>
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-bg2 border border-border flex items-center justify-center text-text3 hover:text-text hover:border-purple-600 transition-all"
+        >
+          <X className="w-4 h-4" />
         </button>
+
+        <div className="p-6 md:p-10 space-y-6 md:space-y-8">
 
         {step === 'form' && (
           <>
-            <div className="text-center max-w-2xl mx-auto mb-8">
-              <div className="inline-flex items-center gap-2 bg-purple-600/10 border border-purple-600/20 px-4 py-2 rounded-full mb-6">
-                <Sparkles className="w-4 h-4 text-purple-600" />
-                <span className="text-sm font-bold text-purple-600">AI-Powered Curriculum Designer</span>
-              </div>
-              <h1 className="font-display font-bold text-4xl md:text-5xl text-text mb-4">
+            <div className="text-center max-w-2xl mx-auto mb-6">
+              <h1 className="font-display font-bold text-3xl md:text-4xl text-text mb-3">
                 Create Your <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-orange-500 bg-clip-text text-transparent">Custom Learning Path</span>
               </h1>
-              <p className="text-text2 text-lg">
+              <p className="text-text2 text-base">
                 Tell us what you want to learn, and our AI will design a personalized curriculum from our book catalog.
               </p>
             </div>
@@ -198,7 +198,7 @@ const GeneratePathPage = ({ onBack, onBookSelect, onNotify, onNavigate }) => {
               </div>
             )}
 
-            <div className="bg-bg2 border border-border rounded-[2rem] p-6 md:p-10 space-y-8">
+            <div className="bg-bg2 border border-border rounded-2xl p-6 md:p-8 space-y-8">
               <div className="space-y-2">
                 <label className="block text-sm font-bold text-text uppercase tracking-wider">What do you want to learn?</label>
                 <input
@@ -257,13 +257,13 @@ const GeneratePathPage = ({ onBack, onBookSelect, onNotify, onNavigate }) => {
 
         {step === 'preview' && generatedPath && (
           <>
-            <div className="bg-gradient-to-r from-purple-600/10 via-blue-600/5 to-purple-600/10 border border-purple-500/20 rounded-[2rem] p-6 md:p-10 relative overflow-hidden">
+            <div className="bg-gradient-to-r from-purple-600/10 via-blue-600/5 to-purple-600/10 border border-purple-500/20 rounded-2xl p-6 md:p-8 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-64 h-64 bg-purple-600/5 rounded-full -mr-32 -mt-32 blur-3xl" />
               <div className="relative z-10">
                 <div className="flex items-center gap-2 text-purple-600 text-xs md:text-sm font-bold uppercase tracking-wider mb-4">
                   <Sparkles className="w-4 h-4 md:w-5 md:h-5" /> AI-Generated Path
                 </div>
-                <h1 className="text-3xl md:text-5xl font-display font-bold text-text mb-4">
+                <h1 className="text-2xl md:text-4xl font-display font-bold text-text mb-4">
                   {generatedPath.path.title}
                 </h1>
                 <p className="text-text2 text-base md:text-lg max-w-2xl leading-relaxed mb-6">
@@ -329,9 +329,10 @@ const GeneratePathPage = ({ onBack, onBookSelect, onNotify, onNavigate }) => {
             </div>
           </>
         )}
+        </div>
       </div>
     </div>
   );
 };
 
-export default GeneratePathPage;
+export default GeneratePathModal;
