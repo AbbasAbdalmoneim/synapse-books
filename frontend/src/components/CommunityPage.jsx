@@ -104,7 +104,21 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTag, setActiveTag] = useState(null);
   const [todayActivity, setTodayActivity] = useState(0);
-
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showAllTrending, setShowAllTrending] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newContent, setNewContent] = useState('');
+  const [newCode, setNewCode] = useState('');
+  const [newCodeLang, setNewCodeLang] = useState('python');
+  const [newTagInput, setNewTagInput] = useState('');
+  const [newTags, setNewTags] = useState([]);
+  const [newUploadedImages, setNewUploadedImages] = useState([]);
+  const [newSubmitting, setNewSubmitting] = useState(false);
+  const [newError, setNewError] = useState(null);
+  const [newLangOpen, setNewLangOpen] = useState(false);
+  const [newImageUploading, setNewImageUploading] = useState(false);
+  const newLangRef = useRef(null);
+  const newFileInputRef = useRef(null);
 
   const insertCodeBlock = (taId, lang) => {
     setLangPickerOpen(null);
@@ -169,6 +183,7 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
       setTrendingTopics(data.trending || []);
       setPopularTags(data.popular || []);
       setTodayActivity(data.todayActivity ?? 0);
+      setShowAllTrending(false);
     } catch (err) {
       console.error('Fetch posts error:', err);
       setError(err.message);
@@ -184,6 +199,12 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
       setSort('top');
     }
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (showCreateModal) {
+      window.dispatchEvent(new CustomEvent('sidebar:collapse'));
+    }
+  }, [showCreateModal]);
 
   // ── Voting ──────────────────────────────────────────────────
   const handleVote = async (postId, voteType) => {
@@ -340,6 +361,69 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
       console.error('Delete comment error:', err);
     } finally {
       setDeletingComments(prev => ({ ...prev, [commentId]: false }));
+    }
+  };
+
+  // ── Create Post ──────────────────────────────────────────────
+  const handleNewImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setNewImageUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      const res = await apiFetch('/api/upload', { method: 'POST', body: formData });
+      if (!res.ok) throw new Error('Upload failed');
+      const { url } = await res.json();
+      setNewUploadedImages(prev => [...prev, url]);
+    } catch (err) {
+      setNewError(err.message);
+    } finally {
+      setNewImageUploading(false);
+      if (newFileInputRef.current) newFileInputRef.current.value = '';
+    }
+  };
+
+  const removeNewImage = (url) => setNewUploadedImages(prev => prev.filter(u => u !== url));
+
+  const addNewTag = (e) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const t = newTagInput.trim().replace(/^#/, '');
+      if (t && !newTags.includes(t) && newTags.length < 5) setNewTags(prev => [...prev, formatTag(t)]);
+      setNewTagInput('');
+    }
+  };
+
+  const removeNewTag = (tag) => setNewTags(prev => prev.filter(t => t !== tag));
+
+  const handleCreatePost = async () => {
+    if (!newTitle.trim()) { setNewError('Title is required.'); return; }
+    if (!newContent.trim() && !newCode.trim()) { setNewError('Content or code is required.'); return; }
+    setNewSubmitting(true);
+    setNewError(null);
+    try {
+      const imageMd = newUploadedImages.map(u => `![image](${u})`).join('\n');
+      const finalContent = newContent.trim() + (imageMd ? '\n\n' + imageMd : '');
+      const res = await apiFetch('/api/community/posts', {
+        method: 'POST',
+        body: JSON.stringify({ title: newTitle.trim(), content: finalContent, code: newCode.trim(), code_language: newCodeLang, tags: newTags }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to create post');
+      setShowCreateModal(false);
+      setNewTitle('');
+      setNewContent('');
+      setNewCode('');
+      setNewCodeLang('python');
+      setNewTags([]);
+      setNewTagInput('');
+      setNewUploadedImages([]);
+      fetchPosts();
+    } catch (err) {
+      setNewError(err.message);
+    } finally {
+      setNewSubmitting(false);
     }
   };
 
@@ -636,7 +720,7 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
             <p className="text-[10px] md:text-xs text-text3 font-medium">Connect, share, and learn together</p>
           </div>
           <button
-            onClick={() => { if (!requireAuth()) return; onNavigate && onNavigate('Create Post'); }}
+            onClick={() => { if (!requireAuth()) return; setShowCreateModal(true); }}
             className="px-6 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl font-bold text-white text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all flex items-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -739,7 +823,7 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
               {trendingTopics.length === 0 && (
                 <p className="text-text3 text-sm text-center py-4">No trending topics yet. Create posts with tags to get started!</p>
               )}
-                  {trendingTopics.map((item, i) => (
+                  {(showAllTrending ? trendingTopics : trendingTopics.slice(0, 3)).map((item, i) => (
                 <button key={item.tag} onClick={() => setActiveTag(activeTag === item.tag.slice(1) ? null : item.tag.slice(1))} className="w-full flex items-center justify-between p-3 bg-bg2 hover:bg-bg rounded-xl border border-border hover:border-accent/20 transition-all group cursor-pointer">
                   <div className="flex items-center gap-3">
                     <div className={`w-2 h-2 rounded-full ${TAG_COLORS[i % TAG_COLORS.length]}`} />
@@ -749,7 +833,9 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
                 </button>
               ))}
             </div>
-            <button className="w-full mt-6 py-3 bg-bg hover:bg-bg3 rounded-xl text-sm font-semibold text-text2 transition-all border border-border cursor-pointer">View All Tags</button>
+            {trendingTopics.length > 3 && (
+              <button onClick={() => setShowAllTrending(prev => !prev)} className="w-full mt-6 py-3 bg-bg hover:bg-bg3 rounded-xl text-sm font-semibold text-text2 transition-all border border-border cursor-pointer">{showAllTrending ? 'Show Less' : `View All Tags (${trendingTopics.length})`}</button>
+            )}
           </div>
 
           <div className="bg-bg2/85 backdrop-blur-xl rounded-2xl p-6 border border-border shadow-sm">
@@ -781,6 +867,134 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
           </div>
         </aside>
       </div>
+
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto bg-black/60 backdrop-blur-sm">
+          <div className="relative w-full max-w-2xl mx-4 bg-bg2 rounded-3xl border border-border shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between p-6 border-b border-border">
+              <h2 className="text-xl font-bold text-text">Create a New Post</h2>
+              <button onClick={() => { setShowCreateModal(false); setNewError(null); }} className="w-8 h-8 flex items-center justify-center text-text3 hover:text-text hover:bg-bg3 rounded-xl transition-all cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-5 max-h-[calc(100vh-200px)] overflow-y-auto">
+              {newError && (
+                <div className="px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500 text-sm">{newError}</div>
+              )}
+              <div>
+                <label className="block text-sm font-semibold text-text mb-2">Title</label>
+                <input
+                  value={newTitle}
+                  onChange={e => setNewTitle(e.target.value)}
+                  placeholder="e.g., Is backend engineering hard?"
+                  maxLength={200}
+                  className="w-full px-4 py-3 text-lg font-medium text-text bg-bg border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all placeholder:text-text3"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text mb-2">Content</label>
+                <div className="flex items-center gap-1 mb-1.5">
+                  <button
+                    type="button"
+                    onClick={() => newFileInputRef.current?.click()}
+                    disabled={newImageUploading}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-text bg-bg border border-border hover:border-accent/50 hover:text-accent rounded-xl transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {newImageUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-4 h-4" />}
+                    <span>Add Image</span>
+                  </button>
+                  <input ref={newFileInputRef} type="file" accept="image/*" onChange={handleNewImageUpload} className="hidden" />
+                </div>
+                <textarea
+                  value={newContent}
+                  onChange={e => setNewContent(e.target.value)}
+                  placeholder="Describe your question, idea, or experience..."
+                  rows={5}
+                  maxLength={10000}
+                  className="w-full px-4 py-3 text-base text-text bg-bg border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all placeholder:text-text3 leading-relaxed resize-none"
+                />
+                {newUploadedImages.length > 0 && (
+                  <div className="flex flex-wrap gap-3 mt-3">
+                    {newUploadedImages.map(url => (
+                      <div key={url} className="relative group">
+                        <img src={url} alt="upload" className="w-24 h-24 object-cover rounded-lg border border-border" />
+                        <button onClick={() => removeNewImage(url)} className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer hover:bg-red-600"><Trash2 className="w-3 h-3" /></button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text mb-2">Code <span className="text-text3 font-normal">(optional)</span></label>
+                <div ref={newLangRef} className="relative mb-2">
+                  <button
+                    type="button"
+                    onClick={() => setNewLangOpen(prev => !prev)}
+                    className="flex items-center gap-2 px-3 py-2 bg-bg border border-border rounded-lg text-sm text-text hover:border-accent/50 transition-all cursor-pointer"
+                  >
+                    <Code2 className="w-4 h-4 text-accent" />
+                    <span className="font-medium">{LANGUAGES.find(l => l.value === newCodeLang)?.label || 'Language'}</span>
+                    <ChevronDown className="w-3.5 h-3.5 text-text3 ml-auto" />
+                  </button>
+                  {newLangOpen && (
+                    <div className="absolute top-full left-0 mt-1 z-50 bg-bg2 border border-border rounded-xl shadow-2xl p-1.5 min-w-[180px] max-h-64 overflow-y-auto">
+                      {LANGUAGES.map(lang => (
+                        <button
+                          key={lang.value}
+                          type="button"
+                          onClick={() => { setNewCodeLang(lang.value); setNewLangOpen(false); }}
+                          className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer ${newCodeLang === lang.value ? 'bg-accent/10 text-accent font-semibold' : 'text-text2 hover:text-text hover:bg-bg3'}`}
+                        >
+                          {lang.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <textarea
+                  value={newCode}
+                  onChange={e => setNewCode(e.target.value)}
+                  placeholder="Paste your code here..."
+                  rows={6}
+                  className="w-full px-4 py-3 text-sm font-mono text-gray-200 bg-[#1e1e1e] border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all placeholder:text-gray-500 leading-relaxed resize-none"
+                  spellCheck={false}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text mb-2">Tags <span className="text-text3 font-normal">(max 5)</span></label>
+                <div className="flex flex-wrap gap-2 mb-2">
+                  {newTags.map(tag => (
+                    <span key={tag} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-accent/10 text-accent rounded-lg text-sm font-medium border border-accent/20">
+                      #{tag}
+                      <button onClick={() => removeNewTag(tag)} className="hover:text-red-500 transition-colors cursor-pointer"><X className="w-3 h-3" /></button>
+                    </span>
+                  ))}
+                </div>
+                <input
+                  value={newTagInput}
+                  onChange={e => setNewTagInput(e.target.value)}
+                  onKeyDown={addNewTag}
+                  placeholder="Type a tag and press Enter"
+                  disabled={newTags.length >= 5}
+                  maxLength={30}
+                  className="w-full px-4 py-2.5 text-sm text-text bg-bg border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all placeholder:text-text3 disabled:opacity-50"
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-4 p-6 border-t border-border">
+              <button onClick={() => { setShowCreateModal(false); setNewError(null); }} className="px-6 py-3 text-text3 hover:text-text font-semibold text-sm transition-all cursor-pointer hover:bg-bg3 rounded-xl">Cancel</button>
+              <button
+                onClick={handleCreatePost}
+                disabled={newSubmitting || !newTitle.trim() || (!newContent.trim() && !newCode.trim())}
+                className="px-8 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 text-white rounded-xl font-bold text-sm hover:shadow-lg hover:shadow-purple-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
+              >
+                {newSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                {newSubmitting ? 'Posting...' : 'Create Post'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ConfirmModal
         isOpen={!!confirmDelete}

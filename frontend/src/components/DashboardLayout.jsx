@@ -36,6 +36,13 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     setAvatarUrl(user?.avatar_url);
   }, [user?.avatar_url]);
 
+  // Collapse sidebar when create post modal opens in Community
+  useEffect(() => {
+    const handler = () => setIsCollapsed(true);
+    window.addEventListener('sidebar:collapse', handler);
+    return () => window.removeEventListener('sidebar:collapse', handler);
+  }, []);
+
   const getInitials = (name) => {
     if (!name) return '?';
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);

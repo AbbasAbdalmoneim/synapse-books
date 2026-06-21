@@ -311,7 +311,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                   <Sparkles className="w-5 h-5 md:w-6 md:h-6 text-white" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-lg md:text-xl font-display font-bold text-text leading-tight truncate">AI-Powered Semantic Search</h2>
+                  <h2 className="text-lg md:text-xl font-display font-bold text-text leading-tight truncate">Reading between lines</h2>
                   <p className="text-xs md:text-sm text-text3 truncate">Ask anything and get intelligent answers</p>
                 </div>
               </div>
@@ -378,26 +378,18 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                         <div className="mb-6">
                           <div className="flex flex-wrap items-center gap-3 mb-2">
                             <h4 className="text-2xl font-display font-bold text-text break-words line-clamp-2" title={result.book_title}>{result.book_title}</h4>
-                            <span className={`px-2.5 py-1 bg-accent-soft text-purple-700 border-accent/20 rounded-lg text-[10px] font-bold border uppercase tracking-wider`}>
-                              {result.score} Score
-                            </span>
                           </div>
-                          <p className="text-cyan-600 font-bold text-sm mb-3 uppercase tracking-tight">{result.chapter || 'Content Match'}</p>
+                          <p className="text-cyan-600 font-bold text-sm mb-3 uppercase tracking-tight">{result.chapter_title || 'Content Match'}</p>
                           <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-text3 uppercase tracking-tighter">
                             <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {result.author || 'Unknown Author'}</span>
                           </div>
                         </div>
 
-                        <div className="bg-bg rounded-2xl p-6 border border-border mb-6 relative">
-                          <Sparkles className="w-4 h-4 text-purple-600 absolute -top-2 -left-2 bg-bg2 rounded-full p-0.5" />
-                          <p className="text-text2 leading-relaxed text-base italic">
-                            {result.text}
-                          </p>
-                        </div>
-
                         <div className="flex items-center justify-between gap-4">
                           <div className="flex items-center gap-6 text-[10px] font-bold text-text3 uppercase tracking-widest">
-                            <span className="flex items-center gap-2"><BookOpen className="w-3.5 h-3.5" /> Page {result.page || '?'}</span>
+                            {result.page_start && (
+                              <span className="flex items-center gap-2"><BookOpen className="w-3.5 h-3.5" /> Page {result.page_start}</span>
+                            )}
                           </div>
                           <button className="px-6 py-3 bg-text text-bg rounded-xl font-bold text-sm hover:bg-purple-700 hover:text-white transition-all flex items-center gap-2 shadow-lg">
                             Open Chapter
@@ -631,9 +623,6 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                   )}
                   <div className="flex items-center justify-between mt-auto pt-3 border-t border-border">
                     <span className="text-[10px] font-bold text-text3 uppercase tracking-widest">{result.total_pages || '?'} Pages</span>
-                    {result.score && (
-                      <span className="px-2 py-1 bg-cyan-500/10 text-cyan-600 rounded-lg text-[10px] font-bold">Score: {result.score}</span>
-                    )}
                   </div>
                 </div>
               ))}
