@@ -1266,7 +1266,10 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
         {/* Desktop toggle slider between PDF and sidebar */}
         <button
-          onClick={() => setShowTutor(s => !s)}
+          onClick={() => {
+            setShowTutor(s => !s);
+            if (isFocusMode) setIsFocusMode(false);
+          }}
           className="hidden lg:flex absolute right-0 top-1/2 -translate-y-1/2 z-50 items-center justify-center w-6 h-24 bg-bg2 border border-border rounded-l-md shadow-lg hover:bg-accent/10 transition-all group cursor-pointer"
         >
           <ChevronLeft className={`w-4 h-4 text-text2 group-hover:text-accent transition-transform duration-300 ${showTutor ? '' : 'rotate-180'}`} />
