@@ -83,6 +83,17 @@ export function AuthProvider({ children }) {
             await fetchUser(accessToken);
           }
         } else if (event === 'SIGNED_OUT') {
+          // Supabase fires SIGNED_OUT on visibility change when refresh token expires,
+          // but our backend token may still be valid. Re-validate before logging out.
+          const stored = localStorage.getItem('synapse_token');
+          if (stored) {
+            try {
+              const res = await apiFetch('/api/auth/me', {
+                headers: { Authorization: `Bearer ${stored}` },
+              });
+              if (res.ok) return;
+            } catch {}
+          }
           localStorage.removeItem('synapse_token');
           setToken(null);
           setUser(null);
