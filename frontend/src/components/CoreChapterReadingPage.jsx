@@ -42,6 +42,7 @@ import {
   Venus,
   Mars,
   Columns2,
+  Search,
 } from 'lucide-react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -64,7 +65,11 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [spreadMode, setSpreadMode] = useState(false);
   const [book, setBook] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  
+  const [searchText, setSearchText] = useState('');
+  const [showSearchInput, setShowSearchInput] = useState(false);  
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const searchTimeoutRef = useRef(null);
   const [sidebarWidth, setSidebarWidth] = useState(25);
   const [isResizing, setIsResizing] = useState(false);
   const [containerWidth, setContainerWidth] = useState(null);
@@ -333,6 +338,78 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       document.exitFullscreen();
     }
   };
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      const spans = document.querySelectorAll('.react-pdf__Page__textContent span');
+      spans.forEach(span => {
+        if (!span.dataset.originalText) {
+          span.dataset.originalText = span.textContent;
+        }
+        const text = span.dataset.originalText;
+        if (!searchText.trim() || !showSearchInput) {
+          span.innerHTML = text; // Restore original
+          return;
+        }
+        const lowerText = text.toLowerCase();
+        const lowerQuery = searchText.trim().toLowerCase();
+        
+        if (lowerText.includes(lowerQuery)) {
+          const regex = new RegExp(`(${searchText.trim()})`, 'gi');
+          span.innerHTML = text.replace(regex, `<mark class="bg-cyan-500/40 text-transparent px-0.5 rounded shadow-[0_0_4px_rgba(6,182,212,0.6)]">$1</mark>`);
+        } else {
+          span.innerHTML = text;
+        }
+      });
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [searchText, pageNumber, scale, showSearchInput]);
+
+  React.useEffect(() => {
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    if (!searchText.trim() || !showSearchInput) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+    
+    setIsSearching(true);
+    searchTimeoutRef.current = setTimeout(async () => {
+      const doc = ttsPdfDocRef.current;
+      if (!doc || !numPages) {
+        setIsSearching(false);
+        return;
+      }
+      
+      const query = searchText.toLowerCase();
+      const results = [];
+      
+      try {
+        for (let i = 1; i <= numPages; i++) {
+          const page = await doc.getPage(i);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items.map(item => item.str).join(' ');
+          
+          if (pageText.toLowerCase().includes(query)) {
+            const idx = pageText.toLowerCase().indexOf(query);
+            const start = Math.max(0, idx - 40);
+            const end = Math.min(pageText.length, idx + query.length + 40);
+            let snippet = pageText.substring(start, end).replace(/\s+/g, ' ');
+            if (start > 0) snippet = '...' + snippet;
+            if (end < pageText.length) snippet = snippet + '...';
+            
+            results.push({ page: i, snippet });
+          }
+          if (results.length >= 20) break; // Limit results
+        }
+        setSearchResults(results);
+      } catch (err) {
+        console.error("Search error", err);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 500);
+  }, [searchText, numPages, showSearchInput]);
 
   React.useEffect(() => {
     const handleFullscreenChange = () => {
@@ -892,6 +969,67 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <List className="w-4 h-4" />
                 <span className="font-medium text-sm hidden sm:inline">Bookmarks</span>
               </button>
+              <div className="w-px h-5 bg-border/50 hidden sm:block" />
+              <div className="relative">
+                <div className={`flex items-center transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] rounded-full ${showSearchInput ? 'bg-bg3/60 shadow-inner px-2 py-1 gap-2 border border-border/60' : ''}`}>
+                  <button 
+                    onClick={() => setShowSearchInput(!showSearchInput)}
+                    className={`flex items-center gap-1 lg:gap-2 p-2 sm:p-0 rounded-lg sm:rounded-none hover:bg-bg3 sm:hover:bg-transparent transition-colors ${showSearchInput || searchText ? 'text-accent' : 'text-text2 hover:text-accent'}`}
+                    title="Search text"
+                  >
+                    <Search className="w-4 h-4" />
+                    {!showSearchInput && <span className="font-medium text-sm hidden sm:inline">Search</span>}
+                  </button>
+                  
+                  <input 
+                    type="text" 
+                    placeholder="Search book..." 
+                    className={`bg-transparent text-sm text-text outline-none transition-all duration-300 ease-out placeholder:text-text3 ${showSearchInput ? 'w-32 lg:w-48 opacity-100' : 'w-0 opacity-0 pointer-events-none'}`}
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    autoFocus={showSearchInput}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setShowSearchInput(false);
+                        setSearchText('');
+                      }
+                    }}
+                  />
+                  {showSearchInput && (
+                    <button 
+                      onClick={() => { setSearchText(''); setShowSearchInput(false); }} 
+                      className="p-1 hover:bg-bg2/80 rounded-full text-text3 hover:text-text transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                {showSearchInput && searchText && (
+                  <div className="absolute top-full left-0 mt-2 w-64 max-h-80 overflow-y-auto scrollbar-thin bg-bg border border-border rounded-xl shadow-2xl p-2 z-50 flex flex-col gap-1">
+                    {isSearching ? (
+                      <div className="flex items-center justify-center p-4 text-text3 text-sm gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" /> Searching book...
+                      </div>
+                    ) : searchResults.length > 0 ? (
+                      searchResults.map((res, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => {
+                            setPageNumber(res.page);
+                            setShowSearchInput(false);
+                          }}
+                          className="flex flex-col text-left p-2 hover:bg-bg2 rounded-lg transition-colors group"
+                        >
+                          <span className="text-xs font-semibold text-accent mb-1">Page {res.page}</span>
+                          <span className="text-sm text-text2 line-clamp-2 group-hover:text-text">{res.snippet}</span>
+                        </button>
+                      ))
+                    ) : (
+                      <div className="p-4 text-center text-text3 text-sm">No matches found.</div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
             <div className="flex items-center gap-2 lg:gap-4">
               <button 
