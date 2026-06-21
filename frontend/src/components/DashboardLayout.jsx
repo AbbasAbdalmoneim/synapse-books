@@ -125,7 +125,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
           </button>
 
           {/* Logo Section */}
-          <div className={`h-20 flex items-center border-b border-border transition-all duration-300 ${isCollapsed ? 'justify-center px-0' : 'px-6'}`}>
+          <div className={`h-16 flex items-center border-b border-border transition-all duration-300 ${isCollapsed ? 'justify-center px-0' : 'px-6'}`}>
             <div className="flex items-center gap-2 cursor-pointer group" onClick={(e) => handleNav(e, 'Dashboard')}>
               <div className="w-8 h-8 flex items-center justify-center flex-shrink-0">
                 <img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} />
@@ -234,7 +234,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
         <div className="min-h-full">
 
           {!['Dashboard', 'Library', 'Settings', 'Book Info', 'Reading', 'Learning Path', 'Note Detail', 'Your Library', 'Post Detail', 'Create Post', 'Achievements'].includes(currentPage) && (
-          <div className="flex items-center justify-between px-4 md:px-6 py-3 bg-bg2/80 backdrop-blur-xl border-b border-border">
+          <div className="flex items-center justify-between px-4 md:px-6 h-16 bg-bg2/80 backdrop-blur-xl border-b border-border">
             <h1 className="text-xl md:text-2xl font-display font-bold text-text truncate">{currentPage}</h1>
             <button
               ref={(el) => { notifBtnRef.current = el; setTriggerEl(el); }}
