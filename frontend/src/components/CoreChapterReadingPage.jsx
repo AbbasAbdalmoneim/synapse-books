@@ -1090,7 +1090,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <div className="flex bg-bg border border-border rounded-xl p-0.5 gap-0.5">
                   <button
                     onClick={() => setTtsVoice('female')}
-                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    disabled={ttsState !== 'idle'}
+                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
                       ttsVoice === 'female'
                         ? 'bg-gradient-to-r from-accent to-cyan-500 text-white shadow-sm'
                         : 'text-text3 hover:text-text2'
@@ -1101,7 +1102,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                   </button>
                   <button
                     onClick={() => setTtsVoice('male')}
-                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    disabled={ttsState !== 'idle'}
+                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
                       ttsVoice === 'male'
                         ? 'bg-gradient-to-r from-accent to-cyan-500 text-white shadow-sm'
                         : 'text-text3 hover:text-text2'
