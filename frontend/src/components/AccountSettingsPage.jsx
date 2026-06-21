@@ -168,6 +168,11 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
   };
 
   const handleSave = async () => {
+    if (profileData.phone && !/^\+?[\d\s-]{7,15}$/.test(profileData.phone.trim())) {
+      addToast({ message: 'Please enter a valid phone number (7-15 digits)', type: 'error' });
+      return;
+    }
+
     setIsSaving(true);
     try {
       const interestsArray = profileData.interests.split(',').map(s => s.trim()).filter(Boolean);
@@ -701,15 +706,15 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
                       {isDarkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
                     </div>
                     <div>
-                      <p className="text-text font-bold text-sm">Dark Mode</p>
-                      <p className="text-text3 text-[11px]">Toggle between light and dark theme</p>
+                      <p className="text-text font-bold text-base">Dark Mode</p>
+                      <p className="text-text3 text-sm mt-0.5">Toggle between light and dark theme</p>
                     </div>
                   </div>
                   <button 
                     onClick={handleThemeToggle}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isDarkMode ? 'bg-accent' : 'bg-bg3'}`}
+                    className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-accent/40 focus:ring-offset-2 focus:ring-offset-bg shadow-inner ${isDarkMode ? 'bg-accent' : 'bg-bg3 hover:bg-border'}`}
                   >
-                    <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-bg2 shadow ring-0 transition duration-200 ease-in-out ${isDarkMode ? 'translate-x-5' : 'translate-x-0'}`} />
+                    <span className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition-transform duration-300 ease-in-out ${isDarkMode ? 'translate-x-7' : 'translate-x-0'}`} />
                   </button>
                 </div>
               </div>
@@ -739,15 +744,15 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
                           <notif.icon className="w-5 h-5" />
                         </div>
                         <div>
-                          <p className="text-text font-bold text-sm">{notif.label}</p>
-                          <p className="text-text3 text-[11px]">{notif.desc}</p>
+                          <p className="text-text font-bold text-base">{notif.label}</p>
+                          <p className="text-text3 text-sm mt-0.5">{notif.desc}</p>
                         </div>
                       </div>
                       <button 
                         onClick={() => toggleNotification(notif.key)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${notifications[notif.key] ? toggleColor[notif.key] : 'bg-bg3'}`}
+                        className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-accent/40 focus:ring-offset-2 focus:ring-offset-bg shadow-inner ${notifications[notif.key] ? toggleColor[notif.key] : 'bg-bg3 hover:bg-border'}`}
                       >
-                        <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-bg2 shadow ring-0 transition duration-200 ease-in-out ${notifications[notif.key] ? 'translate-x-5' : 'translate-x-0'}`} />
+                        <span className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition-transform duration-300 ease-in-out ${notifications[notif.key] ? 'translate-x-7' : 'translate-x-0'}`} />
                       </button>
                     </div>
                     );
