@@ -325,7 +325,7 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
           </div>
           {userMenuOpen && (
             <div className="absolute bottom-full left-4 right-4 mb-2 bg-bg2 border border-border rounded-xl shadow-lg overflow-hidden z-50">
-              <button onClick={async () => { await logout(); window.location.href = '/?page=Home'; }} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-red-500 hover:bg-bg transition-all text-left">
+              <button onClick={async () => { await logout(); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-red-500 hover:bg-bg transition-all text-left">
                 <LogOut className="w-4 h-4" />
                 <span>Logout</span>
               </button>
