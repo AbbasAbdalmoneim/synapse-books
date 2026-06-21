@@ -100,6 +100,8 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect, onNotify }) => {
     return <div className="min-h-screen bg-bg text-text p-4 md:p-8">Path not found</div>;
   }
 
+  const isOwner = pathData.is_ai_generated && (user.id === pathData.user_id || isAdmin);
+
   return (
     <div className="min-h-screen bg-bg font-inter p-4 md:p-8">
       <div className="max-w-4xl mx-auto space-y-6 md:space-y-8">
@@ -125,25 +127,30 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect, onNotify }) => {
                  </span>
                ))}
              </div>
-             <div className="pt-4">
-                 {!isAdmin && (
-                  <button 
-                   onClick={() => {
-                     if (!isAuthenticated) { onNotify?.('Please log in to enroll in a learning path.'); return; }
-                     if (isEnrolled) {
-                       setEnrolling(true);
-                       apiFetch(`/api/learningPaths/${pathId}/unenroll`, { method: 'DELETE' })
-                         .then(res => res.json())
-                         .then(data => {
-                           if (data.success) {
-                             setIsEnrolled(false);
-                           }
-                           setEnrolling(false);
-                         })
-                         .catch(err => {
-                           console.error(err);
-                           setEnrolling(false);
-                         });
+              <div className="pt-4">
+                  {(!isAdmin || pathData.is_ai_generated) && (
+                   <button 
+                    onClick={() => {
+                      if (!isAuthenticated) { onNotify?.('Please log in to enroll in a learning path.'); return; }
+                      if (isEnrolled) {
+                        setEnrolling(true);
+                        apiFetch(`/api/learningPaths/${pathId}/unenroll`, { method: 'DELETE' })
+                          .then(res => res.json())
+                          .then(data => {
+                            if (data.success) {
+                              if (isOwner) {
+                                onNotify?.('Learning path deleted successfully');
+                                onBack?.();
+                              } else {
+                                setIsEnrolled(false);
+                              }
+                            }
+                            setEnrolling(false);
+                          })
+                          .catch(err => {
+                            console.error(err);
+                            setEnrolling(false);
+                          });
                      } else {
                        setEnrolling(true);
                        apiFetch(`/api/learningPaths/${pathId}/enroll`, { method: 'POST' })
@@ -163,7 +170,7 @@ const LearningPathPage = ({ pathId, onBack, onBookSelect, onNotify }) => {
                    disabled={enrolling}
                    className={`w-full sm:w-auto px-8 py-3.5 md:py-4 rounded-xl md:rounded-2xl font-bold transition-all shadow-md ${isEnrolled ? 'bg-red-500/10 text-red-500 border border-red-500/30 hover:bg-red-500/20' : 'gradient-brand text-white hover:shadow-lg hover:-translate-y-0.5'}`}
                  >
-                   {enrolling ? 'Processing...' : isEnrolled ? 'Unenroll' : 'Start Learning Path'}
+                    {enrolling ? 'Processing...' : isEnrolled ? (isOwner ? 'Delete Learning Path' : 'Unenroll') : 'Start Learning Path'}
                  </button>
                 )}
              </div>

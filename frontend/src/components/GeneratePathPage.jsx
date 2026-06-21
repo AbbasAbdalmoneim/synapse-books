@@ -86,8 +86,7 @@ const GeneratePathPage = ({ onBack, onBookSelect, onNotify, onNavigate }) => {
   const [formData, setFormData] = useState({
     topic: '',
     difficulty: 'beginner',
-    goal: '',
-    num_sections: 4
+    goal: ''
   });
   const [generatedPath, setGeneratedPath] = useState(null);
   const [loadingMessage, setLoadingMessage] = useState('');
@@ -122,8 +121,7 @@ const GeneratePathPage = ({ onBack, onBookSelect, onNotify, onNavigate }) => {
         body: JSON.stringify({
           topic: formData.topic.trim(),
           difficulty: formData.difficulty,
-          goal: formData.goal.trim() || undefined,
-          num_sections: formData.num_sections
+          goal: formData.goal.trim() || undefined
         })
       });
 
@@ -240,24 +238,6 @@ const GeneratePathPage = ({ onBack, onBookSelect, onNotify, onNavigate }) => {
                   rows={3}
                   className="w-full bg-bg border border-border rounded-xl px-5 py-4 text-text placeholder:text-text3 focus:outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-600 transition-all resize-none"
                 />
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-sm font-bold text-text uppercase tracking-wider">
-                  Number of Sections: <span className="text-purple-600">{formData.num_sections}</span>
-                </label>
-                <input
-                  type="range"
-                  min="2"
-                  max="6"
-                  value={formData.num_sections}
-                  onChange={e => setFormData({ ...formData, num_sections: parseInt(e.target.value) })}
-                  className="w-full h-2 bg-bg3 rounded-full appearance-none cursor-pointer accent-purple-600"
-                />
-                <div className="flex justify-between text-xs text-text3">
-                  <span>2</span>
-                  <span>6</span>
-                </div>
               </div>
 
               <button

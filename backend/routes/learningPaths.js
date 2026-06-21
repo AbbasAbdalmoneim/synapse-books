@@ -170,7 +170,7 @@ router.get('/:id', authenticate, async (req, res, next) => {
 
 router.post('/generate', authenticate, async (req, res, next) => {
   try {
-    const { topic, difficulty, goal, num_sections } = req.body;
+    const { topic, difficulty, goal } = req.body;
 
     if (!topic || !difficulty) {
       return res.status(400).json({ error: 'topic and difficulty are required' });
@@ -180,8 +180,6 @@ router.post('/generate', authenticate, async (req, res, next) => {
     if (!validDifficulties.includes(difficulty)) {
       return res.status(400).json({ error: 'difficulty must be beginner, intermediate, or advanced' });
     }
-
-    const sectionsCount = Math.min(Math.max(parseInt(num_sections) || 4, 2), 6);
 
     const { data: books, error: booksError } = await supabaseAdmin
       .from('books')
@@ -218,7 +216,7 @@ Rules:
     }
   ]
 }
-- Create exactly ${sectionsCount} sections.
+- Create between 2 and 6 sections, choosing the number that best fits the topic depth.
 - Each section should have 1-4 books.
 - Order sections and books within sections in a logical learning progression (foundations first, advanced later).
 - Return ONLY the JSON, no other text or markdown.`;
@@ -243,6 +241,8 @@ ${catalog}`;
     if (!parsed.title || !parsed.sections || !Array.isArray(parsed.sections)) {
       return res.status(500).json({ error: 'AI response missing required fields. Please try again.' });
     }
+
+    const sectionsCount = parsed.sections.length;
 
     const { data: newPath, error: pathInsertError } = await supabaseAdmin
       .from('learning_paths')
@@ -388,6 +388,24 @@ router.post('/:id/enroll', authenticate, async (req, res, next) => {
 router.delete('/:id/unenroll', authenticate, async (req, res, next) => {
   try {
     const { id } = req.params;
+
+    const { data: path, error: pathFetchError } = await supabaseAdmin
+      .from('learning_paths')
+      .select('is_ai_generated, user_id')
+      .eq('id', id)
+      .single();
+
+    if (pathFetchError) throw pathFetchError;
+
+    if (path.is_ai_generated && (path.user_id === req.user.id || req.user.role === 'admin')) {
+      await supabaseAdmin.from('learning_path_books').delete().eq('path_id', id);
+      await supabaseAdmin.from('learning_path_sections').delete().eq('path_id', id);
+      await supabaseAdmin.from('user_learning_paths').delete().eq('path_id', id);
+      await supabaseAdmin.from('learning_paths').delete().eq('id', id);
+
+      return res.json({ success: true, deleted: true });
+    }
+
     const { error } = await supabaseAdmin
       .from('user_learning_paths')
       .delete()
