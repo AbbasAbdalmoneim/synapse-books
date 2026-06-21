@@ -101,8 +101,11 @@ USING (auth.uid() = user_id);
 --   2. Change these policies to use a different ownership model (e.g., created_by).
 -- See tables.sql for the current table definition.
 
-CREATE POLICY "paths_select_own" ON public.learning_paths
-    FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "paths_select_all_non_ai" ON public.learning_paths
+    FOR SELECT USING (is_ai_generated = false);
+
+CREATE POLICY "paths_select_own_ai" ON public.learning_paths
+    FOR SELECT USING (auth.uid() = user_id AND is_ai_generated = true);
 
 CREATE POLICY "paths_insert_own" ON public.learning_paths
     FOR INSERT WITH CHECK (auth.uid() = user_id);
@@ -117,11 +120,19 @@ CREATE POLICY "paths_delete_own" ON public.learning_paths
 -- LEARNING PATH BOOKS
 -- ═══════════════════════════════════════════════════════════
 
-CREATE POLICY "path_books_select_own" ON public.learning_path_books
+CREATE POLICY "path_books_select_all_non_ai" ON public.learning_path_books
     FOR SELECT USING (
         EXISTS (
             SELECT 1 FROM public.learning_paths lp
-            WHERE lp.id = path_id AND lp.user_id = auth.uid()
+            WHERE lp.id = path_id AND lp.is_ai_generated = false
+        )
+    );
+
+CREATE POLICY "path_books_select_own_ai" ON public.learning_path_books
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM public.learning_paths lp
+            WHERE lp.id = path_id AND lp.user_id = auth.uid() AND lp.is_ai_generated = true
         )
     );
 
@@ -129,7 +140,21 @@ CREATE POLICY "path_books_select_own" ON public.learning_path_books
 -- LEARNING PATH SECTIONS
 -- ═══════════════════════════════════════════════════════════
 
-CREATE POLICY "sections_select_all" ON public.learning_path_sections FOR SELECT USING (true);
+CREATE POLICY "sections_select_all_non_ai" ON public.learning_path_sections
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM public.learning_paths lp
+            WHERE lp.id = path_id AND lp.is_ai_generated = false
+        )
+    );
+
+CREATE POLICY "sections_select_own_ai" ON public.learning_path_sections
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM public.learning_paths lp
+            WHERE lp.id = path_id AND lp.user_id = auth.uid() AND lp.is_ai_generated = true
+        )
+    );
 
 -- ═══════════════════════════════════════════════════════════
 -- USER BOOK PROGRESS

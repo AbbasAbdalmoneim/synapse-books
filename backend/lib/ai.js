@@ -65,16 +65,21 @@ async function resolveProvider(requestedProvider, _requestedModel) {
 async function tryModels(client, messages, models, createOptions) {
   let lastError;
   for (const model of models) {
+    const t0 = Date.now();
+    console.log(`[AI] → ${model} sending ${messages.length} messages at ${new Date(t0).toISOString()}`);
     try {
       const completion = await client.chat.completions.create({
         messages,
         model,
         ...createOptions,
       });
+      const elapsed = ((Date.now() - t0) / 1000).toFixed(2);
+      console.log(`[AI] ← ${model} replied in ${elapsed}s (${completion.choices?.[0]?.finish_reason || '?'})`);
       return { completion, model };
     } catch (error) {
+      const elapsed = ((Date.now() - t0) / 1000).toFixed(2);
       lastError = error;
-      console.warn(`Model ${model} failed (${error.status || 'network'}), trying next...`);
+      console.warn(`[AI] ✗ ${model} failed after ${elapsed}s (${error.status || 'network'}), trying next...`);
     }
   }
   throw lastError || new Error('All models exhausted');
@@ -106,6 +111,9 @@ const ai = {
     }
 
     let lastError;
+    const reqId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const overallT0 = Date.now();
+    console.log(`[AI:${reqId}] chat request — provider:${providerName} temperature:${temperature}`);
     for (const fallbackProvider of PROVIDER_ORDER) {
       try {
         const fallbackModels = getModels(fallbackProvider);
@@ -116,10 +124,12 @@ const ai = {
         } catch {
           content = { answer: completion.choices[0].message.content, found_in_books: false };
         }
+        const totalElapsed = ((Date.now() - overallT0) / 1000).toFixed(2);
+        console.log(`[AI:${reqId}] chat done — ${totalElapsed}s total, provider:${fallbackProvider} model:${model}`);
         return { content, provider: fallbackProvider, model, switched: fallbackProvider !== providerName };
       } catch (error) {
         lastError = error;
-        console.warn(`${fallbackProvider} failed (${error.status || 'network'}), trying next provider...`);
+        console.warn(`[AI:${reqId}] ${fallbackProvider} failed (${error.status || 'network'}), trying next provider...`);
       }
     }
     throw lastError || new Error('All AI providers exhausted');
@@ -152,14 +162,19 @@ const ai = {
     }
 
     let lastError;
+    const reqId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const overallT0 = Date.now();
+    console.log(`[AI:${reqId}] chatStream request — provider:${providerName} temperature:${temperature}`);
     for (const fallbackProvider of PROVIDER_ORDER) {
       try {
         const fallbackModels = getModels(fallbackProvider);
         const { stream, model } = await makeStream(fallbackProvider, fallbackModels);
+        const totalElapsed = ((Date.now() - overallT0) / 1000).toFixed(2);
+        console.log(`[AI:${reqId}] chatStream started — ${totalElapsed}s to first byte, provider:${fallbackProvider} model:${model}`);
         return { stream, provider: fallbackProvider, model, switched: fallbackProvider !== providerName };
       } catch (error) {
         lastError = error;
-        console.warn(`${fallbackProvider} stream failed (${error.status || 'network'}), trying next provider...`);
+        console.warn(`[AI:${reqId}] ${fallbackProvider} stream failed (${error.status || 'network'}), trying next provider...`);
       }
     }
     throw lastError || new Error('All AI providers exhausted');
