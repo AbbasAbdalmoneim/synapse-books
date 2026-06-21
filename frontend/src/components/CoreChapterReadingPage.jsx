@@ -909,6 +909,26 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     setIsEditingNote(true);
   };
 
+  const handleDeleteNote = async (noteId, e) => {
+    e.stopPropagation();
+    const token = localStorage.getItem('synapse_token');
+    try {
+      const res = await apiFetch(`/api/notes/${noteId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setBookNotes(prev => prev.filter(n => n.id !== noteId));
+        if (currentNoteId === noteId) {
+          setCurrentNoteId(null);
+          setIsEditingNote(false);
+        }
+      }
+    } catch (err) {
+      console.error('Error deleting note', err);
+    }
+  };
+
   const handleOpenNote = (note) => {
     setCurrentNoteId(note.id);
     try {
@@ -1778,13 +1798,21 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                         } catch { body = String(n.content); }
 
                         return (
-                          <div key={n.id} onClick={() => handleOpenNote(n)} className="p-4 bg-bg2 border border-border rounded-xl cursor-pointer hover:border-accent/50 transition-all">
+                          <div key={n.id} onClick={() => handleOpenNote(n)} className="p-4 bg-bg2 border border-border rounded-xl cursor-pointer hover:border-accent/50 transition-all group">
                             <div className="flex flex-col">
                               {title && <h4 className="text-sm font-bold text-gray-100 truncate">{title}</h4>}
                               {body && <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{body}</p>}
                               {!title && !body && <p className="text-xs text-text3 italic">Empty note</p>}
                             </div>
-                            <p className="text-[10px] text-text3 mt-2">{new Date(n.updated_at).toLocaleString()}</p>
+                            <div className="flex items-center justify-between mt-2">
+                              <p className="text-[10px] text-text3">{new Date(n.updated_at).toLocaleString()}</p>
+                              <button
+                                onClick={(e) => handleDeleteNote(n.id, e)}
+                                className="opacity-0 group-hover:opacity-100 w-7 h-7 rounded-lg flex items-center justify-center text-text3 hover:text-red-500 hover:bg-red-500/10 transition-all"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
                         );
                       })
