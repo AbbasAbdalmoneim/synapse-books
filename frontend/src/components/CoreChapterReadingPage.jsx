@@ -937,6 +937,19 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     );
   }
 
+  const getExpectedWidth = () => {
+    const width = containerWidth || (typeof window !== 'undefined' ? window.innerWidth - 32 : 800);
+    if (spreadMode) {
+      const singlePageWidth = Math.min((width - 48) / 2, 550);
+      const hasNextPage = !numPages || pageNumber < numPages;
+      const totalWidth = hasNextPage ? (singlePageWidth * 2 + 17) : singlePageWidth;
+      return `${totalWidth * scale}px`;
+    } else {
+      const pageWidth = width > 800 ? 800 : width - 32;
+      return `${pageWidth * scale}px`;
+    }
+  };
+
   return (
     <div 
       ref={readerContainerRef}
@@ -1169,6 +1182,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               onTouchEnd={handleTouchEnd}
               className={`transition-shadow duration-500 relative ${isFocusMode ? 'shadow-none border-none' : 'shadow-2xl border border-border'} bg-white`} 
               style={{ 
+                width: getExpectedWidth(),
                 minWidth: 'min-content',
                 filter: readerTheme === 'dark' ? 'invert(0.9) hue-rotate(180deg)' : 'none'
               }}
