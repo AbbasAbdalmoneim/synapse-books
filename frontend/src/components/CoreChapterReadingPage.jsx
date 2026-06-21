@@ -82,6 +82,9 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     const observer = new ResizeObserver(entries => {
       for (let entry of entries) {
         setContainerWidth(entry.contentRect.width);
+        if (entry.contentRect.width < 768) {
+          setSpreadMode(false);
+        }
       }
     });
     if (pdfWrapperRef.current) observer.observe(pdfWrapperRef.current);
@@ -164,7 +167,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   
   const [numPages, setNumPages] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
-  const [scale, setScale] = useState(1.2);
+  const [scale, setScale] = useState(1.0);
   const [editingZoom, setEditingZoom] = useState(false);
 
   useEffect(() => {
@@ -973,13 +976,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <span className="font-medium text-sm hidden sm:inline">Back</span>
               </button>
               <div className="w-px h-5 bg-border/50 hidden sm:block" />
-              <button 
-                onClick={toggleBookmark}
-                className={`flex items-center gap-1 lg:gap-2 p-2 sm:p-0 rounded-lg sm:rounded-none hover:bg-bg3 sm:hover:bg-transparent transition-colors ${bookmarks.includes(pageNumber) ? 'text-accent' : 'text-text2 hover:text-accent'}`}
-              >
-                <Bookmark className="w-4 h-4" fill={bookmarks.includes(pageNumber) ? 'currentColor' : 'none'} />
-                <span className="font-medium text-sm hidden sm:inline">Bookmark</span>
-              </button>
               <button onClick={() => setShowBookmarksSidebar(!showBookmarksSidebar)} className={`flex items-center gap-1 lg:gap-2 p-2 sm:p-0 rounded-lg sm:rounded-none hover:bg-bg3 sm:hover:bg-transparent transition-colors ${showBookmarksSidebar ? 'text-accent' : 'text-text2 hover:text-accent'}`}>
                 <List className="w-4 h-4" />
                 <span className="font-medium text-sm hidden sm:inline">Bookmarks</span>
@@ -1054,6 +1050,20 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <Terminal className="w-4 h-4" />
                 <span className="hidden sm:inline">Tools</span>
                 <span className="sm:hidden">Tools</span>
+              </button>
+              <button 
+                onClick={toggleBookmark}
+                className={`group flex items-center p-2 rounded-xl bg-bg border transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] overflow-hidden w-8 h-8 lg:w-10 lg:h-10 hover:w-[155px] lg:hover:w-[165px] hover:shadow-sm shrink-0 ${
+                  bookmarks.includes(pageNumber) 
+                    ? 'border-accent/50 bg-accent-soft/30 text-accent' 
+                    : 'border-border text-text2 hover:text-accent hover:border-accent/30'
+                }`}
+                title={bookmarks.includes(pageNumber) ? "Remove Bookmark" : "Bookmark this page"}
+              >
+                <Bookmark className="w-4 h-4 lg:w-5 lg:h-5 shrink-0" fill={bookmarks.includes(pageNumber) ? 'currentColor' : 'none'} />
+                <span className="ml-2 text-[10px] lg:text-[11px] font-bold uppercase tracking-wider whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-75">
+                  Bookmark page
+                </span>
               </button>
               <button 
                 onClick={toggleFocusMode}
@@ -1180,7 +1190,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                   }
                 >
                   {spreadMode ? (
-                    <div className="flex gap-0 justify-center">
+                    <div key={`spread-${pageNumber}`} className="flex gap-0 justify-center animate-fade-slide-up">
                       <Page
                         pageNumber={pageNumber}
                         scale={scale}
@@ -1208,17 +1218,19 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                       )}
                     </div>
                   ) : (
-                    <Page 
-                      pageNumber={pageNumber} 
-                      scale={scale}
-                      width={containerWidth ? (containerWidth > 800 ? 800 : containerWidth - 32) : undefined}
-                      onLoadSuccess={() => {
-                        if (pdfViewerRef.current) pdfViewerRef.current.style.minHeight = 'auto';
-                      }}
-                      renderTextLayer={true}
-                      renderAnnotationLayer={true}
-                      className="bg-white"
-                    />
+                    <div key={`single-${pageNumber}`} className="flex justify-center animate-fade-slide-up">
+                      <Page 
+                        pageNumber={pageNumber} 
+                        scale={scale}
+                        width={containerWidth ? (containerWidth > 800 ? 800 : containerWidth - 32) : undefined}
+                        onLoadSuccess={() => {
+                          if (pdfViewerRef.current) pdfViewerRef.current.style.minHeight = 'auto';
+                        }}
+                        renderTextLayer={true}
+                        renderAnnotationLayer={true}
+                        className="bg-white"
+                      />
+                    </div>
                   )}
                 </Document>
               )}
@@ -1244,7 +1256,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <button
                   onClick={toggleSpread}
                   disabled={!numPages || numPages <= 1}
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all border ${
+                  className={`hidden md:flex w-10 h-10 rounded-xl items-center justify-center transition-all border ${
                     spreadMode
                       ? 'bg-accent text-white border-accent shadow-sm'
                       : 'bg-bg text-text2 hover:text-accent border-border hover:shadow-md'
