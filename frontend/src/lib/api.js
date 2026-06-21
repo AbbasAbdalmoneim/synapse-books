@@ -35,10 +35,13 @@ export async function apiFetch(path, options = {}) {
     headers,
   });
 
-  // If the server says our token is invalid, clear it
-  // (fetchUser in AuthContext handles the state cleanup gracefully)
+  // If the server says our token is invalid, clear it and reload
   if (res.status === 401) {
     localStorage.removeItem('synapse_token');
+    // Only reload if we thought we were logged in
+    if (token) {
+      window.location.reload();
+    }
   }
 
   return res;
