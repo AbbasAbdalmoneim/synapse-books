@@ -160,7 +160,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [chatInput, setChatInput] = useState('');
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [chatHistoryLoaded, setChatHistoryLoaded] = useState(false);
-  const [chatProvider, setChatProvider] = useState(() => localStorage.getItem('chat_provider') || 'groq');
+  const [chatProvider, setChatProvider] = useState(() => localStorage.getItem('chat_provider') || 'qwen');
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
   const loadingTimerRef = useRef(null);
   const [notes, setNotes] = useState('[]');
@@ -675,7 +675,11 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     };
   }, [bookId]);
 
-  // Fetch note for the current book
+  const [bookNotes, setBookNotes] = React.useState([]);
+  const [currentNoteId, setCurrentNoteId] = React.useState(null);
+  const [isEditingNote, setIsEditingNote] = React.useState(false);
+
+  // Fetch notes for the current book
   React.useEffect(() => {
     if (!bookId) return;
     const token = localStorage.getItem('synapse_token');
@@ -686,14 +690,10 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     })
     .then(res => res.json())
     .then(data => {
-      if (data.note && data.note.content) {
-        editor.replaceBlocks(editor.document, data.note.content);
-      } else {
-        editor.replaceBlocks(editor.document, [{ type: "paragraph", content: "" }]);
-      }
+      setBookNotes(data.notes || []);
     })
     .catch(err => console.error('Error fetching note', err));
-  }, [bookId, editor]);
+  }, [bookId]);
 
   const handleNotesChange = () => {
     if (noteSaveTimerRef.current) {
@@ -701,6 +701,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     }
 
     noteSaveTimerRef.current = setTimeout(async () => {
+      if (!currentNoteId) return;
       const content = editor.document;
       setIsSavingNote(true);
       const token = localStorage.getItem('synapse_token');
@@ -708,14 +709,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           setIsSavingNote(false);
           return;
       }
-
-      let currentChapter = book?.chapters?.find(ch => pageNumber >= ch.page_start && pageNumber <= ch.page_end) || null;
-      if (!currentChapter && book?.chapters?.length > 0) {
-        currentChapter = [...book.chapters].reverse().find(ch => pageNumber >= ch.page_start) || book.chapters[0];
-      }
-      const chapterId = currentChapter ? currentChapter.id : null;
-      const chapterTitle = currentChapter ? currentChapter.title : null;
-      const bookTitle = book ? book.title : null;
 
       try {
         await apiFetch(`/api/notes`, {
@@ -725,19 +718,52 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
             'Authorization': `Bearer ${token}` 
           },
           body: JSON.stringify({ 
+            noteId: currentNoteId,
             bookId, 
-            bookTitle,
-            chapterId,
-            chapterTitle,
+            bookTitle: book?.title,
             content 
           })
         });
+        setBookNotes(prev => prev.map(n => n.id === currentNoteId ? { ...n, content, updated_at: new Date() } : n));
       } catch (err) {
         console.error('Error saving note', err);
       } finally {
         setIsSavingNote(false);
       }
     }, 1000);
+  };
+
+  const handleCreateNewNote = async () => {
+    setIsSavingNote(true);
+    const token = localStorage.getItem('synapse_token');
+    try {
+      const res = await apiFetch(`/api/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ 
+          bookId, 
+          bookTitle: book?.title,
+          content: [{ type: "paragraph", content: "" }]
+        })
+      });
+      const data = await res.json();
+      if (data.note) {
+        setBookNotes(prev => [data.note, ...prev]);
+        setCurrentNoteId(data.note.id);
+        editor.replaceBlocks(editor.document, data.note.content || [{ type: "paragraph", content: "" }]);
+        setIsEditingNote(true);
+      }
+    } catch(err) {
+      console.error(err);
+    } finally {
+      setIsSavingNote(false);
+    }
+  };
+
+  const handleOpenNote = (note) => {
+    setCurrentNoteId(note.id);
+    editor.replaceBlocks(editor.document, note.content || [{ type: "paragraph", content: "" }]);
+    setIsEditingNote(true);
   };
 
   if (isLoading) {
@@ -1144,6 +1170,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
+
               </div>
 
               <div
@@ -1282,18 +1309,22 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 <div className="flex items-center justify-center gap-3 flex-wrap">
                   <button
                     onClick={() => {
-                      const next = chatProvider === 'groq' ? 'openrouter' : 'groq';
+                      const cycle = ['qwen', 'groq', 'openrouter'];
+                      const idx = cycle.indexOf(chatProvider);
+                      const next = cycle[(idx + 1) % cycle.length];
                       setChatProvider(next);
                       localStorage.setItem('chat_provider', next);
                     }}
                     className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-[0.08em] transition-all border ${
                       chatProvider === 'groq'
                         ? 'bg-yellow-500/10 border-yellow-500/20 text-yellow-600'
+                        : chatProvider === 'qwen'
+                        ? 'bg-orange-500/10 border-orange-500/20 text-orange-600'
                         : 'bg-blue-500/10 border-blue-500/20 text-blue-600'
                     }`}
                   >
                     <Zap className="w-3 h-3" />
-                    {chatProvider === 'groq' ? 'Groq' : 'OpenRouter'}
+                    {chatProvider === 'groq' ? 'Groq' : chatProvider === 'qwen' ? 'Qwen' : 'OpenRouter'}
                   </button>
                   <div className="flex items-center gap-1.5 opacity-40">
                     <Sparkles className="w-3 h-3 text-accent" />
@@ -1306,18 +1337,57 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           
           {activeTab === 'Notes' && (
             <div className="flex-1 p-6 flex flex-col h-full bg-bg relative">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-display text-lg font-bold text-text">Your Notes</h3>
-                {isSavingNote && <span className="text-xs text-text3 flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></div> Saving...</span>}
-              </div>
-              <div className="flex-1 overflow-y-auto bg-bg border border-border rounded-2xl p-2 shadow-inner">
-                <BlockNoteView 
-                  editor={editor} 
-                  onChange={handleNotesChange}
-                  theme="light"
-                  className="min-h-full"
-                />
-              </div>
+              {isEditingNote ? (
+                <>
+                  <div className="flex items-center justify-between mb-4">
+                    <button onClick={() => setIsEditingNote(false)} className="text-text3 hover:text-text flex items-center gap-1 text-sm font-medium">
+                      <ChevronLeft className="w-4 h-4" /> Back to Notes
+                    </button>
+                    {isSavingNote && <span className="text-xs text-text3 flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></div> Saving...</span>}
+                  </div>
+                  <div className="flex-1 overflow-y-auto bg-bg border border-border rounded-2xl p-2 shadow-inner">
+                    <BlockNoteView 
+                      editor={editor} 
+                      onChange={handleNotesChange}
+                      theme="light"
+                      className="min-h-full"
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-display text-lg font-bold text-text">Your Notes</h3>
+                    <button onClick={handleCreateNewNote} className="px-3 py-1.5 bg-accent text-white text-sm font-bold rounded-lg hover:bg-accent/90 transition-all">
+                      + New Note
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-y-auto space-y-3">
+                    {bookNotes.length === 0 ? (
+                      <div className="text-center text-text3 py-10 text-sm">No notes yet. Create one!</div>
+                    ) : (
+                      bookNotes.map(n => {
+                        let previewText = "Empty note";
+                        try {
+                          if (Array.isArray(n.content)) {
+                            previewText = n.content.map(b => (b.content || []).map(c => c.text).join('')).join(' ').trim() || "Empty note";
+                          } else if (typeof n.content === 'string') {
+                            const parsed = JSON.parse(n.content);
+                            previewText = parsed.map(b => (b.content || []).map(c => c.text).join('')).join(' ').trim() || "Empty note";
+                          }
+                        } catch(e) { previewText = String(n.content); }
+
+                        return (
+                          <div key={n.id} onClick={() => handleOpenNote(n)} className="p-4 bg-bg2 border border-border rounded-xl cursor-pointer hover:border-accent/50 transition-all">
+                            <p className="text-sm text-text line-clamp-2">{previewText}</p>
+                            <p className="text-[10px] text-text3 mt-2">{new Date(n.updated_at).toLocaleString()}</p>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           )}
 

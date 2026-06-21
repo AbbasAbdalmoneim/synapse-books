@@ -133,28 +133,15 @@ const PageWrapper = () => {
       setIsDarkMode(newTheme);
     };
 
-    if (document.startViewTransition && e && e.clientX) {
-      const x = e.clientX;
-      const y = e.clientY;
-      const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    if (document.startViewTransition) {
+      document.documentElement.classList.add('theme-transitioning');
 
       const transition = document.startViewTransition(() => {
         flushSync(() => applyTheme());
       });
 
-      transition.ready.then(() => {
-        const clipPath = [
-          `circle(0px at ${x}px ${y}px)`,
-          `circle(${endRadius}px at ${x}px ${y}px)`
-        ];
-        document.documentElement.animate(
-          { clipPath: newTheme ? clipPath : [...clipPath].reverse() },
-          {
-            duration: 500,
-            easing: 'ease-in-out',
-            pseudoElement: newTheme ? '::view-transition-new(root)' : '::view-transition-old(root)'
-          }
-        );
+      transition.finished.then(() => {
+        document.documentElement.classList.remove('theme-transitioning');
       });
     } else {
       applyTheme();
@@ -338,7 +325,7 @@ const PageWrapper = () => {
     pages.push(
       { name: 'Reading', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <CoreChapterReadingPage bookId={selectedBookId} onBack={() => handleBack('Library')} /> },
       { name: 'Settings', icon: <Settings className="w-4 h-4" />, component: <AccountSettingsPage isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} onNavigate={navigate} /> },
-      { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <BookInfoPage bookId={selectedBookId} onBack={() => handleBack('Library')} onStartReading={() => navigateTo('Reading', selectedBookId)} onNavigate={navigateTo} /> },
+      { name: 'Book Info', icon: <BookOpen className="w-4 h-4" />, hidden: true, component: <BookInfoPage bookId={selectedBookId} onBack={() => navigateTo('Library')} onStartReading={() => navigateTo('Reading', selectedBookId)} onNavigate={navigateTo} /> },
       { name: 'Post Detail', icon: <MessageSquare className="w-4 h-4" />, hidden: true, component: <PostDetailsPage postId={selectedPostId} onBack={() => handleBack('Community')} onNavigate={navigateTo} /> },
       { name: 'Create Post', icon: <PlusSquare className="w-4 h-4" />, hidden: true, component: <CreatePostPage onBack={() => handleBack('Community')} onNavigate={navigateTo} /> },
       { name: 'Learning Path', icon: <Map className="w-4 h-4" />, hidden: true, component: <LearningPathPage pathId={selectedLearningPathId} onBack={() => handleBack('Learning Paths')} onBookSelect={(bookId) => navigateTo('Book Info', bookId)} /> },

@@ -22,6 +22,7 @@ const analyticsRoutes = require('./routes/analytics');
 const uploadRoutes = require('./routes/upload');
 const notificationsRoutes = require('./routes/notifications');
 const ttsRoutes = require('./routes/tts');
+const contactRoutes = require('./routes/contact');
 const { supabaseAdmin } = require('./lib/supabase');
 const { authenticate } = require('./middleware/authenticate');
 const { requireAdmin } = require('./middleware/requireAdmin');
@@ -97,6 +98,7 @@ app.use('/api/quizzes', quizzesRoutes);
 app.use('/api/community/posts', communityRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/visit', visitRoutes);
+app.use('/api/contact', contactRoutes);
 app.use('/api/admin/analytics', authenticate, requireAdmin, analyticsRoutes);
 app.use('/api', uploadRoutes);
 app.use('/api/notifications', notificationsRoutes);
@@ -154,6 +156,48 @@ cron.schedule('0 14 * * *', async () => {
     console.log(`Reading reminders: ${userIds.length} eligible, ${[...alreadyNotified].filter(id => userIds.includes(id)).length} already notified`);
   } catch (err) {
     console.error('Reading reminder cron error:', err);
+  }
+});
+
+// ── Notification Cron: Weekly progress reports ───────────────
+cron.schedule('0 9 * * 1', async () => {
+  try {
+    const lastWeek = new Date();
+    lastWeek.setDate(lastWeek.getDate() - 7);
+    const lastWeekStr = lastWeek.toISOString();
+
+    const { data: xpLogs } = await supabaseAdmin
+      .from('xp_transactions')
+      .select('user_id, total')
+      .eq('source', 'reading')
+      .gte('created_at', lastWeekStr);
+
+    if (!xpLogs || xpLogs.length === 0) return;
+
+    const xpByUser = {};
+    for (const log of xpLogs) {
+      xpByUser[log.user_id] = (xpByUser[log.user_id] || 0) + log.total;
+    }
+
+    const rawIds = Object.keys(xpByUser);
+    const userIds = await getUsersWithCategoryEnabled(rawIds, 'progress');
+
+    if (userIds.length === 0) return;
+
+    for (const userId of userIds) {
+      await createNotification({
+        userId,
+        category: 'progress',
+        skipPrefCheck: true,
+        type: 'weekly_report',
+        title: '📊 Weekly Progress Report',
+        body: `Great job! You earned ${xpByUser[userId]} reading XP this past week. Keep the momentum going!`,
+      });
+    }
+
+    console.log(`Weekly progress reports sent: ${userIds.length}`);
+  } catch (err) {
+    console.error('Weekly progress cron error:', err);
   }
 });
 

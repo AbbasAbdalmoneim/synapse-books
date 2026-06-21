@@ -7,7 +7,7 @@ const router = express.Router();
 // GET /api/notes
 router.get('/', authenticate, async (req, res) => {
     try {
-        const { data, error } = await supabase
+        const { data, error } = await supabaseAdmin
             .from('notes')
             .select('*')
             .eq('user_id', req.user.id)
@@ -25,14 +25,14 @@ router.get('/', authenticate, async (req, res) => {
 router.get('/:bookId', authenticate, async (req, res) => {
     try {
         const { bookId } = req.params;
-        const { data, error } = await supabase
+        const { data, error } = await supabaseAdmin
             .from('notes')
             .select('*')
             .eq('user_id', req.user.id)
             .eq('book_id', bookId);
 
         if (error) throw error;
-        res.json({ note: data.length > 0 ? data[0] : null });
+        res.json({ notes: data });
     } catch (err) {
         console.error('Error fetching note:', err);
         res.status(500).json({ error: err.message });
@@ -43,11 +43,19 @@ router.get('/:bookId', authenticate, async (req, res) => {
 router.post('/', authenticate, async (req, res) => {
     try {
         const { bookId, bookTitle, chapterId, chapterTitle, content } = req.body;
-        const { data: existing } = await supabase.from('notes')
+        
+        let query = supabase.from('notes')
             .select('id')
             .eq('user_id', req.user.id)
-            .eq('book_id', bookId)
-            .single();
+            .eq('book_id', bookId);
+
+        if (chapterId) {
+            query = query.eq('chapter_id', chapterId);
+        } else {
+            query = query.is('chapter_id', null);
+        }
+
+        const { data: existing } = await query.maybeSingle();
 
         let result;
         if (existing) {

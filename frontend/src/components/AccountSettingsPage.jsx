@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useToast } from '../context/ToastContext';
@@ -78,6 +79,9 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
 
   const [originalData, setOriginalData] = useState({});
   const [isSaving, setIsSaving] = useState(false);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [isEditingSecurity, setIsEditingSecurity] = useState(false);
+  const [isEditingPreferences, setIsEditingPreferences] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
@@ -160,9 +164,15 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
 
   const handleCancel = () => {
     setProfileData(originalData);
+    setIsEditingProfile(false);
   };
 
   const handleSave = async () => {
+    if (profileData.phone && !/^\+?[\d\s-]{7,15}$/.test(profileData.phone.trim())) {
+      addToast({ message: 'Please enter a valid phone number (7-15 digits)', type: 'error' });
+      return;
+    }
+
     setIsSaving(true);
     try {
       const interestsArray = profileData.interests.split(',').map(s => s.trim()).filter(Boolean);
@@ -189,6 +199,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
         throw new Error(errData.error || 'Failed to save profile');
       }
       setOriginalData(profileData);
+      setIsEditingProfile(false);
       await refreshUser();
     } catch (err) {
       console.error(err);
@@ -270,12 +281,29 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
     }
   };
 
-  const handleThemeToggle = async () => {
+  const handleThemeToggle = async (e) => {
     const newTheme = !isDarkMode;
-    setIsDarkMode(newTheme);
+
+    const applyTheme = () => {
+      setIsDarkMode(newTheme);
+    };
+
+    if (document.startViewTransition) {
+      document.documentElement.classList.add('theme-transitioning');
+
+      const transition = document.startViewTransition(() => {
+        flushSync(() => applyTheme());
+      });
+
+      transition.finished.then(() => {
+        document.documentElement.classList.remove('theme-transitioning');
+      });
+    } else {
+      applyTheme();
+    }
 
     try {
-      await apiFetch('/api/auth/profile', {
+      apiFetch('/api/auth/profile', {
         method: 'PUT',
         body: JSON.stringify({
           preferences: {
@@ -283,7 +311,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
             notifications: notifications
           }
         })
-      });
+      }).catch(err => console.error('Failed to sync theme preference:', err));
     } catch (err) {
       console.error('Failed to sync theme preference:', err);
     }
@@ -347,124 +375,209 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
         <div className="p-8 space-y-6 max-w-5xl">
           
           {/* Profile Section */}
-          <section ref={profileRef} className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm scroll-mt-24">
-            <h2 className="text-xl font-display font-bold text-text mb-6">Profile Information</h2>
-            
-            {/* Avatar Section */}
-            <div className="flex flex-col sm:flex-row items-start gap-6 mb-8 pb-8 border-b border-border">
-              <div className="relative group">
-                {profileData.avatar_url ? (
-                  <img src={profileData.avatar_url} alt="Profile" className="w-24 h-24 rounded-full shadow-md object-cover" />
-                ) : (
-                  <div className="w-24 h-24 rounded-full shadow-md bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center">
-                    <span className="text-3xl font-bold text-white uppercase">{profileData.full_name?.[0] || '?'}</span>
-                  </div>
-                )}
-                <button 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white shadow-lg hover:shadow-purple-500/30 transition-all transform group-hover:scale-110"
-                >
-                  <Camera className="w-4 h-4" />
+          <section ref={profileRef} className="bg-bg2 rounded-3xl p-10 sm:p-12 border border-border shadow-sm scroll-mt-24">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+              <h2 className="text-xl font-display font-bold text-text">Profile Information</h2>
+              {!isEditingProfile ? (
+                <button onClick={() => setIsEditingProfile(true)} className="px-5 py-2 bg-accent/10 text-accent hover:bg-accent hover:text-white rounded-xl text-sm font-bold transition-all border border-accent/20">
+                  Edit Profile
                 </button>
-              </div>
-              <div className="flex-1">
-                <p className="text-text font-semibold mb-2">Profile Photo</p>
-                <p className="text-text3 text-sm mb-4">Upload a photo from your device. Recommended: 400x400px.</p>
-                <div className="flex gap-3">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileSelect}
-                    className="hidden"
-                  />
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isUpdatingAvatar}
-                    className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-semibold text-sm hover:shadow-lg transition-all disabled:opacity-50 flex items-center gap-2"
-                  >
-                    {isUpdatingAvatar ? (
-                      <><Loader2 className="w-4 h-4 animate-spin" /> Uploading...</>
+              ) : (
+                <button onClick={() => setIsEditingProfile(false)} className="px-5 py-2 bg-bg3 text-text2 hover:text-text rounded-xl text-sm font-bold transition-all border border-border">
+                  Done Editing
+                </button>
+              )}
+            </div>
+            
+            {isEditingProfile ? (
+              <>
+                {/* Avatar Section */}
+                <div className="flex flex-col sm:flex-row items-start gap-6 mb-8 pb-8 border-b border-border">
+                  <div className="relative group">
+                    {profileData.avatar_url ? (
+                      <img src={profileData.avatar_url} alt="Profile" className="w-24 h-24 rounded-full shadow-md object-cover" />
                     ) : (
-                      <><Camera className="w-4 h-4" /> Upload new photo</>
+                      <div className="w-24 h-24 rounded-full shadow-md bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center">
+                        <span className="text-3xl font-bold text-white uppercase">{profileData.full_name?.[0] || '?'}</span>
+                      </div>
                     )}
-                  </button>
-                  <button 
-                    onClick={() => setIsDeleteModalOpen(true)}
-                    className="px-6 py-2.5 bg-bg3 hover:bg-border text-text2 rounded-xl font-medium text-sm transition-all"
-                  >
-                    Remove
-                  </button>
+                    <button 
+                      onClick={() => fileInputRef.current?.click()}
+                      className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white shadow-lg hover:shadow-purple-500/30 transition-all transform group-hover:scale-110"
+                    >
+                      <Camera className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-text font-semibold mb-2">Profile Photo</p>
+                    <p className="text-text3 text-sm mb-4">Upload a photo from your device. Recommended: 400x400px.</p>
+                    <div className="flex gap-3">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileSelect}
+                        className="hidden"
+                      />
+                      <button
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUpdatingAvatar}
+                        className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-semibold text-sm hover:shadow-lg transition-all disabled:opacity-50 flex items-center gap-2"
+                      >
+                        {isUpdatingAvatar ? (
+                          <><Loader2 className="w-4 h-4 animate-spin" /> Uploading...</>
+                        ) : (
+                          <><Camera className="w-4 h-4" /> Upload new photo</>
+                        )}
+                      </button>
+                      <button 
+                        onClick={() => setIsDeleteModalOpen(true)}
+                        className="px-6 py-2.5 bg-bg3 hover:bg-border text-text2 rounded-xl font-medium text-sm transition-all"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Form Fields */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {[
-                { key: 'full_name', label: 'Full Name', type: 'text' },
-                { key: 'email', label: 'Email Address', type: 'email' },
-                { key: 'username', label: 'Username', type: 'text' },
-                { key: 'phone', label: 'Phone Number', type: 'tel' },
-              ].map((field) => (
-                <div key={field.key}>
-                  <label className="block text-sm font-semibold text-text2 mb-2">{field.label}</label>
-                  <input 
-                    type={field.type} 
-                    value={profileData[field.key]}
-                    onChange={(e) => handleProfileChange(field.key, e.target.value)}
-                    className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all"
-                  />
+                {/* Form Fields */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {[
+                    { key: 'full_name', label: 'Full Name', type: 'text' },
+                    { key: 'email', label: 'Email Address', type: 'email' },
+                    { key: 'username', label: 'Username', type: 'text' },
+                    { key: 'phone', label: 'Phone Number', type: 'tel' },
+                  ].map((field) => (
+                    <div key={field.key}>
+                      <label className="block text-sm font-semibold text-text2 mb-2">{field.label}</label>
+                      <input 
+                        type={field.type} 
+                        value={profileData[field.key]}
+                        onChange={(e) => handleProfileChange(field.key, e.target.value)}
+                        className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all"
+                      />
+                    </div>
+                  ))}
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-semibold text-text mb-2">Bio</label>
+                    <textarea 
+                      rows="4" 
+                      value={profileData.bio}
+                      onChange={(e) => handleProfileChange('bio', e.target.value)}
+                      className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all resize-none leading-relaxed"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-semibold text-text mb-2">Interests (comma separated)</label>
+                    <input 
+                      type="text" 
+                      value={profileData.interests}
+                      onChange={(e) => handleProfileChange('interests', e.target.value)}
+                      placeholder="e.g. ai, web, data"
+                      className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-semibold text-text mb-2">Reading Level</label>
+                    <div className="relative">
+                      <select 
+                        value={profileData.reading_level}
+                        onChange={(e) => handleProfileChange('reading_level', e.target.value)}
+                        className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all appearance-none"
+                      >
+                        <option value="beginner">Beginner</option>
+                        <option value="intermediate">Intermediate</option>
+                        <option value="advanced">Advanced</option>
+                      </select>
+                      <ChevronDown className="w-5 h-5 absolute right-4 top-1/2 -translate-y-1/2 text-text3 pointer-events-none" />
+                    </div>
+                  </div>
                 </div>
-              ))}
-              <div className="md:col-span-2">
-                <label className="block text-sm font-semibold text-text mb-2">Bio</label>
-                <textarea 
-                  rows="4" 
-                  value={profileData.bio}
-                  onChange={(e) => handleProfileChange('bio', e.target.value)}
-                  className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all resize-none leading-relaxed"
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-sm font-semibold text-text mb-2">Interests (comma separated)</label>
-                <input 
-                  type="text" 
-                  value={profileData.interests}
-                  onChange={(e) => handleProfileChange('interests', e.target.value)}
-                  placeholder="e.g. ai, web, data"
-                  className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all"
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-sm font-semibold text-text mb-2">Reading Level</label>
-                <div className="relative">
-                  <select 
-                    value={profileData.reading_level}
-                    onChange={(e) => handleProfileChange('reading_level', e.target.value)}
-                    className="w-full px-4 py-3 bg-bg2 border border-border rounded-xl text-text focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent-light transition-all appearance-none"
-                  >
-                    <option value="beginner">Beginner</option>
-                    <option value="intermediate">Intermediate</option>
-                    <option value="advanced">Advanced</option>
-                  </select>
-                  <ChevronDown className="w-5 h-5 absolute right-4 top-1/2 -translate-y-1/2 text-text3 pointer-events-none" />
+              </>
+            ) : (
+              <div className="flex flex-col sm:flex-row items-start gap-8">
+                {/* Read-only Avatar */}
+                <div className="relative shrink-0">
+                 {profileData.avatar_url ? (
+                   <img src={profileData.avatar_url} alt="Profile" className="w-28 h-28 sm:w-32 sm:h-32 rounded-full shadow-md object-cover border-4 border-bg" />
+                 ) : (
+                   <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full shadow-md bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center border-4 border-bg">
+                     <span className="text-4xl sm:text-5xl font-bold text-white uppercase">{profileData.full_name?.[0] || '?'}</span>
+                   </div>
+                 )}
+                </div>
+                
+                <div className="flex-1 space-y-5 w-full">
+                  <div>
+                    <h3 className="text-2xl sm:text-3xl font-bold text-text font-display tracking-tight mb-1">{profileData.full_name || 'Anonymous User'}</h3>
+                    <p className="text-accent font-medium">@{profileData.username || 'username'}</p>
+                  </div>
+                  
+                  {profileData.bio && (
+                    <p className="text-text2 leading-relaxed bg-bg/50 p-4 rounded-xl border border-border/50 text-sm">{profileData.bio}</p>
+                  )}
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-8 gap-x-8 pt-4">
+                    <div>
+                      <p className="text-xs font-bold text-text3 uppercase tracking-widest mb-2">Email Address</p>
+                      <p className="text-text font-medium text-base truncate">{profileData.email || 'Not provided'}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-text3 uppercase tracking-widest mb-2">Phone Number</p>
+                      <p className="text-text font-medium text-base">{profileData.phone || 'Not provided'}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-text3 uppercase tracking-widest mb-2">Reading Level</p>
+                      <span className="px-3.5 py-1.5 bg-accent-soft text-accent rounded-lg text-sm font-bold capitalize inline-block">{profileData.reading_level || 'Beginner'}</span>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-text3 uppercase tracking-widest mb-2">Interests</p>
+                      <div className="flex flex-wrap gap-2.5 mt-1">
+                        {profileData.interests ? profileData.interests.split(',').map((interest, idx) => (
+                          <span key={idx} className="px-3 py-1.5 bg-bg3 text-text2 rounded-md text-sm font-semibold whitespace-nowrap">
+                            {interest.trim()}
+                          </span>
+                        )) : <span className="text-text3 italic text-sm">None added</span>}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </section>
 
           {/* Security Section */}
-          <section ref={securityRef} className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm scroll-mt-24">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-display font-bold text-text">Security & Password</h2>
-              <span className="px-3 py-1.5 bg-green-500/10 text-green-500 rounded-full text-xs font-bold border border-green-500/20 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Secure
-              </span>
+          <section ref={securityRef} className="bg-bg2 rounded-3xl p-10 sm:p-12 border border-border shadow-sm scroll-mt-24">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+              <div className="flex items-center gap-4">
+                <h2 className="text-xl font-display font-bold text-text">Security & Password</h2>
+                <span className="px-3 py-1.5 bg-green-500/10 text-green-500 rounded-full text-xs font-bold border border-green-500/20 flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Secure
+                </span>
+              </div>
+              {!isEditingSecurity ? (
+                <button onClick={() => setIsEditingSecurity(true)} className="px-5 py-2 bg-accent/10 text-accent hover:bg-accent hover:text-white rounded-xl text-sm font-bold transition-all border border-accent/20">
+                  Change Password
+                </button>
+              ) : (
+                <button onClick={() => setIsEditingSecurity(false)} className="px-5 py-2 bg-bg3 text-text2 hover:text-text rounded-xl text-sm font-bold transition-all border border-border">
+                  Done Editing
+                </button>
+              )}
             </div>
             
-            <div className="space-y-6">
+            {!isEditingSecurity ? (
+              <div className="flex items-center gap-4 py-2">
+                <div className="flex-1">
+                  <p className="text-text font-semibold text-lg mb-1">Password</p>
+                  <div className="flex items-center gap-2">
+                    <span className="text-text3 tracking-[0.25em] text-lg mt-1">••••••••••••••••</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-6">
               <div>
                 <label className="block text-sm font-semibold text-text2 mb-2">Current Password</label>
                 <div className="relative">
@@ -543,32 +656,48 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
                   {changingPassword ? 'Updating...' : 'Update Password'}
                 </button>
               </div>
-            </div>
-
-            <div className="mt-8 pt-8 border-t border-border">
-              <h3 className="text-lg font-display font-bold text-text mb-4">Two-Factor Authentication</h3>
-              <div className="flex flex-col sm:flex-row items-center justify-between p-4 bg-bg rounded-2xl border border-border gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-accent-soft flex items-center justify-center text-accent">
-                    <Smartphone className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="text-text font-semibold text-sm">Authenticator App</p>
-                    <p className="text-text3 text-xs">Use an app to generate verification codes for extra security</p>
-                  </div>
-                </div>
-                <button className="w-full sm:w-auto px-6 py-2 bg-bg2 hover:bg-bg text-text2 rounded-xl font-bold text-sm transition-all border border-border shadow-sm">
-                  Enable
-                </button>
               </div>
-            </div>
+            )}
           </section>
 
           {/* Preferences Section */}
-          <section ref={preferencesRef} className="bg-bg2 rounded-3xl p-8 border border-border shadow-sm scroll-mt-24">
-            <h2 className="text-xl font-display font-bold text-text mb-6">App Preferences & Notifications</h2>
+          <section ref={preferencesRef} className="bg-bg2 rounded-3xl p-10 sm:p-12 border border-border shadow-sm scroll-mt-24">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+              <h2 className="text-xl font-display font-bold text-text">App Preferences & Notifications</h2>
+              {!isEditingPreferences ? (
+                <button onClick={() => setIsEditingPreferences(true)} className="px-5 py-2 bg-accent/10 text-accent hover:bg-accent hover:text-white rounded-xl text-sm font-bold transition-all border border-accent/20">
+                  Edit Preferences
+                </button>
+              ) : (
+                <button onClick={() => setIsEditingPreferences(false)} className="px-5 py-2 bg-bg3 text-text2 hover:text-text rounded-xl text-sm font-bold transition-all border border-border">
+                  Done Editing
+                </button>
+              )}
+            </div>
             
-            <div className="space-y-6">
+            {!isEditingPreferences ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                 <div className="bg-bg p-6 rounded-2xl border border-border">
+                   <p className="text-[10px] font-bold text-text3 uppercase tracking-widest mb-3">Theme</p>
+                   <div className="flex items-center gap-3">
+                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isDarkMode ? 'bg-accent-soft text-accent' : 'bg-orange-500/10 text-orange-500'}`}>
+                       {isDarkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+                     </div>
+                     <p className="text-text font-bold text-lg">{isDarkMode ? 'Dark Mode' : 'Light Mode'}</p>
+                   </div>
+                 </div>
+                 <div className="bg-bg p-6 rounded-2xl border border-border">
+                   <p className="text-[10px] font-bold text-text3 uppercase tracking-widest mb-3">Notifications</p>
+                   <div className="flex flex-wrap gap-2">
+                     {notifications.progress && <span className="px-3 py-1.5 bg-accent/10 text-accent rounded-lg text-sm font-bold flex items-center gap-1.5"><BarChart3 className="w-3.5 h-3.5" /> Progress</span>}
+                     {notifications.push && <span className="px-3 py-1.5 bg-orange-500/10 text-orange-500 rounded-lg text-sm font-bold flex items-center gap-1.5"><Bell className="w-3.5 h-3.5" /> Push</span>}
+                     {notifications.community && <span className="px-3 py-1.5 bg-green-500/10 text-green-500 rounded-lg text-sm font-bold flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Community</span>}
+                     {!notifications.progress && !notifications.push && !notifications.community && <span className="text-text3 text-sm italic">All disabled</span>}
+                   </div>
+                 </div>
+              </div>
+            ) : (
+              <div className="space-y-6">
               <div>
                 <h3 className="text-lg font-display font-bold text-text mb-4">Appearance</h3>
                 <div className="flex items-center justify-between p-4 bg-bg rounded-2xl border border-border hover:border-border transition-all">
@@ -577,15 +706,15 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
                       {isDarkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
                     </div>
                     <div>
-                      <p className="text-text font-bold text-sm">Dark Mode</p>
-                      <p className="text-text3 text-[11px]">Toggle between light and dark theme</p>
+                      <p className="text-text font-bold text-base">Dark Mode</p>
+                      <p className="text-text3 text-sm mt-0.5">Toggle between light and dark theme</p>
                     </div>
                   </div>
                   <button 
                     onClick={handleThemeToggle}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isDarkMode ? 'bg-accent' : 'bg-bg3'}`}
+                    className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-accent/40 focus:ring-offset-2 focus:ring-offset-bg shadow-inner ${isDarkMode ? 'bg-accent' : 'bg-bg3 hover:bg-border'}`}
                   >
-                    <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-bg2 shadow ring-0 transition duration-200 ease-in-out ${isDarkMode ? 'translate-x-5' : 'translate-x-0'}`} />
+                    <span className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition-transform duration-300 ease-in-out ${isDarkMode ? 'translate-x-7' : 'translate-x-0'}`} />
                   </button>
                 </div>
               </div>
@@ -615,15 +744,15 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
                           <notif.icon className="w-5 h-5" />
                         </div>
                         <div>
-                          <p className="text-text font-bold text-sm">{notif.label}</p>
-                          <p className="text-text3 text-[11px]">{notif.desc}</p>
+                          <p className="text-text font-bold text-base">{notif.label}</p>
+                          <p className="text-text3 text-sm mt-0.5">{notif.desc}</p>
                         </div>
                       </div>
                       <button 
                         onClick={() => toggleNotification(notif.key)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${notifications[notif.key] ? toggleColor[notif.key] : 'bg-bg3'}`}
+                        className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-accent/40 focus:ring-offset-2 focus:ring-offset-bg shadow-inner ${notifications[notif.key] ? toggleColor[notif.key] : 'bg-bg3 hover:bg-border'}`}
                       >
-                        <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-bg2 shadow ring-0 transition duration-200 ease-in-out ${notifications[notif.key] ? 'translate-x-5' : 'translate-x-0'}`} />
+                        <span className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition-transform duration-300 ease-in-out ${notifications[notif.key] ? 'translate-x-7' : 'translate-x-0'}`} />
                       </button>
                     </div>
                     );
@@ -631,6 +760,7 @@ const AccountSettingsPage = ({ isDarkMode, setIsDarkMode, onNavigate }) => {
                 </div>
               </div>
             </div>
+            )}
           </section>
 
           {/* Action Row */}

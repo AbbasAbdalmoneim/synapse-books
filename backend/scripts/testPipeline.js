@@ -116,7 +116,7 @@ async function testPipeline(config) {
                 'Return ONLY JSON: {"chapters": ["Title 1", "Title 2"]}',
                 'Identify chapter titles from TOC:\n' + tocContext
             );
-            const chapterTitles = typeof aiResponse === 'string' ? JSON.parse(aiResponse).chapters : aiResponse.chapters;
+            const chapterTitles = Array.isArray(aiResponse.content?.chapters) ? aiResponse.content.chapters : [];
 
             let lastFoundPage = 0;
             for (const title of chapterTitles) {

@@ -68,16 +68,56 @@ const NotesPage = ({ onNavigate }) => {
 
   const noteToDelete = confirmDeleteId ? notes.find(n => n.id === confirmDeleteId) : null;
 
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredNotes = notes.filter(n => {
+    if (!searchQuery) return true;
+    const query = searchQuery.toLowerCase();
+    const titleMatch = (n.book_title || '').toLowerCase().includes(query);
+    
+    // Attempt to extract text for searching
+    let textContent = '';
+    try {
+      if (typeof n.content === 'string') {
+        if (n.content.trim().startsWith('[')) {
+          const parsed = JSON.parse(n.content);
+          textContent = parsed.map(b => (b.content || []).map(c => c.text).join('')).join(' ');
+        } else {
+          textContent = n.content;
+        }
+      } else if (Array.isArray(n.content)) {
+        textContent = n.content.map(b => (b.content || []).map(c => c.text).join('')).join(' ');
+      }
+    } catch(e) {}
+    
+    const contentMatch = textContent.toLowerCase().includes(query);
+    return titleMatch || contentMatch;
+  });
+
   return (
     <div className="flex-1 flex flex-col min-h-screen bg-bg">
       <div className="max-w-[1440px] w-full mx-auto px-6 lg:px-12 py-12">
-        <div className="flex items-center gap-4 mb-8">
-
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-yellow-500 to-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/20">
-            <FileText className="w-6 h-6 text-white" />
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-yellow-500 to-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/20">
+              <FileText className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <p className="text-sm md:text-base text-text3 font-medium">{notes.length} note{notes.length !== 1 ? 's' : ''} across your library</p>
+            </div>
           </div>
-          <div>
-            <p className="text-[10px] md:text-xs text-text3 font-medium">{notes.length} note{notes.length !== 1 ? 's' : ''} across your library</p>
+          
+          <div className="relative w-full md:w-72">
+            <input 
+              type="text" 
+              placeholder="Search notes or book titles..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-bg2 border border-border rounded-xl px-4 py-2.5 text-sm text-text focus:outline-none focus:border-purple-500/50 focus:ring-2 focus:ring-purple-500/20 transition-all pl-10"
+            />
+            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text3">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </div>
           </div>
         </div>
 
@@ -110,44 +150,57 @@ const NotesPage = ({ onNavigate }) => {
           <div className="flex items-center justify-center h-64">
             <Loader className="w-8 h-8 text-purple-600 animate-spin" />
           </div>
-        ) : notes.length > 0 ? (
-          <div className="grid lg:grid-cols-3 gap-6">
-            {notes.map(note => (
-              <div 
-                key={note.id} 
-                onClick={() => onNavigate('Note Detail', null, null, null, false, note.id)}
-                className="bg-bg2 border border-border rounded-2xl p-6 shadow-sm hover:shadow-lg hover:border-purple-500/30 transition-all relative overflow-hidden group cursor-pointer"
-              >
-                <div className="absolute top-0 right-0 w-24 h-24 bg-orange-500/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none"></div>
-                
-                {/* Top row: book title + delete */}
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex items-center gap-2 text-xs font-bold text-orange-600 bg-orange-500/10 px-3 py-1 rounded-full">
-                    <Book className="w-3.5 h-3.5" />
-                    <span className="line-clamp-1">{note.book_title || 'Unknown Book'}</span>
+        ) : filteredNotes.length > 0 ? (
+          <div className="space-y-12">
+            {Object.entries(
+              filteredNotes.reduce((acc, note) => {
+                const title = note.book_title || 'Unknown Book';
+                if (!acc[title]) acc[title] = [];
+                acc[title].push(note);
+                return acc;
+              }, {})
+            ).map(([bookTitle, bookNotes]) => (
+              <div key={bookTitle} className="space-y-6">
+                <div className="flex items-center gap-3 border-b border-border pb-3">
+                  <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center">
+                    <Book className="w-4 h-4 text-orange-600" />
                   </div>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(note.id); }}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-text3 hover:text-red-500 hover:bg-red-500/10 transition-all opacity-0 group-hover:opacity-100"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <h2 className="text-xl font-bold text-text">{bookTitle}</h2>
+                  <span className="text-xs font-medium text-text3 bg-bg2 px-2 py-1 rounded-md">{bookNotes.length} note{bookNotes.length !== 1 ? 's' : ''}</span>
                 </div>
+                <div className="grid lg:grid-cols-3 gap-6">
+                  {bookNotes.map(note => (
+                    <div 
+                      key={note.id} 
+                      onClick={() => onNavigate('Note Detail', null, null, null, false, note.id)}
+                      className="bg-bg2 border border-border rounded-2xl p-6 shadow-sm hover:shadow-lg hover:border-purple-500/30 transition-all relative overflow-hidden group cursor-pointer"
+                    >
+                      <div className="absolute top-0 right-0 w-24 h-24 bg-orange-500/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none"></div>
+                      
+                      <div className="flex justify-end items-start mb-2">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(note.id); }}
+                          className="w-8 h-8 rounded-lg flex items-center justify-center text-text3 hover:text-red-500 hover:bg-red-500/10 transition-all opacity-0 group-hover:opacity-100"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
 
-                {/* Preview (truncated) */}
-                <p className="text-text leading-relaxed text-sm line-clamp-3 mb-4">
-                  {getNotePreview(note.content)}
-                </p>
+                      <p className="text-text leading-relaxed text-sm line-clamp-4 mb-4 mt-2">
+                        {getNotePreview(note.content)}
+                      </p>
 
-                {/* Footer */}
-                <div className="flex justify-between items-center text-xs text-text3 font-medium pt-4 border-t border-border">
-                  <span className="flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5" />
-                    {new Date(note.updated_at).toLocaleDateString()}
-                  </span>
-                  <span className="flex items-center gap-1 text-purple-500 font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
-                    View <ChevronRight className="w-3.5 h-3.5" />
-                  </span>
+                      <div className="flex justify-between items-center text-xs text-text3 font-medium pt-4 border-t border-border">
+                        <span className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5" />
+                          {new Date(note.updated_at).toLocaleDateString()}
+                        </span>
+                        <span className="flex items-center gap-1 text-purple-500 font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
+                          View <ChevronRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}

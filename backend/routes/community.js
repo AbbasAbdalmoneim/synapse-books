@@ -1,6 +1,7 @@
 const express = require('express');
 const { supabaseAdmin } = require('../lib/supabase');
 const { authenticate, optionalAuth } = require('../middleware/authenticate');
+const { createNotification } = require('../lib/notifications');
 const router = express.Router();
 
 // ── Helper: check if user is admin ───────────────────────────
@@ -381,7 +382,7 @@ router.post('/:id/vote', authenticate, async (req, res, next) => {
 
     const { data: post } = await supabaseAdmin
       .from('community_posts')
-      .select('upvotes')
+      .select('upvotes, user_id, title')
       .eq('id', postId)
       .single();
 
@@ -390,6 +391,16 @@ router.post('/:id/vote', authenticate, async (req, res, next) => {
       : voteType;
     const upvotes = (post?.upvotes || 0) + delta;
     await supabaseAdmin.from('community_posts').update({ upvotes }).eq('id', postId);
+
+    if (newVoteType === 1 && post?.user_id && post.user_id !== userId) {
+      await createNotification({
+        userId: post.user_id,
+        category: 'community',
+        type: 'post_upvote',
+        title: 'Post Upvoted',
+        body: `Someone upvoted your post "${post.title}".`,
+      });
+    }
 
     res.json({ upvotes, userVote: newVoteType });
   } catch (err) {
@@ -418,6 +429,19 @@ router.post('/:id/save', authenticate, async (req, res, next) => {
     } else {
       await supabaseAdmin.from('community_saves').insert({ post_id: postId, user_id: userId });
       isSaved = true;
+    }
+
+    if (isSaved) {
+      const { data: post } = await supabaseAdmin.from('community_posts').select('user_id, title').eq('id', postId).single();
+      if (post?.user_id && post.user_id !== userId) {
+        await createNotification({
+          userId: post.user_id,
+          category: 'community',
+          type: 'post_saved',
+          title: 'Post Saved',
+          body: `Someone bookmarked your post "${post.title}".`,
+        });
+      }
     }
 
     res.json({ isSaved });
@@ -505,6 +529,17 @@ router.post('/:id/comments', authenticate, async (req, res, next) => {
 
     // Increment comments_count on post
     await supabaseAdmin.rpc('inc_comm_count', { pid: postId });
+
+    const { data: post } = await supabaseAdmin.from('community_posts').select('user_id, title').eq('id', postId).single();
+    if (post?.user_id && post.user_id !== userId) {
+      await createNotification({
+        userId: post.user_id,
+        category: 'community',
+        type: 'new_comment',
+        title: 'New Reply',
+        body: `${authorName} commented on your post "${post.title}".`,
+      });
+    }
 
     res.status(201).json({ comment });
   } catch (err) {

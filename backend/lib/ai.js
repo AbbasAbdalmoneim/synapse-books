@@ -17,7 +17,17 @@ const openai = new OpenAI({
   },
 });
 
+const qwen = new OpenAI({
+  apiKey: process.env.ALIBABA_API_KEY,
+  baseURL: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
+});
+
 const PROVIDERS = {
+  qwen: {
+    client: qwen,
+    defaultModel: 'qwen-plus',
+    fallbackModels: ['qwen-turbo', 'qwen-max'],
+  },
   groq: {
     client: groq,
     defaultModel: 'llama-3.3-70b-versatile',
@@ -30,7 +40,8 @@ const PROVIDERS = {
   },
 };
 
-const DEFAULT_PROVIDER = 'groq';
+const PROVIDER_ORDER = ['qwen', 'groq', 'openrouter'];
+const DEFAULT_PROVIDER = 'qwen';
 
 async function loadAIConfig() {
   try {
@@ -45,13 +56,10 @@ async function loadAIConfig() {
   }
 }
 
-async function resolveProvider(requestedProvider, requestedModel) {
+async function resolveProvider(requestedProvider, _requestedModel) {
   const config = await loadAIConfig();
   const provider = requestedProvider || config.provider || DEFAULT_PROVIDER;
-  const info = PROVIDERS[provider];
-  const primaryModel = requestedModel || config.model || info.defaultModel;
-  const models = [primaryModel, ...info.fallbackModels];
-  return { provider, models, config };
+  return { provider, config };
 }
 
 async function tryModels(client, messages, models, createOptions) {
@@ -63,7 +71,7 @@ async function tryModels(client, messages, models, createOptions) {
         model,
         ...createOptions,
       });
-      return completion;
+      return { completion, model };
     } catch (error) {
       lastError = error;
       console.warn(`Model ${model} failed (${error.status || 'network'}), trying next...`);
@@ -80,8 +88,7 @@ const ai = {
       { role: 'user', content: userPrompt }
     ];
 
-    const { provider: providerName, models, config } = await resolveProvider(options.provider, options.model);
-    const { client } = PROVIDERS[providerName];
+    const { provider: providerName, config } = await resolveProvider(options.provider, options.model);
     const temperature = config.temperature ?? 0.1;
     const max_tokens = config.max_tokens || 4096;
 
@@ -89,39 +96,33 @@ const ai = {
       const prov = PROVIDERS[provider];
       const opts = { temperature, max_tokens };
       if (provider === 'groq') opts.response_format = { type: 'json_object' };
-      const completion = await tryModels(prov.client, messages, modelList, opts);
-      return completion;
+      const { completion, model } = await tryModels(prov.client, messages, modelList, opts);
+      return { completion, model };
     };
 
-    try {
-      const completion = await makeCall(providerName, models);
-      let content;
-      try {
-        content = JSON.parse(completion.choices[0].message.content);
-      } catch (e) {
-        content = { answer: completion.choices[0].message.content, found_in_books: false };
-      }
-      return { content, provider: providerName, switched: false };
-    } catch (error) {
-      const fallbackProvider = providerName === 'groq' ? 'openrouter' : 'groq';
-      console.warn(`${providerName} failed, falling back to ${fallbackProvider}`);
-      const fallbackInfo = PROVIDERS[fallbackProvider];
-      const fallbackModels = [fallbackInfo.defaultModel, ...fallbackInfo.fallbackModels];
+    function getModels(provName) {
+      const info = PROVIDERS[provName];
+      return [info.defaultModel, ...info.fallbackModels];
+    }
 
+    let lastError;
+    for (const fallbackProvider of PROVIDER_ORDER) {
       try {
-        const completion = await makeCall(fallbackProvider, fallbackModels);
+        const fallbackModels = getModels(fallbackProvider);
+        const { completion, model } = await makeCall(fallbackProvider, fallbackModels);
         let content;
         try {
           content = JSON.parse(completion.choices[0].message.content);
-        } catch (e) {
+        } catch {
           content = { answer: completion.choices[0].message.content, found_in_books: false };
         }
-        return { content, provider: fallbackProvider, switched: true };
-      } catch (fallbackError) {
-        console.error(`AI Error (both providers exhausted):`, fallbackError.message);
-        throw fallbackError;
+        return { content, provider: fallbackProvider, model, switched: fallbackProvider !== providerName };
+      } catch (error) {
+        lastError = error;
+        console.warn(`${fallbackProvider} failed (${error.status || 'network'}), trying next provider...`);
       }
     }
+    throw lastError || new Error('All AI providers exhausted');
   },
 
   chatStream: async (systemPrompt, userPrompt, conversationHistory = [], options = {}) => {
@@ -131,33 +132,37 @@ const ai = {
       { role: 'user', content: userPrompt }
     ];
 
-    const { provider: providerName, models, config } = await resolveProvider(options.provider, options.model);
-    const { client } = PROVIDERS[providerName];
+    const { provider: providerName, config } = await resolveProvider(options.provider, options.model);
     const temperature = config.temperature ?? 0.1;
     const max_tokens = config.max_tokens || 4096;
 
     const makeStream = async (provider, modelList) => {
       const prov = PROVIDERS[provider];
-      const stream = await tryModels(prov.client, messages, modelList, {
+      const { completion: stream, model } = await tryModels(prov.client, messages, modelList, {
         stream: true,
         temperature,
         max_tokens,
       });
-      return stream;
+      return { stream, model };
     };
 
-    try {
-      const stream = await makeStream(providerName, models);
-      return { stream, provider: providerName, switched: false };
-    } catch (error) {
-      const fallbackProvider = providerName === 'groq' ? 'openrouter' : 'groq';
-      console.warn(`${providerName} stream failed, falling back to ${fallbackProvider}`);
-      const fallbackInfo = PROVIDERS[fallbackProvider];
-      const fallbackModels = [fallbackInfo.defaultModel, ...fallbackInfo.fallbackModels];
-
-      const stream = await makeStream(fallbackProvider, fallbackModels);
-      return { stream, provider: fallbackProvider, switched: true };
+    function getModels(provName) {
+      const info = PROVIDERS[provName];
+      return [info.defaultModel, ...info.fallbackModels];
     }
+
+    let lastError;
+    for (const fallbackProvider of PROVIDER_ORDER) {
+      try {
+        const fallbackModels = getModels(fallbackProvider);
+        const { stream, model } = await makeStream(fallbackProvider, fallbackModels);
+        return { stream, provider: fallbackProvider, model, switched: fallbackProvider !== providerName };
+      } catch (error) {
+        lastError = error;
+        console.warn(`${fallbackProvider} stream failed (${error.status || 'network'}), trying next provider...`);
+      }
+    }
+    throw lastError || new Error('All AI providers exhausted');
   }
 };
 

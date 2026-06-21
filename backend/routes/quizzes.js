@@ -92,7 +92,7 @@ router.post('/generate', authenticate, async (req, res, next) => {
         return res.status(400).json({ error: "No text found for this chapter." });
     }
 
-    // 3. Call Groq
+    // 3. Call AI
     const prompt = `You are an expert educator. Generate a multiple-choice quiz based on the following text.
 Difficulty: ${difficulty}
 Number of questions: ${maxQs}
@@ -107,6 +107,7 @@ ${chunks.substring(0, 15000)}
 `;
 
     const aiResult = await ai.chat('', prompt, [], {});
+    console.log(`🤖 Quiz gen → ${aiResult.provider}/${aiResult.model || 'unknown'}`);
     const content = aiResult.content;
     
     // Sometimes LLMs wrap it differently or just return an array
@@ -123,7 +124,7 @@ ${chunks.substring(0, 15000)}
         if (firstArray) {
             parsedQuestions = firstArray;
         } else {
-            console.error("Groq returned unexpected JSON structure:", content);
+            console.error("AI returned unexpected JSON structure:", content);
             throw new Error("Failed to parse questions from AI response. Please try again.");
         }
     }
