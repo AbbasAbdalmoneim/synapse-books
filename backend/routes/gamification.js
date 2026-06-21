@@ -41,16 +41,27 @@ router.get("/badges/:userId", async (req, res) => {
     ]);
 
     const { data: userBadges } = userBadgesResult;
-    const badgeMap = Object.fromEntries(allBadges.map(b => [b.id, b]));
 
-    const badges = (userBadges || []).map(ub => ({
-      ...ub,
-      ...(badgeMap[ub.badge_id] || { name: ub.badge_id, icon: "🏅" })
-    }));
+    const badges = allBadges.map(b => {
+      const earnedInfo = (userBadges || []).find(ub => ub.badge_id === b.id);
+      return {
+        ...b,
+        earned: !!earnedInfo,
+        earned_at: earnedInfo ? earnedInfo.earned_at : null
+      };
+    });
+
+    // Sort earned badges first, then alphabetically
+    badges.sort((a, b) => {
+      if (a.earned && !b.earned) return -1;
+      if (!a.earned && b.earned) return 1;
+      if (a.earned && b.earned) return new Date(b.earned_at) - new Date(a.earned_at); // newest earned first
+      return a.name.localeCompare(b.name);
+    });
 
     res.json({
       status: "success",
-      count: badges.length,
+      count: badges.filter(b => b.earned).length,
       badges
     });
   } catch (err) {

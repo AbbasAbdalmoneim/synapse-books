@@ -247,31 +247,45 @@ const AchievementsPage = () => {
             <h2 className="text-lg font-display font-bold text-text">Badges</h2>
           </div>
           <span className="text-base text-text2">
-            <span className="text-text font-semibold">{badges.length}</span> / {profile?.badges?.total || 0} earned
+            <span className="text-text font-semibold">{badges.filter(b => b.earned).length}</span> / {badges.length} earned
           </span>
         </div>
 
         {badges.length === 0 ? (
           <div className="text-center py-12">
             <Award className="w-16 h-16 text-text2 mx-auto mb-3 opacity-40" />
-            <p className="text-text2 font-medium">No badges earned yet</p>
-            <p className="text-text2 text-base mt-1">Keep reading and taking quizzes to earn your first badge!</p>
+            <p className="text-text2 font-medium">No badges available</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {badges.map((badge) => (
-              <div
-                key={badge.id}
-                className="flex flex-col items-center text-center p-4 rounded-xl bg-bg border border-border hover:border-purple-500/40 hover:shadow-md transition-all group"
-              >
-                <div className="text-4xl mb-2 transition-transform group-hover:scale-110">{badge.icon || '🏅'}</div>
-                <p className="text-base font-semibold text-text leading-tight">{badge.name || badge.badge_id}</p>
-                <p className="text-sm text-text2 mt-1 line-clamp-2">{badge.description || ''}</p>
-                <p className="text-xs text-purple-500 mt-2 font-medium">
-                  {new Date(badge.earned_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                </p>
-              </div>
-            ))}
+          <div className="overflow-hidden relative w-full py-2">
+            <style>{`
+              @keyframes badges-marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+              .badges-marquee-track { animation: badges-marquee 40s linear infinite; will-change: transform; display: flex; width: max-content; }
+              .badges-marquee-track:hover { animation-play-state: paused; }
+            `}</style>
+            <div className="badges-marquee-track gap-4">
+              {[...badges, ...badges].map((badge, idx) => (
+                <div
+                  key={`${badge.id}-${idx}`}
+                  className={`w-40 md:w-48 shrink-0 flex flex-col items-center text-center p-4 rounded-xl border transition-all group ${
+                    badge.earned 
+                      ? 'bg-bg border-border hover:border-purple-500/40 hover:shadow-md' 
+                      : 'bg-bg/50 border-transparent opacity-50 grayscale hover:grayscale-0 hover:opacity-100'
+                  }`}
+                >
+                  <div className={`text-4xl mb-2 transition-transform ${badge.earned ? 'group-hover:scale-110' : ''}`}>{badge.icon || '🏅'}</div>
+                  <p className={`text-base font-semibold leading-tight ${badge.earned ? 'text-text' : 'text-text2'}`}>{badge.name || badge.badge_id}</p>
+                  <p className="text-sm text-text2 mt-1 line-clamp-2">{badge.description || ''}</p>
+                  {badge.earned && badge.earned_at ? (
+                    <p className="text-xs text-purple-500 mt-2 font-medium">
+                      {new Date(badge.earned_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-text3 mt-2 font-medium uppercase tracking-wider">Locked</p>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
