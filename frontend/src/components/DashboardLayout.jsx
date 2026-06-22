@@ -215,11 +215,11 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
                 <img 
                   src={avatarUrl}
                   alt={user?.full_name || "User"} 
-                  className="border-2 border-accent/20 shadow-sm transition-all duration-300 w-10 h-10 min-w-[40px] min-h-[40px] rounded-full object-cover flex-shrink-0" 
+                  className="border-2 border-accent/20 shadow-sm transition-all duration-300 w-12 h-12 min-w-[48px] min-h-[48px] rounded-full object-cover flex-shrink-0" 
                 />
               ) : (
-                <div className={`border-2 border-accent/20 shadow-sm transition-all duration-300 w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-accent-soft flex items-center justify-center flex-shrink-0`}>
-                  <span className="font-bold text-accent text-sm">{getInitials(user?.full_name)}</span>
+                <div className={`border-2 border-accent/20 shadow-sm transition-all duration-300 w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-accent-soft flex items-center justify-center flex-shrink-0`}>
+                  <span className="font-bold text-accent text-base">{getInitials(user?.full_name)}</span>
                 </div>
               )}
               {!isCollapsed && (

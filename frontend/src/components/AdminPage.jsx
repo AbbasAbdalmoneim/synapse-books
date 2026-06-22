@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import {
   Users, LayoutDashboard, BarChart3, Settings, Sun, Moon,
   ShieldCheck, BookMarked, BookOpen, Activity, LogOut, Eye, MessageCircle,
-  AlertCircle, X, Menu
+  AlertCircle, X, Menu, Cpu
 } from 'lucide-react';
 import LearningPathPage from './LearningPathPage';
 import BookInfoPage from './BookInfoPage';
@@ -131,8 +131,15 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
   const healthData = {
     services: [
       { name: 'Primary Database', status: healthStats.database, latency: healthStats.databaseLatency, usage: '—', icon: Activity, color: 'text-green-500', bg: 'bg-green-500/10' },
-      { name: 'Groq (Primary AI)', status: healthStats.groq, latency: healthStats.groqLatency, usage: '—', icon: Activity, color: 'text-blue-500', bg: 'bg-blue-500/10' },
-      { name: 'OpenRouter (Fallback AI)', status: healthStats.openrouter, latency: healthStats.openrouterLatency, usage: '—', icon: Activity, color: 'text-indigo-500', bg: 'bg-indigo-500/10' },
+      { 
+        name: 'AI Models (Qwen, Groq, OpenRouter)', 
+        status: (healthStats.groq === 'Healthy' || healthStats.openrouter === 'Healthy') ? 'Healthy' : 'Offline', 
+        latency: (healthStats.groqLatency && healthStats.groqLatency !== '—') ? healthStats.groqLatency : ((healthStats.openrouterLatency && healthStats.openrouterLatency !== '—') ? healthStats.openrouterLatency : '—'), 
+        usage: '—', 
+        icon: Cpu, 
+        color: 'text-blue-500', 
+        bg: 'bg-blue-500/10' 
+      },
       { name: 'Cloud Storage (R2)', status: healthStats.storage, latency: healthStats.storageLatency, usage: '—', icon: Activity, color: 'text-orange-500', bg: 'bg-orange-500/10' },
       { name: 'Vector DB (Qdrant)', status: healthStats.qdrant, latency: healthStats.qdrantLatency, usage: '—', icon: Activity, color: 'text-purple-500', bg: 'bg-purple-500/10' },
     ],
@@ -325,7 +332,7 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
           </div>
           {userMenuOpen && (
             <div className="absolute bottom-full left-4 right-4 mb-2 bg-bg2 border border-border rounded-xl shadow-lg overflow-hidden z-50">
-              <button onClick={async () => { await logout(); window.location.href = '/?page=Home'; }} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-red-500 hover:bg-bg transition-all text-left">
+              <button onClick={async () => { await logout(); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-red-500 hover:bg-bg transition-all text-left">
                 <LogOut className="w-4 h-4" />
                 <span>Logout</span>
               </button>

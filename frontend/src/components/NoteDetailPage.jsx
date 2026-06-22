@@ -56,7 +56,7 @@ const NoteDetailPage = ({ noteId, onBack, onNavigate }) => {
       await apiFetch(`/api/notes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ noteId, bookId: note?.bookId, bookTitle: note?.book_title, content })
+        body: JSON.stringify({ noteId, bookId: note?.book_id, bookTitle: note?.book_title, content })
       });
       setNote(prev => prev ? { ...prev, content, updated_at: new Date() } : prev);
     } catch (err) {
@@ -64,7 +64,7 @@ const NoteDetailPage = ({ noteId, onBack, onNavigate }) => {
     } finally {
       setIsSaving(false);
     }
-  }, [noteId, note?.bookId, note?.book_title]);
+  }, [noteId, note?.book_id, note?.book_title]);
 
   const handleTitleChange = (e) => {
     const val = e.target.value;

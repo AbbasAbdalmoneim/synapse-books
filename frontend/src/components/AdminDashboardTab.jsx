@@ -110,15 +110,9 @@ const AdminDashboardTab = ({ stats, recentUsers, onNavigateToUsers, onQuickAddBo
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-text2">Groq (Primary AI)</span>
-                <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.groq === 'Healthy' ? 'text-green-500' : 'text-red-500'}`}>
-                  {healthStats.groq === 'Healthy' ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {healthStats.groq}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-text2">OpenRouter (Fallback AI)</span>
-                <span className={`flex items-center gap-1.5 text-xs font-bold ${healthStats.openrouter === 'Healthy' ? 'text-green-500' : 'text-red-500'}`}>
-                  {healthStats.openrouter === 'Healthy' ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {healthStats.openrouter}
+                <span className="text-sm text-text2">AI Models (Qwen, Groq, OpenRouter)</span>
+                <span className={`flex items-center gap-1.5 text-xs font-bold ${(healthStats.groq === 'Healthy' || healthStats.openrouter === 'Healthy') ? 'text-green-500' : 'text-red-500'}`}>
+                  {(healthStats.groq === 'Healthy' || healthStats.openrouter === 'Healthy') ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {(healthStats.groq === 'Healthy' || healthStats.openrouter === 'Healthy') ? 'Healthy' : 'Offline'}
                 </span>
               </div>
               <div className="flex items-center justify-between">

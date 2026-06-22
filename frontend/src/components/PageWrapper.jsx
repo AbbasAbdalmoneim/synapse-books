@@ -58,7 +58,7 @@ import {
 const PUBLIC_PAGES = ['Home', 'Login', 'Sign Up', 'ResetPassword', 'Contact', 'Library', 'Community', 'Learning Paths', 'Privacy Policy', 'Terms of Service'];
 
 const PageWrapper = () => {
-  const { user, loading, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, loading, isAuthenticated, isAdmin, logout, refreshUser } = useAuth();
   const { platform_name, maintenance_mode } = useSettings();
 
   const [currentPage, setCurrentPage] = useState(() => {
@@ -176,20 +176,43 @@ const PageWrapper = () => {
         }
         setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null); setSelectedPostId(null);
       } else if (isAuthenticated) {
-        if (sessionStorage.getItem('synapse_just_signed_up') === 'true') {
-          sessionStorage.removeItem('synapse_just_signed_up');
-          window.history.replaceState({ page: 'Onboarding' }, '', '?page=Onboarding');
-          setCurrentPage('Onboarding');
-          setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null); setSelectedPostId(null);
-        } else if (['Login', 'Sign Up', 'ResetPassword', 'Home'].includes(currentPage)) {
-          const target = isAdmin ? 'Admin' : 'Dashboard';
-          window.history.replaceState({ page: target }, '', `?page=${target}`);
-          setCurrentPage(target);
-          setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null);
+        const profile = Array.isArray(user?.user_profiles) ? user.user_profiles[0] : user?.user_profiles;
+        
+        // Admin and accounts created more than 5 mins ago (or with active XP) bypass onboarding
+        const isUserAdmin = user?.role === 'admin';
+        const isExistingUser = (() => {
+          if (!user) return false;
+          if (user.xp_points > 0 || user.level > 1) return true;
+          if (user.created_at) {
+            const ageMs = Date.now() - new Date(user.created_at).getTime();
+            if (ageMs > 5 * 60 * 1000) return true;
+          }
+          return false;
+        })();
+
+        const hasOnboarded = isUserAdmin || isExistingUser || !!(
+          profile?.preferences?.onboarded || 
+          (profile?.interests && profile.interests.length > 0) || 
+          profile?.preferences?.theme
+        );
+
+        if (!hasOnboarded) {
+          if (currentPage !== 'Onboarding') {
+            window.history.replaceState({ page: 'Onboarding' }, '', '?page=Onboarding');
+            setCurrentPage('Onboarding');
+            setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null); setSelectedNoteId(null); setSelectedPostId(null);
+          }
+        } else {
+          if (['Login', 'Sign Up', 'ResetPassword', 'Home', 'Onboarding'].includes(currentPage)) {
+            const target = isAdmin ? 'Admin' : 'Dashboard';
+            window.history.replaceState({ page: target }, '', `?page=${target}`);
+            setCurrentPage(target);
+            setSelectedBookId(null); setSelectedTopic(null); setSelectedLearningPathId(null);
+          }
         }
       }
     }
-  }, [loading, isAuthenticated, isAdmin, currentPage]);
+  }, [loading, isAuthenticated, isAdmin, currentPage, user]);
 
   useEffect(() => {
     const handlePopState = (e) => {
@@ -245,7 +268,29 @@ const PageWrapper = () => {
       finalPage = 'Login';
       bookId = null; topic = null; pathId = null; noteId = null; postId = null;
     } else if (!loading && isAuthenticated) {
-      if (['Login', 'Sign Up', 'ResetPassword'].includes(page) || (isAdmin && page === 'Home')) {
+      const profile = Array.isArray(user?.user_profiles) ? user.user_profiles[0] : user?.user_profiles;
+      
+      const isUserAdmin = user?.role === 'admin';
+      const isExistingUser = (() => {
+        if (!user) return false;
+        if (user.xp_points > 0 || user.level > 1) return true;
+        if (user.created_at) {
+          const ageMs = Date.now() - new Date(user.created_at).getTime();
+          if (ageMs > 5 * 60 * 1000) return true;
+        }
+        return false;
+      })();
+
+      const hasOnboarded = isUserAdmin || isExistingUser || !!(
+        profile?.preferences?.onboarded || 
+        (profile?.interests && profile.interests.length > 0) || 
+        profile?.preferences?.theme
+      );
+
+      if (!hasOnboarded) {
+        finalPage = 'Onboarding';
+        bookId = null; topic = null; pathId = null; noteId = null; postId = null;
+      } else if (['Login', 'Sign Up', 'ResetPassword', 'Onboarding'].includes(page) || (isAdmin && page === 'Home')) {
         finalPage = isAdmin ? 'Admin' : 'Dashboard';
         bookId = null; topic = null; pathId = null; noteId = null; postId = null;
       }
@@ -313,7 +358,10 @@ const PageWrapper = () => {
   if (isAuthenticated) {
     pages.push({
       name: 'Onboarding',
-      component: <OnboardingPage onComplete={() => navigateTo('Dashboard')} onThemeChange={setIsDarkMode} />
+      component: <OnboardingPage onComplete={async () => {
+        await refreshUser();
+        navigateTo('Dashboard');
+      }} onThemeChange={setIsDarkMode} />
     });
 
     pages.push(

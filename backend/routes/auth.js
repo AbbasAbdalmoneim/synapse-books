@@ -141,6 +141,7 @@ router.get('/me', authenticate, async (req, res, next) => {
         xp_points,
         level,
         role,
+        created_at,
         user_profiles (
           interests,
           reading_level,

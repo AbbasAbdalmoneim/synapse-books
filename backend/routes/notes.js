@@ -42,20 +42,17 @@ router.get('/:bookId', authenticate, async (req, res) => {
 // POST /api/notes
 router.post('/', authenticate, async (req, res) => {
     try {
-        const { bookId, bookTitle, chapterId, chapterTitle, content } = req.body;
+        const { noteId, bookId, bookTitle, chapterId, chapterTitle, content } = req.body;
         
-        let query = supabase.from('notes')
-            .select('id')
-            .eq('user_id', req.user.id)
-            .eq('book_id', bookId);
-
-        if (chapterId) {
-            query = query.eq('chapter_id', chapterId);
-        } else {
-            query = query.is('chapter_id', null);
+        let existing = null;
+        if (noteId && typeof noteId === 'string' && !noteId.startsWith('temp_')) {
+            const { data } = await supabaseAdmin.from('notes')
+                .select('id')
+                .eq('id', noteId)
+                .eq('user_id', req.user.id)
+                .maybeSingle();
+            existing = data;
         }
-
-        const { data: existing } = await query.maybeSingle();
 
         let result;
         if (existing) {

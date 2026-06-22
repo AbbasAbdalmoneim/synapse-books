@@ -45,12 +45,6 @@ const AdminSystemHealthTab = ({ healthData, traffic, logs }) => {
                 </span>
               </div>
               <h4 className="text-lg font-bold text-text mb-4">{service.name}</h4>
-              <div className="space-y-3">
-                <div className="flex justify-between text-xs font-bold text-text3">
-                  <span>Response Time</span>
-                  <span className="text-text font-mono">{service.latency || '—'}</span>
-                </div>
-              </div>
             </div>
           );
         })}

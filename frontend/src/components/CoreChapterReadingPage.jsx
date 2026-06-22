@@ -790,6 +790,14 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [currentNoteId, setCurrentNoteId] = React.useState(null);
   const [isEditingNote, setIsEditingNote] = React.useState(false);
 
+  const currentNoteIdRef = React.useRef(currentNoteId);
+  React.useEffect(() => {
+    currentNoteIdRef.current = currentNoteId;
+  }, [currentNoteId]);
+
+  const isSavingNoteRef = React.useRef(false);
+  const noteSaveTimerRef = React.useRef(null);
+
   // Fetch notes for the current book
   React.useEffect(() => {
     if (!bookId) return;
@@ -807,15 +815,25 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   }, [bookId]);
 
   const saveNote = React.useCallback(async (title, body) => {
-    if (!currentNoteId) return;
+    const activeNoteId = currentNoteIdRef.current;
+    if (!activeNoteId) return;
+
+    if (isSavingNoteRef.current) {
+      if (noteSaveTimerRef.current) clearTimeout(noteSaveTimerRef.current);
+      noteSaveTimerRef.current = setTimeout(() => saveNote(title, body), 200);
+      return;
+    }
+
+    isSavingNoteRef.current = true;
     setIsSavingNote(true);
     const token = localStorage.getItem('synapse_token');
     if (!token) {
+        isSavingNoteRef.current = false;
         setIsSavingNote(false);
         return;
     }
     const content = JSON.stringify({ title, body });
-    const isTemp = currentNoteId.startsWith('temp_');
+    const isTemp = activeNoteId.startsWith('temp_');
     try {
       const res = await apiFetch(`/api/notes`, {
         method: 'POST',
@@ -824,7 +842,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           'Authorization': `Bearer ${token}` 
         },
         body: JSON.stringify({ 
-          ...(isTemp ? {} : { noteId: currentNoteId }),
+          ...(isTemp ? {} : { noteId: activeNoteId }),
           bookId, 
           bookTitle: book?.title,
           content 
@@ -833,18 +851,19 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       if (isTemp) {
         const data = await res.json();
         if (data.note) {
-          setBookNotes(prev => prev.map(n => n.id === currentNoteId ? data.note : n));
+          setBookNotes(prev => prev.map(n => n.id === activeNoteId ? data.note : n));
           setCurrentNoteId(data.note.id);
         }
       } else {
-        setBookNotes(prev => prev.map(n => n.id === currentNoteId ? { ...n, content, updated_at: new Date() } : n));
+        setBookNotes(prev => prev.map(n => n.id === activeNoteId ? { ...n, content, updated_at: new Date() } : n));
       }
     } catch (err) {
       console.error('Error saving note', err);
     } finally {
+      isSavingNoteRef.current = false;
       setIsSavingNote(false);
     }
-  }, [currentNoteId, bookId, book?.title]);
+  }, [bookId, book?.title]);
 
   const handleBackToNotes = () => {
     const isTemp = currentNoteId?.startsWith('temp_');
@@ -854,8 +873,6 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     }
     setIsEditingNote(false);
   };
-
-  const noteSaveTimerRef = React.useRef(null);
 
   const handleTitleChange = (e) => {
     const val = e.target.value;

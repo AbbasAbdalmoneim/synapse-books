@@ -61,7 +61,11 @@ const OnboardingPage = ({ onComplete, onThemeChange }) => {
         body: JSON.stringify({
           interests: formData.interests,
           reading_level: formData.level,
-          preferences: { theme: formData.theme, notifications: formData.notifications }
+          preferences: { 
+            theme: formData.theme, 
+            notifications: formData.notifications,
+            onboarded: true
+          }
         })
       });
       onComplete();
