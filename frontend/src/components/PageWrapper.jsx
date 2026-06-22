@@ -449,7 +449,7 @@ const PageWrapper = () => {
             </div>
             <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
           </div>
-          <div className="hidden lg:flex items-center gap-10">
+          <div className="hidden lg:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center gap-10">
             {[
               { name: 'Home', target: 'Home' },
               { name: 'Library', target: 'Library' },
