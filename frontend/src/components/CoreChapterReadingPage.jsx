@@ -53,6 +53,10 @@ import 'react-pdf/dist/Page/TextLayer.css';
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 import QuizGenerator from './QuizGenerator';
+import { useCreateBlockNote } from '@blocknote/react';
+import { BlockNoteView } from '@blocknote/mantine';
+import '@blocknote/core/fonts/inter.css';
+import '@blocknote/mantine/style.css';
 
 const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const { user } = useAuth();
@@ -177,6 +181,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [isSavingNote, setIsSavingNote] = useState(false);
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
+  const noteEditor = useCreateBlockNote();
 
   const loadingMessages = ['Thinking...', 'Analyzing textbooks...', 'Formulating response...', 'Almost there...'];
   
@@ -867,7 +872,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
   const handleBackToNotes = () => {
     const isTemp = currentNoteId?.startsWith('temp_');
-    const isEmpty = !noteTitle.trim() && !noteBody.trim();
+    const isBodyEmpty = typeof noteBody === 'string' ? !noteBody.trim() : (Array.isArray(noteBody) ? noteBody.length === 0 || (noteBody.length === 1 && (!noteBody[0].content || (Array.isArray(noteBody[0].content) && noteBody[0].content.length === 0))) : !noteBody);
+    const isEmpty = !noteTitle.trim() && isBodyEmpty;
     if (isTemp && isEmpty) {
       setBookNotes(prev => prev.filter(n => n.id !== currentNoteId));
     }
@@ -878,14 +884,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     const val = e.target.value;
     setNoteTitle(val);
     if (noteSaveTimerRef.current) clearTimeout(noteSaveTimerRef.current);
-    noteSaveTimerRef.current = setTimeout(() => saveNote(val, noteBody), 800);
-  };
-
-  const handleBodyChange = (e) => {
-    const val = e.target.value;
-    setNoteBody(val);
-    if (noteSaveTimerRef.current) clearTimeout(noteSaveTimerRef.current);
-    noteSaveTimerRef.current = setTimeout(() => saveNote(noteTitle, val), 800);
+    noteSaveTimerRef.current = setTimeout(() => saveNote(val, noteEditor.document), 800);
   };
 
   const handleCreateNewNote = async () => {
@@ -896,6 +895,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     setCurrentNoteId(tempId);
     setNoteTitle('');
     setNoteBody('');
+    setTimeout(() => { noteEditor.replaceBlocks(noteEditor.document, [{ type: "paragraph", content: "" }]); }, 0);
     setIsEditingNote(true);
   };
 
@@ -926,14 +926,21 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       if (Array.isArray(parsed)) {
         const text = parsed.map(b => (b.content || []).map(c => c.text).join('')).join('\n');
         setNoteTitle(text.split('\n')[0] || '');
-        setNoteBody(text.split('\n').slice(1).join('\n'));
+        setNoteBody(parsed);
+        setTimeout(() => { noteEditor.replaceBlocks(noteEditor.document, parsed); }, 0);
       } else {
         setNoteTitle(parsed.title || '');
         setNoteBody(parsed.body || '');
+        if (Array.isArray(parsed.body)) {
+          setTimeout(() => { noteEditor.replaceBlocks(noteEditor.document, parsed.body); }, 0);
+        } else {
+          setTimeout(() => { noteEditor.replaceBlocks(noteEditor.document, [{ type: "paragraph", content: String(parsed.body || '') }]); }, 0);
+        }
       }
     } catch {
       setNoteTitle('');
       setNoteBody(typeof note.content === 'string' ? note.content : '');
+      setTimeout(() => { noteEditor.replaceBlocks(noteEditor.document, [{ type: "paragraph", content: String(note.content || '') }]); }, 0);
     }
     setIsEditingNote(true);
   };
@@ -1740,16 +1747,21 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                       value={noteTitle}
                       onChange={handleTitleChange}
                       placeholder="Untitled"
-                      className="w-full px-6 pt-5 pb-2 text-3xl font-bold text-gray-200 placeholder-gray-600 bg-transparent border-none focus:outline-none focus:ring-0"
+                      className="w-full px-6 pt-5 pb-2 text-3xl font-bold text-text placeholder-text3 bg-transparent border-none focus:outline-none focus:ring-0"
                     />
                     <div className="mx-6 mb-2 border-t border-border/40" />
-                    <textarea
-                      value={noteBody}
-                      onChange={handleBodyChange}
-                      placeholder="Start writing..."
-                      className="flex-1 w-full px-6 pb-6 text-base text-gray-300 placeholder-gray-600 bg-transparent border-none resize-none focus:outline-none focus:ring-0 leading-relaxed"
-                      style={{ minHeight: '200px' }}
-                    />
+                    <div className="flex-1 overflow-y-auto pb-6">
+                      <BlockNoteView
+                        editor={noteEditor}
+                        theme={document.documentElement.classList.contains('dark') ? 'dark' : 'light'}
+                        onChange={() => {
+                          const doc = noteEditor.document;
+                          setNoteBody(doc);
+                          if (noteSaveTimerRef.current) clearTimeout(noteSaveTimerRef.current);
+                          noteSaveTimerRef.current = setTimeout(() => saveNote(noteTitle, doc), 800);
+                        }}
+                      />
+                    </div>
                   </div>
                 </>
               ) : (
@@ -1776,6 +1788,9 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                           } else if (parsed && typeof parsed === 'object') {
                             title = parsed.title || '';
                             body = parsed.body || '';
+                            if (Array.isArray(body)) {
+                              body = body.map(b => (b.content && Array.isArray(b.content) ? b.content.map(c => c.text || '').join('') : '')).join(' ').trim();
+                            }
                           } else {
                             body = String(n.content);
                           }
@@ -1784,8 +1799,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                         return (
                           <div key={n.id} onClick={() => handleOpenNote(n)} className="p-4 bg-bg2 border border-border rounded-xl cursor-pointer hover:border-accent/50 transition-all group">
                             <div className="flex flex-col">
-                              {title && <h4 className="text-sm font-bold text-gray-100 truncate">{title}</h4>}
-                              {body && <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{body}</p>}
+                              {title && <h4 className="text-sm font-bold text-text truncate">{title}</h4>}
+                              {body && <p className="text-xs text-text2 mt-0.5 line-clamp-2">{body}</p>}
                               {!title && !body && <p className="text-xs text-text3 italic">Empty note</p>}
                             </div>
                             <div className="flex items-center justify-between mt-2">

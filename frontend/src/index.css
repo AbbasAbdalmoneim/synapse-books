@@ -211,3 +211,35 @@
   animation: modal-content-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
+
+/* BlockNote Custom Styling */
+.bn-container {
+  font-family: inherit !important;
+}
+
+.bn-editor {
+  padding: 0 !important;
+}
+
+.dark .bn-container {
+  --bn-colors-editor-background: transparent !important;
+  --bn-colors-editor-text: var(--text) !important;
+  --bn-colors-menu-background: var(--bg2) !important;
+  --bn-colors-menu-text: var(--text) !important;
+  --bn-colors-tooltip-background: var(--bg3) !important;
+  --bn-colors-tooltip-text: var(--text) !important;
+  --bn-colors-hovered-text-background: rgba(255, 255, 255, 0.05) !important;
+  --bn-colors-selected-text-background: rgba(124, 109, 250, 0.2) !important;
+  --bn-colors-highlight-colors-text: var(--text) !important;
+}
+
+.bn-container[data-theme="light"] {
+  --bn-colors-editor-background: transparent !important;
+  --bn-colors-editor-text: var(--text) !important;
+  --bn-colors-menu-background: #ffffff !important;
+  --bn-colors-menu-text: var(--text) !important;
+  --bn-colors-tooltip-background: #f1f3f5 !important;
+  --bn-colors-tooltip-text: var(--text) !important;
+  --bn-colors-hovered-text-background: rgba(0, 0, 0, 0.05) !important;
+  --bn-colors-selected-text-background: rgba(124, 109, 250, 0.1) !important;
+}

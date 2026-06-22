@@ -129,14 +129,16 @@ const NotesPage = ({ onNavigate }) => {
           textContent = parsed.map(b => (b.content || []).map(c => c.text).join('')).join(' ');
         } else if (n.content.trim().startsWith('{')) {
           const parsed = JSON.parse(n.content);
-          textContent = (parsed.title || '') + ' ' + (parsed.body || '');
+          const bodyStr = Array.isArray(parsed.body) ? parsed.body.map(b => (b.content && Array.isArray(b.content) ? b.content.map(c => c.text).join('') : '')).join(' ') : (parsed.body || '');
+          textContent = (parsed.title || '') + ' ' + bodyStr;
         } else {
           textContent = n.content;
         }
       } else if (Array.isArray(n.content)) {
         textContent = n.content.map(b => (b.content || []).map(c => c.text).join('')).join(' ');
       } else if (n.content && typeof n.content === 'object') {
-        textContent = (n.content.title || '') + ' ' + (n.content.body || '');
+        const bodyStr = Array.isArray(n.content.body) ? n.content.body.map(b => (b.content && Array.isArray(b.content) ? b.content.map(c => c.text).join('') : '')).join(' ') : (n.content.body || '');
+        textContent = (n.content.title || '') + ' ' + bodyStr;
       }
     } catch(e) {}
     
@@ -294,14 +296,17 @@ const NotesPage = ({ onNavigate }) => {
                           } else if (parsed && typeof parsed === 'object') {
                             title = parsed.title || '';
                             body = parsed.body || '';
+                            if (Array.isArray(body)) {
+                              body = body.map(b => (b.content && Array.isArray(b.content) ? b.content.map(c => c.text || '').join('') : '')).join(' ').trim();
+                            }
                           } else {
                             body = String(note.content);
                           }
                         } catch { body = String(note.content); }
                         return (
                           <div className="flex flex-col">
-                            {title && <h4 className="text-lg font-bold text-gray-100 truncate">{title}</h4>}
-                            {body && <p className="text-sm text-gray-400 mt-1 line-clamp-2">{body}</p>}
+                            {title && <h4 className="text-lg font-bold text-text truncate">{title}</h4>}
+                            {body && <p className="text-sm text-text2 mt-1 line-clamp-2">{body}</p>}
                             {!title && !body && <p className="text-sm text-text3 italic">Empty note</p>}
                           </div>
                         );

@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { apiFetch } from '../lib/api';
 import { ArrowLeft, Calendar, Loader, Trash2, Pencil, Check } from 'lucide-react';
+import { useCreateBlockNote } from '@blocknote/react';
+import { BlockNoteView } from '@blocknote/mantine';
+import '@blocknote/core/fonts/inter.css';
+import '@blocknote/mantine/style.css';
 
 const NoteDetailPage = ({ noteId, onBack, onNavigate }) => {
   const [note, setNote] = useState(null);
@@ -11,6 +15,7 @@ const NoteDetailPage = ({ noteId, onBack, onNavigate }) => {
   const [noteBody, setNoteBody] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const editor = useCreateBlockNote();
   const saveTimer = useRef(null);
   const titleRef = useRef(null);
 
@@ -27,12 +32,19 @@ const NoteDetailPage = ({ noteId, onBack, onNavigate }) => {
             if (Array.isArray(parsed)) {
               const text = parsed.map(b => (b.content || []).map(c => c.text).join('')).join('\n');
               setNoteTitle(text.split('\n')[0] || '');
-              setNoteBody(text.split('\n').slice(1).join('\n'));
+              setNoteBody(parsed);
+              setTimeout(() => { editor.replaceBlocks(editor.document, parsed); }, 0);
             } else if (parsed && typeof parsed === 'object') {
               setNoteTitle(parsed.title || '');
               setNoteBody(parsed.body || '');
+              if (Array.isArray(parsed.body)) {
+                setTimeout(() => { editor.replaceBlocks(editor.document, parsed.body); }, 0);
+              } else if (parsed.body) {
+                setTimeout(() => { editor.replaceBlocks(editor.document, [{ type: "paragraph", content: String(parsed.body) }]); }, 0);
+              }
             } else {
               setNoteBody(String(found.content));
+              setTimeout(() => { editor.replaceBlocks(editor.document, [{ type: "paragraph", content: String(found.content) }]); }, 0);
             }
           } catch {
             setNoteBody(String(found.content));
@@ -95,7 +107,7 @@ const NoteDetailPage = ({ noteId, onBack, onNavigate }) => {
 
   const handleEditToggle = () => {
     if (isEditing) {
-      saveNote(noteTitle, noteBody);
+      saveNote(noteTitle, editor.document);
       setIsEditing(false);
     } else {
       setIsEditing(true);
@@ -202,25 +214,39 @@ const NoteDetailPage = ({ noteId, onBack, onNavigate }) => {
                 value={noteTitle}
                 onChange={handleTitleChange}
                 placeholder="Untitled"
-                className="w-full px-8 pt-7 pb-3 text-3xl font-bold text-gray-200 placeholder-gray-600 bg-transparent border-none focus:outline-none focus:ring-0"
+                className="w-full px-8 pt-7 pb-3 text-3xl font-bold text-text placeholder-text3 bg-transparent border-none focus:outline-none focus:ring-0"
               />
               <div className="mx-8 mb-3 border-t border-border/40" />
-              <textarea
-                value={noteBody}
-                onChange={handleBodyChange}
-                placeholder="Start writing..."
-                className="w-full px-8 pb-8 text-base text-gray-300 placeholder-gray-600 bg-transparent border-none resize-none focus:outline-none focus:ring-0 leading-relaxed min-h-[300px]"
-              />
+              <div className="px-4 pb-8 min-h-[300px]">
+                <BlockNoteView
+                  editor={editor}
+                  theme={document.documentElement.classList.contains('dark') ? 'dark' : 'light'}
+                  onChange={() => {
+                    const doc = editor.document;
+                    setNoteBody(doc);
+                    if (saveTimer.current) clearTimeout(saveTimer.current);
+                    saveTimer.current = setTimeout(() => saveNote(noteTitle, doc), 800);
+                  }}
+                />
+              </div>
             </>
           ) : (
             <div className="px-8 py-7">
-              <h2 className="text-3xl font-bold text-gray-100 mb-4">
+              <h2 className="text-3xl font-bold text-text mb-4">
                 {noteTitle || 'Untitled'}
               </h2>
-              {noteBody ? (
-                <p className="text-base text-gray-400 whitespace-pre-wrap leading-relaxed">{noteBody}</p>
+              {noteBody && Array.isArray(noteBody) && noteBody.length > 0 ? (
+                <div className="-mx-4">
+                  <BlockNoteView
+                    editor={editor}
+                    editable={false}
+                    theme={document.documentElement.classList.contains('dark') ? 'dark' : 'light'}
+                  />
+                </div>
+              ) : noteBody ? (
+                <p className="text-base text-text whitespace-pre-wrap leading-relaxed">{typeof noteBody === 'string' ? noteBody : JSON.stringify(noteBody)}</p>
               ) : (
-                <p className="text-gray-600 italic">Empty note</p>
+                <p className="text-text3 italic">Empty note</p>
               )}
             </div>
           )}

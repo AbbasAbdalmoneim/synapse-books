@@ -445,14 +445,17 @@ const UserDashboard = ({ onNavigate }) => {
                               } else if (parsed && typeof parsed === 'object') {
                                 title = parsed.title || '';
                                 body = parsed.body || '';
+                                if (Array.isArray(body)) {
+                                  body = body.map(b => (b.content && Array.isArray(b.content) ? b.content.map(c => c.text || '').join('') : '')).join(' ').trim();
+                                }
                               } else {
                                 body = String(note.content);
                               }
                             } catch { body = String(note.content); }
                             return (
                               <div className="flex flex-col">
-                                {title && <p className="text-sm font-bold text-gray-100 truncate">{title}</p>}
-                                {body && <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{body}</p>}
+                                {title && <p className="text-sm font-bold text-text truncate">{title}</p>}
+                                {body && <p className="text-xs text-text2 mt-0.5 line-clamp-2">{body}</p>}
                                 {!title && !body && <p className="text-xs text-text3 italic">Empty note</p>}
                               </div>
                             );
