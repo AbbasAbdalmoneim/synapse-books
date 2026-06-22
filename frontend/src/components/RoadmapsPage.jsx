@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import RoadmapsExplorer from './RoadmapsExplorer';
 import LearningPathPage from './LearningPathPage';
 import GeneratePathModal from './GeneratePathPage';
+import { apiFetch } from '../lib/api';
 import { Sparkles, Wand2 } from 'lucide-react';
 
 const MyGeneratedPaths = ({ onSelectRoadmap, onNotify }) => {
@@ -12,15 +13,13 @@ const MyGeneratedPaths = ({ onSelectRoadmap, onNotify }) => {
 
   React.useEffect(() => {
     if (!isAuthenticated) { setLoading(false); return; }
-    import('../lib/api').then(({ apiFetch }) => {
-      apiFetch('/api/learningPaths/my')
-        .then(res => res.json())
-        .then(data => {
-          setPaths(data.learningPaths || []);
-          setLoading(false);
-        })
-        .catch(() => setLoading(false));
-    });
+    apiFetch('/api/learningPaths/my')
+      .then(res => res.json())
+      .then(data => {
+        setPaths(data.learningPaths || []);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, [isAuthenticated]);
 
   if (loading) {

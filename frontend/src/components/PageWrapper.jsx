@@ -1,33 +1,46 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react';
 import { flushSync } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { apiFetch } from '../lib/api';
-import HomePage from './HomePage';
-import RoadmapsPage from './RoadmapsPage';
-import CommunityPage from './CommunityPage';
-import LibraryDashboardPage from './LibraryDashboardPage';
-import AccountSettingsPage from './AccountSettingsPage';
-import CoreChapterReadingPage from './CoreChapterReadingPage';
-import ContactPage from './ContactPage';
-import CreatePostPage from './CreatePostPage';
-import LoginPage from './LoginPage';
-import PostDetailsPage from './PostDetailsPage';
-import ResetPasswordPage from './ResetPasswordPage';
-import SignUpPage from './SignUpPage';
-import UserDashboard from './UserDashboard';
-import AchievementsPage from './AchievementsPage';
-import NotesPage from './NotesPage';
-import AdminPage from './AdminPage';
-import BookInfoPage from './BookInfoPage';
-import LearningPathPage from './LearningPathPage';
 import DashboardLayout from './DashboardLayout';
-import NoteDetailPage from './NoteDetailPage';
-import OnboardingPage from './OnboardingPage';
-import PrivacyPolicyPage from './PrivacyPolicyPage';
-import TermsOfServicePage from './TermsOfServicePage';
-import YourLibraryPage from './YourLibraryPage';
 import Toast from './Toast';
+
+const HomePage = React.lazy(() => import('./HomePage'));
+const RoadmapsPage = React.lazy(() => import('./RoadmapsPage'));
+const CommunityPage = React.lazy(() => import('./CommunityPage'));
+const LibraryDashboardPage = React.lazy(() => import('./LibraryDashboardPage'));
+const AccountSettingsPage = React.lazy(() => import('./AccountSettingsPage'));
+const CoreChapterReadingPage = React.lazy(() => import('./CoreChapterReadingPage'));
+const ContactPage = React.lazy(() => import('./ContactPage'));
+const CreatePostPage = React.lazy(() => import('./CreatePostPage'));
+const LoginPage = React.lazy(() => import('./LoginPage'));
+const PostDetailsPage = React.lazy(() => import('./PostDetailsPage'));
+const ResetPasswordPage = React.lazy(() => import('./ResetPasswordPage'));
+const SignUpPage = React.lazy(() => import('./SignUpPage'));
+const UserDashboard = React.lazy(() => import('./UserDashboard'));
+const AchievementsPage = React.lazy(() => import('./AchievementsPage'));
+const NotesPage = React.lazy(() => import('./NotesPage'));
+const AdminPage = React.lazy(() => import('./AdminPage'));
+const BookInfoPage = React.lazy(() => import('./BookInfoPage'));
+const LearningPathPage = React.lazy(() => import('./LearningPathPage'));
+const NoteDetailPage = React.lazy(() => import('./NoteDetailPage'));
+const OnboardingPage = React.lazy(() => import('./OnboardingPage'));
+const PrivacyPolicyPage = React.lazy(() => import('./PrivacyPolicyPage'));
+const TermsOfServicePage = React.lazy(() => import('./TermsOfServicePage'));
+const YourLibraryPage = React.lazy(() => import('./YourLibraryPage'));
+
+const PageLoading = () => (
+  <div className="min-h-screen bg-bg flex flex-col items-center justify-center gap-4">
+    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center shadow-lg shadow-purple-500/30 animate-pulse">
+      <svg className="w-8 h-8 text-white animate-spin" viewBox="0 0 24 24" fill="none">
+        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+      </svg>
+    </div>
+    <p className="text-text2 text-sm font-medium animate-pulse">Loading...</p>
+  </div>
+);
 
 import { 
   Layout, 
@@ -475,15 +488,17 @@ const PageWrapper = () => {
 
       {/* Page Content */}
       <div className="flex-1">
-        {(['Dashboard', 'Achievements', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library', 'Post Detail', 'Create Post'].includes(currentPage) || (isAuthenticated && ['Library', 'Learning Paths', 'Community', 'Contact'].includes(currentPage))) ? (
-          <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
-            {renderComponent}
-          </DashboardLayout>
-        ) : (
-          <div id="main-content" className={!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) ? 'pt-16' : ''}>
-            {renderComponent}
-          </div>
-        )}
+        <Suspense fallback={<PageLoading />}>
+          {(['Dashboard', 'Achievements', 'Settings', 'Learning Path', 'Topic', 'Book Info', 'Notes', 'Note Detail', 'Your Library', 'Post Detail', 'Create Post'].includes(currentPage) || (isAuthenticated && ['Library', 'Learning Paths', 'Community', 'Contact'].includes(currentPage))) ? (
+            <DashboardLayout currentPage={currentPage} onNavigate={navigate}>
+              {renderComponent}
+            </DashboardLayout>
+          ) : (
+            <div id="main-content" className={!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) ? 'pt-16' : ''}>
+              {renderComponent}
+            </div>
+          )}
+        </Suspense>
       </div>
 
       <Toast
