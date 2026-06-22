@@ -103,7 +103,6 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTag, setActiveTag] = useState(null);
-  const [todayActivity, setTodayActivity] = useState(0);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showAllTrending, setShowAllTrending] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -182,7 +181,6 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
       setPosts(data.posts || []);
       setTrendingTopics(data.trending || []);
       setPopularTags(data.popular || []);
-      setTodayActivity(data.todayActivity ?? 0);
       setShowAllTrending(false);
     } catch (err) {
       console.error('Fetch posts error:', err);
@@ -836,6 +834,7 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
             {trendingTopics.length > 3 && (
               <button onClick={() => setShowAllTrending(prev => !prev)} className="w-full mt-6 py-3 bg-bg hover:bg-bg3 rounded-xl text-sm font-semibold text-text2 transition-all border border-border cursor-pointer">{showAllTrending ? 'Show Less' : `View All Tags (${trendingTopics.length})`}</button>
             )}
+
           </div>
 
           <div className="bg-bg2/85 backdrop-blur-xl rounded-2xl p-6 border border-border shadow-sm">
