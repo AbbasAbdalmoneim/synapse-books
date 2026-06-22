@@ -119,7 +119,6 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
   const [newImageUploading, setNewImageUploading] = useState(false);
   const newLangRef = useRef(null);
   const newFileInputRef = useRef(null);
->>>>>>> 7b68cd8 (feat: inline create post modal, semantic search improvements, sidebar collapse)
 
   const insertCodeBlock = (taId, lang) => {
     setLangPickerOpen(null);

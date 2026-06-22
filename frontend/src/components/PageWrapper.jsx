@@ -405,7 +405,7 @@ const PageWrapper = () => {
             {[
               { name: 'Home', target: 'Home' },
               { name: 'Library', target: 'Library' },
-              { name: 'Roadmaps', target: 'Learning Paths' },
+              { name: 'Learning Paths', target: 'Learning Paths' },
               { name: 'Community', target: 'Community' },
               { name: 'Contact', target: 'Contact' },
             ].map((item) => (
