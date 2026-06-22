@@ -56,10 +56,9 @@ async function loadAIConfig() {
   }
 }
 
-async function resolveProvider(requestedProvider, _requestedModel) {
+async function resolveProvider() {
   const config = await loadAIConfig();
-  const provider = requestedProvider || config.provider || DEFAULT_PROVIDER;
-  return { provider, config };
+  return { provider: DEFAULT_PROVIDER, config };
 }
 
 async function tryModels(client, messages, models, createOptions) {

@@ -78,46 +78,7 @@ const AdminSettingsTab = ({ settings, onUpdateSetting, onSaveSettings, settingsS
               <Bot className="w-5 h-5 text-blue-600" />
               <h4 className="text-xl font-display font-bold text-text">AI Neural Engine</h4>
             </div>
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-text2">Default Provider</label>
-                <select value={settings.ai?.provider || 'qwen'} onChange={e => onUpdateSetting('ai', 'provider', e.target.value)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all appearance-none">
-                  <option value="qwen">Qwen (DashScope)</option>
-                  <option value="groq">Groq</option>
-                  <option value="openrouter">OpenRouter</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-text2">Default LLM Model</label>
-                <select value={settings.ai?.model || 'qwen-plus'} onChange={e => onUpdateSetting('ai', 'model', e.target.value)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all appearance-none">
-                  {settings.ai?.provider === 'qwen' ? (
-                    <>
-                      <option value="qwen-plus">Qwen Plus</option>
-                      <option value="qwen-turbo">Qwen Turbo</option>
-                      <option value="qwen-max">Qwen Max</option>
-                    </>
-                  ) : settings.ai?.provider === 'openrouter' ? (
-                    <>
-                      <option value="openrouter/free">OpenRouter Free</option>
-                      <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku</option>
-                      <option value="anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet</option>
-                      <option value="google/gemini-2.0-flash-001">Gemini 2.0 Flash</option>
-                      <option value="mistralai/mistral-7b-instruct">Mistral 7B</option>
-                    </>
-                  ) : (
-                    <>
-                      <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Groq)</option>
-                      <option value="llama-3.1-8b-instant">Llama 3.1 8B (Groq)</option>
-                      <option value="mixtral-8x7b-32768">Mixtral 8x7B (Groq)</option>
-                      <option value="gemma2-9b-it">Gemma 2 9B (Groq)</option>
-                    </>
-                  )}
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-text2">Max Tokens</label>
-                <input type="number" value={settings.ai?.max_tokens || 4096} onChange={e => onUpdateSetting('ai', 'max_tokens', parseInt(e.target.value) || 4096)} className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-text focus:ring-2 focus:ring-purple-500/20 outline-none transition-all" />
-              </div>
+            <div className="space-y-4">
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
                   <label className="text-sm font-bold text-text2">Creativity (Temperature)</label>
