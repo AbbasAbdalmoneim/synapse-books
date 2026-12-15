@@ -238,32 +238,38 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 4000;
 
 // حل مشكلة EADDRINUSE (إغلاق المنفذ قبل المحاولة مرة أخرى)
-const server = app.listen(PORT, () => {
-    console.log(`
-    ╔═════════════════════════════════════════════════════╗
-    ║                                                     ║
-    ║   🚀  Synapse Backend is soaring on Port: ${PORT}      ║
-    ║                                                     ║
-    ║   🔍  Search: http://localhost:${PORT}/api/search      ║
-    ║   🤖  Chat:   http://localhost:${PORT}/api/chat        ║
-    ║                                                     ║
-    ╚═════════════════════════════════════════════════════╝
-    `);
+// On Vercel the app runs as a serverless function (see api/index.js), which
+// imports `app` instead of starting a server. Locally, `node server.js` listens.
+if (require.main === module) {
+    const server = app.listen(PORT, () => {
+        console.log(`
+        ╔═════════════════════════════════════════════════════╗
+        ║                                                     ║
+        ║   🚀  Synapse Backend is soaring on Port: ${PORT}      ║
+        ║                                                     ║
+        ║   🔍  Search: http://localhost:${PORT}/api/search      ║
+        ║   🤖  Chat:   http://localhost:${PORT}/api/chat        ║
+        ║                                                     ║
+        ╚═════════════════════════════════════════════════════╝
+        `);
 
-    // Load the AI model and check the vector tables now, so the FIRST user
-    // request doesn't have to wait for them.
-    warmUp().catch(() => {});
-    getQdrantClient();
-});
-
-// Prevent server socket timeouts on long ingestion tasks
-server.timeout = 600000; // 10 minutes
-server.headersTimeout = 600000;
-server.keepAliveTimeout = 600000;
-
-// التعامل مع الإغلاق المفاجئ للسيرفر
-process.on('SIGTERM', () => {
-    server.close(() => {
-        console.log('Server process terminated');
+        // Load the AI model and check the vector tables now, so the FIRST user
+        // request doesn't have to wait for them.
+        warmUp().catch(() => {});
+        getQdrantClient();
     });
-});
+
+    // Prevent server socket timeouts on long ingestion tasks
+    server.timeout = 600000; // 10 minutes
+    server.headersTimeout = 600000;
+    server.keepAliveTimeout = 600000;
+
+    // التعامل مع الإغلاق المفاجئ للسيرفر
+    process.on('SIGTERM', () => {
+        server.close(() => {
+            console.log('Server process terminated');
+        });
+    });
+}
+
+module.exports = app;

@@ -1,7 +1,7 @@
 # Keeps the free-tier services awake:
-# - the Hugging Face Space (backend) sleeps after a while without traffic
 # - Supabase's free project pauses after a week without database activity
-# Needs the repository variable API_URL, e.g. https://your-hf-username-synapse-api.hf.space
+# - a regular request also keeps the API function warm (faster first visit)
+# Needs the repository variable API_URL, e.g. https://synapse-api.vercel.app
 # GitHub runs this every 10 minutes (free and unlimited for public repos).
 name: Keep services awake
 

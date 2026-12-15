@@ -1,10 +1,15 @@
+const fs = require('fs');
 const path = require('path');
 const { pipeline, env } = require('@xenova/transformers');
 
-// Keep the downloaded model (~90 MB) in a fixed folder so it is NOT
-// re-downloaded on every deploy/restart. Point MODEL_CACHE_DIR at a
-// persistent disk on the server if the project folder is wiped on deploy.
-env.cacheDir = process.env.MODEL_CACHE_DIR || path.resolve(__dirname, '../.model-cache');
+// Where the model is cached. It is downloaded once (npm run download-model)
+// so the server doesn't fetch it from the internet on every start.
+// On Vercel the deployment is read-only: the model is bundled at build time,
+// and if it's somehow missing we fall back to the writable /tmp folder.
+const bundledCache = path.resolve(__dirname, '../.model-cache');
+env.cacheDir =
+    process.env.MODEL_CACHE_DIR ||
+    (process.env.VERCEL && !fs.existsSync(bundledCache) ? '/tmp/model-cache' : bundledCache);
 
 let embedderPromise = null;
 
