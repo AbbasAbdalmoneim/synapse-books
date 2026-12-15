@@ -1,6 +1,7 @@
 # Keeps the free-tier services awake:
-# - Render's free server sleeps after 15 min without traffic (first visit then takes ~1 min)
+# - the Hugging Face Space (backend) sleeps after a while without traffic
 # - Supabase's free project pauses after a week without database activity
+# Needs the repository variable API_URL, e.g. https://your-hf-username-synapse-api.hf.space
 # GitHub runs this every 10 minutes (free and unlimited for public repos).
 name: Keep services awake
 
