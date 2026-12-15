@@ -15,6 +15,55 @@ const r2 = new S3Client({
 });
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
+
+// Uploads are open (the sign-up page uploads the avatar before the account
+// exists), so limit each IP to 20 uploads per 10 minutes.
+const UPLOAD_LIMIT = 20;
+const UPLOAD_WINDOW_MS = 10 * 60 * 1000;
+const uploadsByIp = new Map();
+
+function uploadRateLimit(req, res, next) {
+  const now = Date.now();
+  const recent = (uploadsByIp.get(req.ip) || []).filter((t) => now - t < UPLOAD_WINDOW_MS);
+  if (recent.length >= UPLOAD_LIMIT) {
+    return res.status(429).json({ error: 'Too many uploads. Please try again in a few minutes.' });
+  }
+  recent.push(now);
+  uploadsByIp.set(req.ip, recent);
+  if (uploadsByIp.size > 10000) uploadsByIp.clear(); // keep memory bounded
+  next();
+}
+
+/**
+ * Validates an image from express-fileupload and stores it in R2.
+ * Returns the public URL served by GET /api/uploads/*.
+ */
+async function saveImageToR2(file, folder, req) {
+  if (!ALLOWED_TYPES.includes(file.mimetype)) {
+    const err = new Error('Only JPEG, PNG, GIF, and WebP images are allowed');
+    err.status = 400;
+    throw err;
+  }
+  if (file.size > MAX_SIZE) {
+    const err = new Error('File size must be under 5MB');
+    err.status = 400;
+    throw err;
+  }
+
+  const ext = path.extname(file.name).toLowerCase() || '.jpg';
+  const key = `images/${folder}/${crypto.randomUUID()}${ext}`;
+
+  await r2.send(new PutObjectCommand({
+    Bucket: process.env.R2_BUCKET_NAME,
+    Key: key,
+    Body: file.data,
+    ContentType: file.mimetype,
+  }));
+
+  const baseUrl = `${req.protocol}://${req.get('host')}`;
+  return `${baseUrl}/api/uploads/${key}`;
+}
 
 function getContentType(key) {
   const ext = path.extname(key).toLowerCase();
@@ -22,36 +71,16 @@ function getContentType(key) {
   return map[ext] || 'application/octet-stream';
 }
 
-router.post('/upload', async (req, res, next) => {
+router.post('/upload', uploadRateLimit, async (req, res, next) => {
   try {
     const file = req.files?.image;
     if (!file) {
       return res.status(400).json({ error: 'No image file uploaded' });
     }
-
-    if (!ALLOWED_TYPES.includes(file.mimetype)) {
-      return res.status(400).json({ error: 'Only JPEG, PNG, GIF, and WebP images are allowed' });
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      return res.status(400).json({ error: 'File size must be under 5MB' });
-    }
-
-    const ext = path.extname(file.name).toLowerCase() || '.jpg';
-    const key = `images/avatars/${crypto.randomUUID()}${ext}`;
-
-    const command = new PutObjectCommand({
-      Bucket: process.env.R2_BUCKET_NAME,
-      Key: key,
-      Body: file.data,
-      ContentType: file.mimetype,
-    });
-
-    await r2.send(command);
-
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
-    res.json({ url: `${baseUrl}/api/uploads/${key}` });
+    const url = await saveImageToR2(file, 'avatars', req);
+    res.json({ url });
   } catch (err) {
+    if (err.status === 400) return res.status(400).json({ error: err.message });
     next(err);
   }
 });
@@ -82,3 +111,4 @@ router.get('/uploads/*', async (req, res, next) => {
 });
 
 module.exports = router;
+module.exports.saveImageToR2 = saveImageToR2;

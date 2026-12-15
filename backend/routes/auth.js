@@ -333,8 +333,8 @@ router.post('/reset-password-confirm', async (req, res, next) => {
 // ── POST /api/auth/avatar ────────────────────────────────────
 // Uploads an avatar image for the logged-in user.
 // Expects multipart/form-data with a field named "avatar".
-const fs = require('fs');
-const path = require('path');
+// Stored in R2 (not on the server's disk, which is wiped on every redeploy).
+const { saveImageToR2 } = require('./upload');
 
 router.post('/avatar', authenticate, async (req, res, next) => {
   try {
@@ -342,20 +342,13 @@ router.post('/avatar', authenticate, async (req, res, next) => {
       return res.status(400).json({ error: 'No avatar file provided.' });
     }
 
-    const avatar = req.files.avatar;
-    const ext = path.extname(avatar.name) || '.jpg';
-    const filename = `avatar_${req.user.id}${ext}`;
-    const uploadDir = path.join(__dirname, '..', 'uploads', 'avatars');
-
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
+    let avatarUrl;
+    try {
+      avatarUrl = await saveImageToR2(req.files.avatar, 'avatars', req);
+    } catch (err) {
+      if (err.status === 400) return res.status(400).json({ error: err.message });
+      throw err;
     }
-
-    const filePath = path.join(uploadDir, filename);
-    await avatar.mv(filePath);
-
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
-    const avatarUrl = `${baseUrl}/uploads/avatars/${filename}`;
 
     const { error: updateError } = await supabaseAdmin
       .from('users')

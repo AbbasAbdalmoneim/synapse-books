@@ -7,4 +7,7 @@ future-work.md
 discussion_documentation/
 .opencode/
 .impeccable/
-frontend/.vite/backend/.model-cache/
+frontend/.vite/
+backend/.model-cache/
+.env.*
+!.env.example

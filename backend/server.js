@@ -33,6 +33,10 @@ const { maintenanceMode } = require('./middleware/maintenanceMode');
 
 const app = express();
 
+// Render/Vercel put a proxy in front of the app. Trusting it makes req.protocol
+// "https" (so uploaded image URLs aren't blocked as mixed content) and req.ip the real client IP.
+app.set('trust proxy', 1);
+
 // ── Middleware ────────────────────────────────────────────────
 const allowedOrigins = [
     process.env.FRONTEND_URL,
@@ -55,7 +59,8 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '50mb' })); // مهم جداً لاستقبال الـ Body من الـ Chatbot
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
-app.use(fileupload());
+// Reject uploads bigger than 10 MB before they fill the server's memory
+app.use(fileupload({ limits: { fileSize: 10 * 1024 * 1024 }, abortOnLimit: true }));
 app.use('/uploads', express.static('uploads'));
 
 // ── Request counter for traffic metric ─────────────────────

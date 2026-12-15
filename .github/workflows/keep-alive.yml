@@ -1,0 +1,23 @@
+# Keeps the free-tier services awake:
+# - Render's free server sleeps after 15 min without traffic (first visit then takes ~1 min)
+# - Supabase's free project pauses after a week without database activity
+# GitHub runs this every 10 minutes (free and unlimited for public repos).
+name: Keep services awake
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping API (health + a small database read)
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then echo "Set the API_URL repository variable first"; exit 0; fi
+          curl -fsS --max-time 90 "$API_URL/api/health" > /dev/null && echo "health OK"
+          curl -fsS --max-time 60 "$API_URL/api/settings/public" > /dev/null && echo "database OK"
