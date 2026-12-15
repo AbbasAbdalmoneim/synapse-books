@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { GitBranch, Plus, BookOpen } from 'lucide-react';
+import { Plus, BookOpen } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 

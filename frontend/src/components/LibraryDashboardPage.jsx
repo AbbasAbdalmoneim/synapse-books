@@ -1,35 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { useNotifications } from '../context/NotificationContext';
-import { 
-  Zap, 
-  Search, 
-  Sparkles, 
-  Filter, 
-  Book, 
-  Star, 
-  ArrowRight, 
-  Palette, 
-  Server, 
-  Brain, 
-  Code2, 
-  Home, 
-  ChartLine, 
-  Users, 
-  Settings, 
-  ChevronUp, 
-  ChevronLeft,
-  ChevronRight,
-  Menu,
-  Clock,
-  BookOpen,
-  LayoutGrid,
-  List,
-  ShieldAlert,
-  Database,
-  Calculator
-} from 'lucide-react';
+import { ArrowRight, Book, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Filter, LayoutGrid, List, Search, Sparkles, Users } from 'lucide-react';
+import NotificationBell from './ui/NotificationBell';
+import { FALLBACK_BOOK_COVER } from '../lib/constants';
 
 const topicOptions = [
   { value: '', label: 'Topic: All' },
@@ -84,7 +58,7 @@ const CustomSelect = ({ value, onChange, options, placeholder }) => {
         className="px-4 py-2.5 md:py-3 bg-bg2 hover:bg-bg3 border border-border rounded-xl text-xs md:text-sm font-bold text-text hover:border-accent/40 focus:border-accent focus:ring-4 focus:ring-accent/10 focus:outline-none transition-all duration-200 cursor-pointer shadow-sm flex items-center gap-6 min-w-[140px] justify-between hover:scale-[1.01]"
       >
         <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
-        <i className={`fa-solid fa-chevron-down text-[10px] text-text3 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown size="1em" aria-hidden="true" className={`text-[10px] text-text3 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
@@ -104,7 +78,7 @@ const CustomSelect = ({ value, onChange, options, placeholder }) => {
                   }`}
               >
                 <span>{opt.label}</span>
-                {value === opt.value && <i className="fa-solid fa-check text-xs text-accent" />}
+                {value === opt.value && <Check size="1em" className="text-xs text-accent" aria-hidden="true" />}
               </button>
             ))}
           </div>
@@ -116,8 +90,6 @@ const CustomSelect = ({ value, onChange, options, placeholder }) => {
 
 const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotify }) => {
   const { user, isAuthenticated } = useAuth();
-  const { toggleNotifications, notifUnreadCount, setPanelPosition, setTriggerEl } = useNotifications();
-  const notifBtnRef = useRef(null);
 
   const [books, setBooks] = useState([]);
   const [userBooks, setUserBooks] = useState([]);
@@ -265,25 +237,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
             <div className="flex items-center gap-3">
               {isAuthenticated ? (
                 <>
-                  <button
-                    ref={(el) => { notifBtnRef.current = el; setTriggerEl(el); }}
-                    onClick={() => {
-                      const rect = notifBtnRef.current?.getBoundingClientRect();
-                      if (rect) {
-                        setPanelPosition({
-                          top: rect.bottom + 8,
-                          right: window.innerWidth - rect.right,
-                        });
-                      }
-                      toggleNotifications();
-                    }}
-                    className="relative w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg3 rounded-xl transition-all"
-                  >
-                    <i className="fa-solid fa-bell text-text2 text-lg"></i>
-                    {notifUnreadCount > 0 && (
-                      <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
-                    )}
-                  </button>
+                  <NotificationBell variant="ghost" />
 
                   {user?.avatar_url ? (
                     <img src={toAbsoluteUrl(user.avatar_url)} alt="User" className="w-10 h-10 rounded-full shadow-sm lg:hidden object-cover" />
@@ -483,7 +437,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                     <div className="flex gap-4 pb-4">
                       {forYouBooks.map(sb => (
                         <div key={sb.id} onClick={() => onBookSelect && onBookSelect(sb.id)} className="w-32 shrink-0 cursor-pointer group">
-                          <img src={sb.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-xl shadow-md group-hover:shadow-lg transition-all mb-2 border border-border" />
+                          <img src={sb.cover_url || FALLBACK_BOOK_COVER} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-xl shadow-md group-hover:shadow-lg transition-all mb-2 border border-border" />
                           <h4 className="font-bold text-xs text-text line-clamp-2 group-hover:text-accent transition-colors">{sb.title}</h4>
                         </div>
                       ))}
@@ -492,7 +446,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                     <div className="flex gap-4 marquee-track" style={{ width: 'max-content' }}>
                       {[...forYouBooks, ...forYouBooks].map((sb, idx) => (
                         <div key={`fymob-${idx}`} onClick={() => onBookSelect && onBookSelect(sb.id)} className="w-32 shrink-0 cursor-pointer group">
-                          <img src={sb.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-xl shadow-md group-hover:shadow-lg transition-all mb-2 border border-border" />
+                          <img src={sb.cover_url || FALLBACK_BOOK_COVER} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-xl shadow-md group-hover:shadow-lg transition-all mb-2 border border-border" />
                           <h4 className="font-bold text-xs text-text line-clamp-2 group-hover:text-accent transition-colors">{sb.title}</h4>
                         </div>
                       ))}
@@ -517,7 +471,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                 <div ref={desktopScrollRef} className="flex gap-6 overflow-x-auto pb-4 hide-scrollbar snap-x snap-mandatory">
                   {forYouBooks.map(sb => (
                     <div key={sb.id} onClick={() => onBookSelect && onBookSelect(sb.id)} className="w-40 shrink-0 cursor-pointer group/card snap-start">
-                      <img src={sb.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover/card:shadow-xl transition-all mb-3 border border-border" />
+                      <img src={sb.cover_url || FALLBACK_BOOK_COVER} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover/card:shadow-xl transition-all mb-3 border border-border" />
                       <h4 className="font-bold text-sm text-text line-clamp-2 group-hover/card:text-accent transition-colors">{sb.title}</h4>
                     </div>
                   ))}
@@ -750,12 +704,10 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
           </div>
         </section>
 
-
       </div>
     </>
   );
 };
 
 export default LibraryDashboardPage;
-
 

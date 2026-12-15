@@ -1,6 +1,6 @@
 const express = require('express');
 const { supabase, supabaseAdmin } = require('../lib/supabase');
-const { authenticate, isUserBlocked } = require('../middleware/authenticate');
+const { authenticate, isUserBlocked, forgetToken } = require('../middleware/authenticate');
 const { createNotification } = require('../lib/notifications');
 
 const router = express.Router();
@@ -116,7 +116,11 @@ router.post('/login', async (req, res, next) => {
 // Invalidates the current session. Requires a valid token.
 router.post('/logout', authenticate, async (req, res, next) => {
   try {
-    await supabase.auth.signOut();
+    // Revoke THIS user's session. (The old code called signOut() on the shared
+    // server client, which has no session, so it did nothing.)
+    const token = req.headers.authorization.split(' ')[1];
+    forgetToken(token);
+    await supabaseAdmin.auth.admin.signOut(token);
     res.json({ message: 'Logged out successfully.' });
   } catch (err) {
     next(err);

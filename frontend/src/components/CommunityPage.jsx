@@ -1,14 +1,10 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ConfirmModal from './ConfirmModal';
 import { renderContent, CodeBlock, detectLanguage } from '../lib/renderContent';
-import {
-  ArrowUp, ArrowDown, MessageSquare, Share2, Bookmark, Flame,
-  Plus, X, Loader2, AlertCircle, Send, Hash, Trash2, ChevronDown, ChevronUp,
-  BookmarkCheck, Search, Bold, Italic, Code2, Image as ImageIcon
-} from 'lucide-react';
+import { ArrowUp, ArrowDown, MessageSquare, Share2, Bookmark, Flame, Plus, X, Loader2, AlertCircle, Send, Trash2, ChevronDown, ChevronUp, BookmarkCheck, Search, Bold, Italic, Code2, Image as ImageIcon } from 'lucide-react';
 
 const LANGUAGES = [
   { label: 'Python', value: 'python' },
@@ -995,7 +991,4 @@ const CommunityPage = ({ onNotify, onNavigate }) => {
 };
 
 export default CommunityPage;
-
-
-
 

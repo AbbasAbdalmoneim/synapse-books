@@ -1,15 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Zap,
-  Mail,
-  ArrowLeft,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  Lock,
-  Eye,
-  EyeOff
-} from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Zap, Mail, ArrowLeft, CheckCircle2, AlertCircle, Loader2, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { apiFetch } from '../lib/api';

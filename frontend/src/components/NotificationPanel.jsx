@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { apiFetch } from '../lib/api';
 import { useNotifications } from '../context/NotificationContext';
 import { Bell, X, CheckCircle, Trophy, Zap, BookOpen, Flame, Sparkles, Gift, Clock, Loader2 } from 'lucide-react';

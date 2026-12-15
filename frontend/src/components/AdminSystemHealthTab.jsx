@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Activity, Cpu, Server, Wifi, Clock, AlertTriangle, CheckCircle, TrendingUp, HardDrive, Database } from 'lucide-react';
+import { Activity, Clock, AlertTriangle } from 'lucide-react';
 
 function formatUptime(seconds) {
   if (!seconds) return '—';

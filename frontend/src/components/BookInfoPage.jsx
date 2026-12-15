@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { apiFetch } from '../lib/api';
-import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
+import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, XCircle, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { FALLBACK_BOOK_COVER } from '../lib/constants';
 
 const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
   const { user } = useAuth();
@@ -44,8 +45,6 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
       .then(res => res.json())
       .then(data => setSimilarBooks(data.books || []))
       .catch(console.error);
-
-
 
     if (token && !isAdmin) {
       apiFetch(`/api/progress`)
@@ -244,7 +243,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
 
   const renderBookCard = (book, key) => (
     <div key={key} onClick={() => onNavigate && onNavigate('Book Info', book.id)} className="w-40 lg:w-48 shrink-0 cursor-pointer group">
-      <img src={book.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} alt={book.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover:shadow-xl transition-all mb-3 border border-border" />
+      <img src={book.cover_url || FALLBACK_BOOK_COVER} alt={book.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover:shadow-xl transition-all mb-3 border border-border" />
       <h4 className="font-bold text-sm text-text line-clamp-2 group-hover:text-accent transition-colors">{book.title}</h4>
     </div>
   );
@@ -473,8 +472,6 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
               </div>
             </div>
           )}
-
-
 
         </div>
       </main>

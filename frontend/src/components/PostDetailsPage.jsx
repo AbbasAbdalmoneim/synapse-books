@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { renderContent, CodeBlock, detectLanguage } from '../lib/renderContent';
-import { ArrowUp, ArrowDown, MessageSquare, Share2, Bookmark, BookmarkCheck, Send, Loader2, ArrowLeft, Hash, Trash2, ShieldAlert } from 'lucide-react';
+import { ArrowUp, ArrowDown, MessageSquare, Share2, Bookmark, BookmarkCheck, Send, Loader2, ArrowLeft, Trash2, ShieldAlert } from 'lucide-react';
 
 function timeAgo(dateStr) {
   const now = Date.now();

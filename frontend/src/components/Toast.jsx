@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Lock, LogIn, UserPlus } from 'lucide-react';
 
 const Toast = ({ message, onLogin, onSignUp, onClose }) => {

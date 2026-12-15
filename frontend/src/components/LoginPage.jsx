@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { supabase } from '../lib/supabase';
+import { Brain, CircleAlert, Eye, EyeOff, GraduationCap, Lock, Mail, ShieldHalf, Trophy } from 'lucide-react';
+import { GithubIcon, GoogleIcon } from './icons/BrandIcons';
+import BrandLogo from './ui/BrandLogo';
 
 const LoginPage = ({ onNavigate }) => {
   const { login } = useAuth();
@@ -63,7 +66,7 @@ const LoginPage = ({ onNavigate }) => {
           <div id="login-left-panel" className="hidden lg:flex flex-col gap-8 justify-center">
             {/* Logo */}
             <div className="flex items-center gap-3 mb-12 cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
-              <div className="w-12 h-12 flex items-center justify-center flex-shrink-0"><img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} /><img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} /></div><span className="font-display font-bold text-3xl tracking-tight text-text">{platform_name}</span>
+              <BrandLogo size="w-12 h-12" /><span className="font-display font-bold text-3xl tracking-tight text-text">{platform_name}</span>
             </div>
             <div className="space-y-6">
               <h1 className="font-display font-bold text-5xl lg:text-6xl leading-[1.1] tracking-tight text-text">
@@ -80,7 +83,7 @@ const LoginPage = ({ onNavigate }) => {
               <div className="absolute top-[10%] left-[5%] glass-panel p-5 rounded-2xl shadow-lg animate-[bounce_6s_infinite] border border-border">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center">
-                    <i className="fa-solid fa-graduation-cap text-neon-cyan text-xl"></i>
+                    <GraduationCap size="1em" className="text-neon-cyan text-xl" aria-hidden="true" />
                   </div>
                   <div>
                     <p className="text-xs text-text2 font-medium">Active Learners</p>
@@ -92,7 +95,7 @@ const LoginPage = ({ onNavigate }) => {
               <div className="absolute bottom-[15%] right-[10%] glass-panel p-5 rounded-2xl shadow-lg animate-[bounce_5s_infinite_reverse] border border-border">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-xl bg-accent-soft flex items-center justify-center">
-                    <i className="fa-solid fa-trophy text-neon-purple text-xl"></i>
+                    <Trophy size="1em" className="text-neon-purple text-xl" aria-hidden="true" />
                   </div>
                   <div>
                     <p className="text-xs text-text2 font-medium">Courses Completed</p>
@@ -102,7 +105,7 @@ const LoginPage = ({ onNavigate }) => {
               </div>
 
               <div className="absolute top-[50%] left-[30%] glass-panel p-4 rounded-xl shadow-lg blur-[1px] opacity-60 border border-border">
-                <i className="fa-solid fa-brain text-neon-orange text-3xl"></i>
+                <Brain size="1em" className="text-neon-orange text-3xl" aria-hidden="true" />
               </div>
             </div>
           </div>
@@ -112,10 +115,7 @@ const LoginPage = ({ onNavigate }) => {
             <div className="glass-panel rounded-[32px] p-8 lg:p-12 shadow-glass border border-border">
               {/* Mobile Logo (visible only on small screens) */}
               <div className="lg:hidden flex items-center justify-center gap-3 mb-8 cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
-                <div className="w-12 h-12 flex items-center justify-center flex-shrink-0">
-                  <img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} />
-                  <img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} />
-                </div>
+                <BrandLogo size="w-12 h-12" />
                 <span className="font-display font-bold text-2xl tracking-tight text-text hover:text-neon-cyan transition-colors">{platform_name}</span>
               </div>
 
@@ -130,7 +130,7 @@ const LoginPage = ({ onNavigate }) => {
               {/* Error Message */}
               {error && (
                 <div className="mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-medium flex items-center gap-3">
-                  <i className="fa-solid fa-circle-exclamation text-lg"></i>
+                  <CircleAlert size="1em" className="text-lg" aria-hidden="true" />
                   {error}
                 </div>
               )}
@@ -142,7 +142,7 @@ const LoginPage = ({ onNavigate }) => {
                   <label htmlFor="email" className="block text-sm font-semibold text-text mb-2">Email</label>
                   <div className="relative">
                     <div className="absolute left-4 top-1/2 -translate-y-1/2 text-text3">
-                      <i className="fa-solid fa-envelope"></i>
+                      <Mail size="1em" aria-hidden="true" />
                     </div>
                     <input
                       type="email"
@@ -162,7 +162,7 @@ const LoginPage = ({ onNavigate }) => {
                   <label htmlFor="password" className="block text-sm font-semibold text-text mb-2">Password</label>
                   <div className="relative">
                     <div className="absolute left-4 top-1/2 -translate-y-1/2 text-text3">
-                      <i className="fa-solid fa-lock"></i>
+                      <Lock size="1em" aria-hidden="true" />
                     </div>
                     <input
                       type={showPassword ? "text" : "password"}
@@ -179,7 +179,7 @@ const LoginPage = ({ onNavigate }) => {
                       onClick={togglePasswordVisibility}
                       className="absolute right-4 top-1/2 -translate-y-1/2 text-text3 hover:text-text2 transition-colors"
                     >
-                      <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                      {showPassword ? <EyeOff size="1em" aria-hidden="true" /> : <Eye size="1em" aria-hidden="true" />}
                     </button>
                   </div>
                 </div>
@@ -238,11 +238,11 @@ const LoginPage = ({ onNavigate }) => {
                     onClick={handleGoogleLogin}
                     className="w-full bg-bg2 border border-border hover:border-accent text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg"
                   >
-                    <i className="fa-brands fa-google text-xl text-red-500"></i>
+                    <GoogleIcon className="text-xl text-red-500" />
                     Continue with Google
                   </button>
                   <button type="button" onClick={handleGithubLogin} className="w-full bg-bg2 border border-border hover:border-accent text-text2 font-semibold text-base py-4 rounded-2xl transition-all flex items-center justify-center gap-3 hover:bg-bg">
-                    <i className="fa-brands fa-github text-xl text-text"></i>
+                    <GithubIcon className="text-xl text-text" />
                     Continue with GitHub
                   </button>
                 </div>
@@ -266,11 +266,11 @@ const LoginPage = ({ onNavigate }) => {
             {/* Trust Indicators */}
             <div className="mt-8 flex items-center justify-center gap-8 text-text3 text-sm">
               <div className="flex items-center gap-2">
-                <i className="fa-solid fa-shield-halved text-neon-cyan"></i>
+                <ShieldHalf size="1em" className="text-neon-cyan" aria-hidden="true" />
                 <span>Secure Login</span>
               </div>
               <div className="flex items-center gap-2">
-                <i className="fa-solid fa-lock text-neon-purple"></i>
+                <Lock size="1em" className="text-neon-purple" aria-hidden="true" />
                 <span>Encrypted</span>
               </div>
             </div>

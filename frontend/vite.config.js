@@ -14,18 +14,18 @@ export default defineConfig({
     },
   },
   build: {
-    chunkSizeWarningLimit: 2000,
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) return 'react-vendor'
-          if (id.includes('node_modules/lucide-react')) return 'icons'
-          if (id.includes('node_modules/recharts')) return 'charts'
-          if (id.includes('node_modules/@blocknote')) return 'blocknote'
-          if (id.includes('node_modules/@codemirror') || id.includes('node_modules/@uiw/react-codemirror')) return 'codemirror'
-          if (id.includes('node_modules/react-pdf')) return 'pdf'
-          if (id.includes('node_modules/react-syntax-highlighter')) return 'syntax-highlight'
-          if (id.includes('node_modules/@supabase')) return 'supabase'
+        // Only group the libraries every page needs. Heavy, page-specific
+        // libraries (BlockNote, CodeMirror, react-pdf, recharts…) are left to
+        // Vite's automatic splitting, so they load ONLY on the pages that use them.
+        // (The old manualChunks config pulled React into the BlockNote chunk,
+        // which made every page download the 1.2 MB editor.)
+        advancedChunks: {
+          groups: [
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 20 },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/, priority: 10 },
+          ],
         },
       },
     },

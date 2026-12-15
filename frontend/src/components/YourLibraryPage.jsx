@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { BookOpen, Search, ArrowLeft, MoreHorizontal, CheckCircle2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { BookOpen, Search, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import { FALLBACK_BOOK_COVER } from '../lib/constants';
 
 const YourLibraryPage = ({ onNavigate }) => {
   const [books, setBooks] = useState([]);
@@ -80,7 +81,7 @@ const YourLibraryPage = ({ onNavigate }) => {
                 >
                   <div className="aspect-[2/3] relative overflow-hidden bg-bg3">
                     <img 
-                      src={book.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png'} 
+                      src={book.cover_url || FALLBACK_BOOK_COVER} 
                       alt={book.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />

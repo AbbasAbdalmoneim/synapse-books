@@ -78,14 +78,15 @@ describe('apiFetch', () => {
     expect(callHeaders['Content-Type']).toBeUndefined();
   });
 
-  it('clears token and reloads on 401 when token existed', async () => {
+  it('clears the token on 401 without reloading the page', async () => {
+    // AuthContext handles the logged-out state, so apiFetch must NOT reload.
     localStorage.setItem('synapse_token', 'expired-token');
     globalThis.fetch.mockResolvedValueOnce(mockResponse({ ok: false, status: 401 }));
 
     await apiFetch('/api/protected');
 
     expect(localStorage.getItem('synapse_token')).toBeNull();
-    expect(window.location.reload).toHaveBeenCalledOnce();
+    expect(window.location.reload).not.toHaveBeenCalled();
   });
 
   it('does not reload on 401 when no token was set', async () => {

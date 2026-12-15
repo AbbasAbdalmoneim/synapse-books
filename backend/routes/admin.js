@@ -1,5 +1,7 @@
 const express = require('express');
 const multer = require('multer');
+const { clearMaintenanceCache } = require('../middleware/maintenanceMode');
+const { clearAuthCache } = require('../middleware/authenticate');
 const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
 const pdfParse = require('pdf-parse');
 const crypto = require('crypto');
@@ -10,6 +12,13 @@ const { client, COLLECTIONS, getQdrantClient } = require('../lib/qdrant');
 const { extractChapters } = require('../lib/ingest');
 
 const router = express.Router();
+
+// Any change to users (create, edit, block, role) → forget cached logins,
+// so a blocked user or a new role takes effect immediately.
+router.use('/users', (req, res, next) => {
+    if (req.method !== 'GET') res.on('finish', clearAuthCache);
+    next();
+});
 const storage = multer.memoryStorage();
 const upload = multer({ 
     storage: storage,
@@ -906,6 +915,7 @@ router.put('/settings', async (req, res) => {
                     { onConflict: 'key' });
             if (error) throw error;
         }
+        clearMaintenanceCache(); // apply maintenance on/off immediately
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: err.message });

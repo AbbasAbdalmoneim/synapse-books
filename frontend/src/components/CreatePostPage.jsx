@@ -1,7 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
-import { Code2, X, Loader2, ArrowLeft, Hash, ChevronDown, ChevronRight, Image as ImageIcon, Trash2 } from 'lucide-react';
+import { Code2, X, Loader2, ArrowLeft, Hash, ChevronDown, Image as ImageIcon, Trash2 } from 'lucide-react';
 
 const LANGUAGES = [
   { label: 'Python', value: 'python' },
@@ -260,8 +260,6 @@ const CreatePostPage = ({ onBack, onNavigate }) => {
             />
           </div>
         )}
-
-
 
         <div className="flex items-center justify-end gap-4 pt-6 border-t border-border/50">
           {onBack && (

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
 import { Sparkles, Brain, CheckCircle2, XCircle, ArrowRight, Loader2, RefreshCw } from 'lucide-react';
 import { useToast } from '../context/ToastContext';

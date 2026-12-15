@@ -1,15 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useSettings } from '../context/SettingsContext';
-import {
-  ChevronRight, Menu, X, Brain, Layout, BookOpen,
-  MessageCircle, Users, ArrowRight, TrendingUp, CheckCircle,
-  Globe, Code, Camera, Disc, BarChart3, Sparkles,
-  Target, BookMarked, Award, FileText, Send, MoreHorizontal, Bookmark, Share2,
-  Sun, Moon
-} from 'lucide-react';
+import { ChevronRight, Brain, BookOpen, MessageCircle, Users, ArrowRight, TrendingUp, CheckCircle, Code, Camera, BarChart3, BookMarked, Award, FileText, Send, MoreHorizontal, Bookmark, Share2 } from 'lucide-react';
 import { API_BASE } from '../lib/api';
 import { renderContent, CodeBlock } from '../lib/renderContent';
+import GuestNavbar from './ui/GuestNavbar';
+import SiteFooter from './ui/SiteFooter';
 
 const FALLBACK_PATHS = [
   {
@@ -154,8 +149,6 @@ function AnimatedCounter({ value, suffix = '', duration = 2000 }) {
 
 const HomePage = ({ onNavigate, isDarkMode, onThemeToggle }) => {
   const { user, isAuthenticated } = useAuth();
-  const { platform_name } = useSettings();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('hero');
   const [books, setBooks] = useState([]);
   const [learningPaths, setLearningPaths] = useState(null);
@@ -249,12 +242,13 @@ const HomePage = ({ onNavigate, isDarkMode, onThemeToggle }) => {
 
   const effectivePaths = learningPaths || FALLBACK_PATHS;
 
+  // Home page links scroll to sections of this page (key = section id)
   const navItems = [
-    { name: 'Home', isScroll: true, target: 'hero' },
-    { name: 'Library', isScroll: true, target: 'library' },
-    { name: 'Learning Paths', isScroll: true, target: 'learning-paths' },
-    { name: 'Community', isScroll: true, target: 'community' },
-    { name: 'Contact', isScroll: true, target: 'contact' },
+    { name: 'Home', key: 'hero' },
+    { name: 'Library', key: 'library' },
+    { name: 'Learning Paths', key: 'learning-paths' },
+    { name: 'Community', key: 'community' },
+    { name: 'Contact', key: 'contact' },
   ];
 
   return (
@@ -287,104 +281,15 @@ const HomePage = ({ onNavigate, isDarkMode, onThemeToggle }) => {
         .animate-gradient { background-size: 200% 200%; animation: gradient-shift 8s ease infinite; }
       `}</style>
 
-      {/* --- FIXED NAVBAR --- */}
-      <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-4 md:px-8 h-16 bg-bg/80 backdrop-blur-xl border-b-2 border-accent/15">
-        
-        <button className="flex items-center gap-2 shrink-0" onClick={(e) => { e.preventDefault(); const el = document.getElementById('hero'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }}>
-          <div className="w-8 h-8 flex items-center justify-center shrink-0">
-            <img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} />
-            <img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} />
-          </div>
-          <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
-        </button>
-
-        <div className="hidden lg:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center gap-10">
-          {navItems.map((item) => {
-            const isActive = item.isScroll && activeSection === item.target;
-            return (
-              <button
-                key={item.name}
-                onClick={(e) => {
-                  e.preventDefault();
-                  if (item.isScroll) {
-                    const el = document.getElementById(item.target);
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  } else {
-                    onNavigate && onNavigate(item.target);
-                  }
-                }}
-                className={`text-sm font-bold uppercase tracking-widest transition-all duration-300 relative pb-1 ${
-                  isActive ? 'text-text' : 'text-text2 hover:text-text'
-                } after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-accent after:origin-left after:transition-transform after:duration-300 ${
-                  isActive ? 'after:scale-x-100' : 'after:scale-x-0 hover:after:scale-x-100'
-                }`}
-              >
-                {item.name}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="hidden lg:flex items-center gap-4">
-          <button 
-            onClick={onThemeToggle}
-            className="w-10 h-10 flex items-center justify-center text-text2 hover:bg-bg2 rounded-xl transition-all cursor-pointer mr-2"
-            title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
-          >
-            {isDarkMode ? <Sun className="w-5 h-5 text-orange-500" /> : <Moon className="w-5 h-5 text-accent" />}
-          </button>
-          <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Login'); }} className="text-text2 hover:text-text text-sm font-bold px-4 py-2 uppercase tracking-widest transition-colors">
-            Login
-          </button>
-          <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Sign Up'); }} className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-transform duration-200 tracking-wide overflow-hidden group relative">
-            <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer opacity-0 group-hover:opacity-100" />
-            <span className="relative z-10">Sign Up</span>
-          </button>
-        </div>
-
-        <button className="lg:hidden p-2 text-text hover:bg-bg2 rounded-lg transition-colors" onClick={() => setIsMenuOpen(!isMenuOpen)}>
-          {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
-      </nav>
-
-      {/* --- MOBILE MENU --- */}
-      {isMenuOpen && (
-        <div className="fixed inset-0 z-[99] lg:hidden bg-bg/95 backdrop-blur-xl flex flex-col items-center justify-center space-y-8">
-          {navItems.map((item) => {
-            const isActive = item.isScroll && activeSection === item.target;
-            return (
-              <button
-                key={item.name}
-                onClick={(e) => {
-                  e.preventDefault();
-                  setIsMenuOpen(false);
-                  if (item.isScroll) {
-                    const el = document.getElementById(item.target);
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  } else {
-                    onNavigate && onNavigate(item.target);
-                  }
-                }}
-                className={`text-2xl font-display font-bold uppercase tracking-widest transition-colors relative pb-1 ${isActive ? 'text-accent' : 'text-text hover:text-accent'}`}
-              >
-                {item.name}
-                {isActive && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-full bg-accent" />}
-              </button>
-            );
-          })}
-          <div className="flex flex-col w-full px-8 gap-4 pt-8 border-t border-border mt-8">
-            <button 
-              onClick={(e) => { e.preventDefault(); onThemeToggle && onThemeToggle(); }}
-              className="w-full py-4 rounded-2xl border border-border text-text font-bold uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer"
-            >
-              {isDarkMode ? <Sun className="w-5 h-5 text-orange-500" /> : <Moon className="w-5 h-5 text-accent" />}
-              <span>{isDarkMode ? 'Light Mode' : 'Dark Mode'}</span>
-            </button>
-            <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Login'); setIsMenuOpen(false); }} className="w-full py-4 rounded-2xl border border-border text-text font-bold uppercase tracking-widest">Login</button>
-            <button onClick={(e) => { e.preventDefault(); onNavigate && onNavigate('Sign Up'); setIsMenuOpen(false); }} className="w-full py-4 rounded-2xl bg-accent text-white font-bold uppercase tracking-widest shadow-glow">Sign Up</button>
-          </div>
-        </div>
-      )}
+      <GuestNavbar
+        items={navItems}
+        activeKey={activeSection}
+        onItemClick={(item) => document.getElementById(item.key)?.scrollIntoView({ behavior: 'smooth' })}
+        onLogoClick={() => document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth' })}
+        onNavigate={onNavigate}
+        isDarkMode={isDarkMode}
+        onThemeToggle={onThemeToggle}
+      />
 
       {isAuthenticated && (
         <div className="pt-16">
@@ -438,7 +343,7 @@ const HomePage = ({ onNavigate, isDarkMode, onThemeToggle }) => {
       <main>
         {/* HERO */}
         <section id="hero" className="relative pt-[120px] md:pt-[200px] pb-[80px] md:pb-[140px] overflow-hidden scroll-mt-20">
-          <div className="absolute inset-0 opacity-[0.04] pointer-events-none z-0 mix-blend-overlay bg-repeat anim-bg-fade" style={{ backgroundImage: 'url(/brand/pattern-mauve.png)', backgroundSize: '400px' }} />
+          <div className="absolute inset-0 opacity-[0.04] pointer-events-none z-0 mix-blend-overlay bg-repeat anim-bg-fade" style={{ backgroundImage: 'url(/brand/pattern-mauve.webp)', backgroundSize: '400px' }} />
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(124,109,250,0.2)_0%,transparent_70%)] pointer-events-none animate-gradient anim-bg-fade" />
           <div className="w-full mx-auto px-4 md:px-6 lg:px-8 max-w-7xl grid lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-24 items-center">
             <div className="space-y-6 md:space-y-10 relative z-10 text-center lg:text-left">
@@ -472,7 +377,7 @@ const HomePage = ({ onNavigate, isDarkMode, onThemeToggle }) => {
               <div className="absolute -inset-10 bg-accent/20 rounded-full blur-[120px] opacity-50" />
               <div className="relative z-10 aspect-square rounded-[32px] md:rounded-[48px] bg-gradient-to-br from-accent/20 to-pink/10 border border-border backdrop-blur-3xl flex items-center justify-center overflow-hidden shadow-[0_0_80px_rgba(124,109,250,0.1)]">
                 <div className="w-48 h-48 md:w-72 md:h-72 flex items-center justify-center rotate-3 hover:rotate-0 transition-transform duration-500 relative">
-                  <img src="/brand/bot.png" className="w-full h-full object-contain" alt="AI Chat Bot" />
+                  <img src="/brand/bot.webp" className="w-full h-full object-contain" alt="AI Chat Bot" />
                 </div>
                 <div className="absolute w-[72px] h-[72px] rounded-full border border-accent/20 top-6 right-6" style={{ animation: 'orbit 10s linear infinite' }}><div className="w-2.5 h-2.5 rounded-full bg-accent/40 absolute -top-1 left-1/2 -translate-x-1/2" /></div>
                 <div className="absolute w-[100px] h-[100px] rounded-full border border-pink/10 bottom-10 left-6" style={{ animation: 'orbit-reverse 14s linear infinite' }}><div className="w-2 h-2 rounded-full bg-pink/40 absolute -top-1 left-1/2 -translate-x-1/2" /></div>
@@ -897,61 +802,7 @@ const HomePage = ({ onNavigate, isDarkMode, onThemeToggle }) => {
       )}
 
       {/* Footer */}
-      <footer className="relative bg-bg2 pt-20 pb-10 border-t border-border px-6">
-        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-blue-500 via-purple-600 to-orange-500 opacity-50"></div>
-        <div className="max-w-7xl mx-auto relative z-10">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-16">
-            <div className="lg:col-span-4 flex flex-col gap-6">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 flex items-center justify-center flex-shrink-0"><img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} /><img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} /></div><span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
-              </div>
-              <p className="text-text2 text-sm leading-relaxed max-w-xs">
-                Empower your learning journey with AI-driven paths, interactive books, and a thriving community.
-              </p>
-              <div className="flex items-center gap-4 mt-2">
-                {[X, Camera, Disc, Globe].map((Icon, i) => (
-                  <a key={i} href="#" className="w-10 h-10 rounded-full bg-bg2 border border-border flex items-center justify-center text-text3 hover:text-blue-600 hover:border-blue-600 transition-all shadow-sm">
-                    <Icon className="w-4 h-4" />
-                  </a>
-                ))}
-              </div>
-            </div>
-            <div className="lg:col-span-2">
-              <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Product</h5>
-              <ul className="flex flex-col gap-4">
-                {[{ name: 'Library', id: 'library' }, { name: 'Learning Paths', id: 'learning-paths' }, { name: 'Community', id: 'community' }].map(item => (
-                  <li key={item.name}><button onClick={() => { document.getElementById(item.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="text-text2 hover:text-blue-600 text-sm transition-colors">{item.name}</button></li>
-                ))}
-              </ul>
-            </div>
-            <div className="lg:col-span-2">
-              <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Resources</h5>
-              <ul className="flex flex-col gap-4">
-                {[{ name: 'Contact Us', page: 'Contact' }, { name: 'Privacy Policy', page: 'Privacy Policy' }, { name: 'Terms of Service', page: 'Terms of Service' }].map(item => (
-                  <li key={item.name}><button onClick={() => onNavigate && onNavigate(item.page)} className="text-text2 hover:text-purple-600 text-sm transition-colors">{item.name}</button></li>
-                ))}
-              </ul>
-            </div>
-            <div className="lg:col-span-4 bg-bg2/50 backdrop-blur-sm p-6 rounded-2xl border border-border shadow-lg">
-              <h5 className="font-bold text-text mb-3 text-lg">Stay Updated</h5>
-              <p className="text-text2 text-sm mb-6">Get learning tips and platform updates.</p>
-              <form className="flex gap-2">
-                <input type="email" placeholder="Enter your email" className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-sm text-text focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-all" />
-                <button type="submit" className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl font-bold text-sm hover:shadow-lg transition-all flex-shrink-0">
-                  Subscribe
-                </button>
-              </form>
-            </div>
-          </div>
-          <div className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-border gap-4">
-            <p className="text-text3 text-sm">© 2026 {platform_name} Learning. All rights reserved.</p>
-            <div className="flex gap-6">
-              <button onClick={() => onNavigate && onNavigate('Privacy Policy')} className="text-text3 hover:text-text text-sm transition-colors">Privacy Policy</button>
-              <button onClick={() => onNavigate && onNavigate('Terms of Service')} className="text-text3 hover:text-text text-sm transition-colors">Terms of Service</button>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter onNavigate={onNavigate} />
     </div>
   );
 };

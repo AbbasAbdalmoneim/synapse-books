@@ -1,16 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useNotifications } from '../context/NotificationContext';
-import { Settings, LogOut, ChevronRight, Menu, X, Mail, Bell, ShieldAlert } from 'lucide-react';
+import { BookOpen, ChevronRight, FileText, Gauge, LogOut, Mail, Menu, Route, Settings, ShieldAlert, Trophy, Users, X, Bell } from 'lucide-react';
 import NotificationPanel from './NotificationPanel';
+import NotificationBell from './ui/NotificationBell';
+import BrandLogo from './ui/BrandLogo';
 
 const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   const { user, logout, isAdmin } = useAuth();
   const { platform_name } = useSettings();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef(null);
-  const notifBtnRef = useRef(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -61,7 +62,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showUserMenu]);
 
-  const { showNotifications, notifUnreadCount, newNotifToast, panelPosition, toggleNotifications, closeNotifications, setPanelPosition, setTriggerEl } = useNotifications();
+  const { showNotifications, newNotifToast, setNewNotifToast, panelPosition, toggleNotifications, closeNotifications } = useNotifications();
 
   // If onNavigate is not provided (e.g. standard a tag fallback), define a fallback
   const handleNav = (e, pageName) => {
@@ -74,12 +75,12 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
   };
 
   const navLinks = [
-    { name: 'Dashboard', icon: 'fa-gauge-high', target: 'Dashboard' },
-    { name: 'Learning Path', icon: 'fa-road', target: 'Learning Paths' },
-    { name: 'Library', icon: 'fa-book-open', target: 'Library' },
-    { name: 'Notes', icon: 'fa-file-lines', target: 'Notes' },
-    { name: 'Achievements', icon: 'fa-trophy', target: 'Achievements' },
-    { name: 'Community', icon: 'fa-users', target: 'Community', disabled: false },
+    { name: 'Dashboard', icon: Gauge, target: 'Dashboard' },
+    { name: 'Learning Path', icon: Route, target: 'Learning Paths' },
+    { name: 'Library', icon: BookOpen, target: 'Library' },
+    { name: 'Notes', icon: FileText, target: 'Notes' },
+    { name: 'Achievements', icon: Trophy, target: 'Achievements' },
+    { name: 'Community', icon: Users, target: 'Community', disabled: false },
   ];
 
   return (
@@ -90,10 +91,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
       {currentPage !== 'Create Post' && (
         <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-bg2 border-b border-border flex items-center justify-between px-4 z-[60]">
           <div className="flex items-center gap-2" onClick={(e) => handleNav(e, 'Dashboard')}>
-            <div className="w-8 h-8 flex items-center justify-center">
-              <img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} />
-              <img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} />
-            </div>
+            <BrandLogo size="w-8 h-8" />
             <span className="font-display font-bold text-lg tracking-tight text-text">{platform_name}</span>
           </div>
           <button 
@@ -134,10 +132,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
           {/* Logo Section */}
           <div className={`h-16 flex items-center border-b border-border transition-all duration-300 ${isCollapsed ? 'justify-center px-0' : 'px-6'}`}>
             <div className="flex items-center gap-2 cursor-pointer group" onClick={(e) => handleNav(e, 'Dashboard')}>
-              <div className="w-8 h-8 flex items-center justify-center flex-shrink-0">
-                <img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} />
-                <img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} />
-              </div>
+              <BrandLogo size="w-8 h-8" />
               {!isCollapsed && <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>}
             </div>
             {!isCollapsed && (
@@ -163,7 +158,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
                     : link.disabled ? 'text-text3 opacity-50 cursor-not-allowed' : 'text-text2 hover:bg-bg hover:text-text'}
                 `}
               >
-                <i className={`fa-solid ${link.icon} text-lg w-6 text-center`}></i>
+                <link.icon className="w-5 h-5 mx-0.5 shrink-0" aria-hidden="true" />
                 {!isCollapsed && <span>{link.name}</span>}
               </a>
             ))}
@@ -243,25 +238,7 @@ const DashboardLayout = ({ children, currentPage, onNavigate }) => {
           {!['Dashboard', 'Library', 'Settings', 'Book Info', 'Reading', 'Learning Path', 'Note Detail', 'Your Library', 'Post Detail', 'Create Post', 'Achievements'].includes(currentPage) && (
           <div className="flex items-center justify-between px-4 md:px-6 h-16 bg-bg2/80 backdrop-blur-xl border-b border-border">
             <h1 className="text-xl md:text-2xl font-display font-bold text-text truncate">{currentPage}</h1>
-            <button
-              ref={(el) => { notifBtnRef.current = el; setTriggerEl(el); }}
-              onClick={() => {
-                const rect = notifBtnRef.current?.getBoundingClientRect();
-                if (rect) {
-                  setPanelPosition({
-                    top: rect.bottom + 8,
-                    right: window.innerWidth - rect.right,
-                  });
-                }
-                toggleNotifications();
-              }}
-              className="relative w-10 h-10 rounded-full bg-bg border border-border hover:bg-bg3 hover:shadow-md flex items-center justify-center transition-all cursor-pointer"
-            >
-              <i className="fa-solid fa-bell text-text2 text-lg"></i>
-              {notifUnreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
-              )}
-            </button>
+            <NotificationBell variant="round" />
           </div>
           )}
 

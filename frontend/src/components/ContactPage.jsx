@@ -1,33 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { apiFetch } from '../lib/api';
-import {
-  Send, 
-  Mail, 
-  MessageSquare, 
-  Phone, 
-  Camera, 
-  X, 
-  Disc, 
-  Play,
-  CheckCircle2,
-  AlertCircle,
-  HelpCircle,
-  Plus,
-  Minus,
-  Globe,
-  LifeBuoy,
-  Zap,
-  Home,
-  Layout,
-  Library,
-  Users,
-  MapPin,
-  ArrowRight,
-  Loader2,
-  TrendingUp
-} from 'lucide-react';
+import { Send, Mail, Phone, Camera, X, Disc, Play, CheckCircle2, AlertCircle, HelpCircle, Plus, Minus, LifeBuoy, Zap, Loader2, TrendingUp } from 'lucide-react';
+import SiteFooter from './ui/SiteFooter';
+import BrandLogo from './ui/BrandLogo';
 
 const ContactPage = ({ onNavigate }) => {
   const { isAuthenticated } = useAuth();
@@ -220,7 +197,7 @@ const ContactPage = ({ onNavigate }) => {
                 {/* Central CTA Card — matching HomePage hero glass card */}
                 <div className="relative z-10 w-full h-full rounded-[32px] md:rounded-[48px] overflow-hidden border border-border bg-gradient-to-br from-accent/20 to-pink/10 backdrop-blur-3xl flex items-center justify-center shadow-[0_0_80px_rgba(124,109,250,0.1)]">
                   <div className="w-48 h-48 md:w-72 md:h-72 flex items-center justify-center rotate-3 hover:rotate-0 transition-transform duration-500 relative">
-                    <img src="/brand/bot.png" className="w-full h-full object-contain" alt="AI Chat Bot" />
+                    <img src="/brand/bot.webp" className="w-full h-full object-contain" alt="AI Chat Bot" />
                   </div>
                 </div>
                 
@@ -387,7 +364,7 @@ const ContactPage = ({ onNavigate }) => {
               
               <div className="relative z-10 space-y-8">
                 <div className="flex items-center justify-center mx-auto">
-                  <div className="w-12 h-12 flex items-center justify-center flex-shrink-0"><img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} /><img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} /></div><span className="font-display font-bold text-3xl tracking-tight text-text">{platform_name}</span>
+                  <BrandLogo size="w-12 h-12" /><span className="font-display font-bold text-3xl tracking-tight text-text">{platform_name}</span>
                 </div>              <h2 className="text-4xl md:text-5xl font-bold font-display text-text">Ready to Start Learning?</h2>
                 <p className="text-text2 text-lg max-w-xl mx-auto">
                   Join 50,000+ students already transforming their future with AI-powered education. Your journey begins now.
@@ -408,61 +385,7 @@ const ContactPage = ({ onNavigate }) => {
       </main>
 
       {!isAuthenticated && (
-      <footer className="relative bg-bg2 pt-20 pb-10 border-t border-border">
-        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-blue-500 via-purple-600 to-orange-500 opacity-50"></div>
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-12 relative z-10">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-16">
-            <div className="lg:col-span-4 flex flex-col gap-6">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 flex items-center justify-center flex-shrink-0"><img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} /><img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} /></div><span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
-              </div>
-              <p className="text-text2 text-sm leading-relaxed max-w-xs">
-                The definitive AI learning platform for the next generation. Learn smarter, faster, and together.
-              </p>
-              <div className="flex items-center gap-4 mt-2">
-                {[X, Camera, Disc, Globe].map((Icon, i) => (
-                  <a key={i} href="#" className="w-10 h-10 rounded-full bg-bg2 border border-border flex items-center justify-center text-text3 hover:text-blue-600 hover:border-blue-600 transition-all shadow-sm">
-                    <Icon className="w-4 h-4" />
-                  </a>
-                ))}
-              </div>
-            </div>
-            <div className="lg:col-span-2">
-              <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Product</h5>
-              <ul className="flex flex-col gap-4">
-                {['Features', 'Pricing', 'Learning Paths', 'Mobile App'].map(item => (
-                  <li key={item}><a href="#" className="text-text2 hover:text-blue-600 text-sm transition-colors">{item}</a></li>
-                ))}
-              </ul>
-            </div>
-            <div className="lg:col-span-2">
-              <h5 className="font-bold text-text mb-6 uppercase text-sm tracking-wider">Resources</h5>
-              <ul className="flex flex-col gap-4">
-                {[{ name: 'Community', page: 'Community' }, { name: 'Contact Us', page: 'Contact' }, { name: 'Privacy Policy', page: 'Privacy Policy' }, { name: 'Terms of Service', page: 'Terms of Service' }].map(item => (
-                  <li key={item.name}><button onClick={() => onNavigate && onNavigate(item.page)} className="text-text2 hover:text-purple-600 text-sm transition-colors">{item.name}</button></li>
-                ))}
-              </ul>
-            </div>
-            <div className="lg:col-span-4 bg-bg2/50 backdrop-blur-sm p-6 rounded-2xl border border-border shadow-lg">
-              <h5 className="font-bold text-text mb-3 text-lg">Stay Updated</h5>
-              <p className="text-text2 text-sm mb-6">Get learning tips and platform updates.</p>
-              <form className="flex gap-2">
-                <input type="email" placeholder="Enter your email" className="w-full bg-bg2 border border-border rounded-xl px-4 py-3 text-sm text-text focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-all" />
-                <button type="submit" className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl font-bold text-sm hover:shadow-lg transition-all flex-shrink-0">
-                  Subscribe
-                </button>
-              </form>
-            </div>
-          </div>
-          <div className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-border gap-4">
-            <p className="text-text3 text-sm">© 2026 {platform_name} Learning. All rights reserved.</p>
-            <div className="flex gap-6">
-              <button onClick={() => onNavigate && onNavigate('Privacy Policy')} className="text-text3 hover:text-text text-sm transition-colors">Privacy Policy</button>
-              <button onClick={() => onNavigate && onNavigate('Terms of Service')} className="text-text3 hover:text-text text-sm transition-colors">Terms of Service</button>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter onNavigate={onNavigate} />
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { apiFetch, toAbsoluteUrl } from '../lib/api';
-import { MessageCircle, Search, Trash2, ChevronDown, ChevronUp, Loader2, ArrowUp, Hash, Calendar, ExternalLink, Eye, Check } from 'lucide-react';
+import { MessageCircle, Search, Trash2, ChevronDown, ChevronUp, Loader2, ArrowUp, Hash, Calendar, Check } from 'lucide-react';
 import ConfirmModal from './ConfirmModal';
 import { renderContent, CodeBlock } from '../lib/renderContent';
 

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { useAuth } from './AuthContext';
 import { apiFetch } from '../lib/api';
 
@@ -51,6 +51,7 @@ export const NotificationProvider = ({ children }) => {
       showNotifications,
       notifUnreadCount,
       newNotifToast,
+      setNewNotifToast,
       panelPosition,
       setPanelPosition,
       triggerEl,

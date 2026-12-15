@@ -12,42 +12,44 @@ const COLLECTIONS = {
     BOOK_VECTORS: 'book_vectors',
 };
 
+const VECTOR_SIZE = 384; // all-MiniLM-L6-v2
+
 async function ensureCollection(name) {
     try {
-        const collections = await client.getCollections();
-        const exists = collections.collections.some(c => c.name === name);
+        const { exists } = await client.collectionExists(name);
+        if (exists) return;
 
-        if (!exists) {
-            console.log(`\n🏗️ Creating Qdrant collection: ${name}`);
-            await client.createCollection(name, {
-                vectors: {
-                    size: 384,
-                    distance: 'Cosine',
-                }
-            });
-            
-            if (name === COLLECTIONS.BOOK_CHUNKS) {
-                await client.createPayloadIndex(name, {
-                    field_name: "book_id",
-                    field_schema: "keyword"
-                });
-                await client.createPayloadIndex(name, {
-                    field_name: "chapter_id",
-                    field_schema: "keyword"
-                });
-                console.log(`\n🏗️ Created payload indexes for ${name}`);
-            }
+        console.log(`🏗️ Creating Qdrant collection: ${name}`);
+        await client.createCollection(name, {
+            vectors: { size: VECTOR_SIZE, distance: 'Cosine' },
+        });
+
+        if (name === COLLECTIONS.BOOK_CHUNKS) {
+            await client.createPayloadIndex(name, { field_name: 'book_id', field_schema: 'keyword' });
+            await client.createPayloadIndex(name, { field_name: 'chapter_id', field_schema: 'keyword' });
+            console.log(`🏗️ Created payload indexes for ${name}`);
         }
     } catch (err) {
         console.warn(`⚠️ Warning checking/creating collection ${name}:`, err.message);
+        throw err;
     }
 }
 
-async function getQdrantClient() {
-    await ensureCollection(COLLECTIONS.BOOK_CHUNKS);
-    await ensureCollection(COLLECTIONS.USER_PROFILES);
-    await ensureCollection(COLLECTIONS.BOOK_VECTORS);
-    return client;
+// Checks the collections ONCE per server process.
+// (Before: every search/chat request made 3 sequential calls to Qdrant first.)
+let readyPromise = null;
+
+function getQdrantClient() {
+    if (!readyPromise) {
+        readyPromise = Promise.all(Object.values(COLLECTIONS).map(ensureCollection))
+            .then(() => client)
+            .catch((err) => {
+                readyPromise = null; // try again on the next request
+                console.warn('⚠️ Qdrant not ready:', err.message);
+                return client;
+            });
+    }
+    return readyPromise;
 }
 
-module.exports = { client, COLLECTIONS, getQdrantClient };
+module.exports = { client, COLLECTIONS, VECTOR_SIZE, getQdrantClient };

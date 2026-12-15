@@ -1,12 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNotifications } from '../context/NotificationContext';
 import { apiFetch } from '../lib/api';
+import { ArrowRight, Clock, Flame, Highlighter, House, Library, Route, Star } from 'lucide-react';
+import NotificationBell from './ui/NotificationBell';
 
 const UserDashboard = ({ onNavigate }) => {
   const { user } = useAuth();
-  const { toggleNotifications, notifUnreadCount, setPanelPosition, setTriggerEl } = useNotifications();
-  const notifBtnRef = useRef(null);
   const [dashboardData, setDashboardData] = useState({
     books: [],
     paths: [],
@@ -136,31 +135,13 @@ const UserDashboard = ({ onNavigate }) => {
           <div className="flex items-start justify-between gap-4 pb-2">
             <div className="flex flex-col gap-1">
               <h1 className="text-2xl md:text-3xl font-display font-bold text-text flex items-center gap-3">
-                <i className="fa-solid fa-house-user text-purple-600 shrink-0 text-xl md:text-2xl"></i>
+                <House size="1em" className="text-purple-600 shrink-0 text-xl md:text-2xl" aria-hidden="true" />
                 <span>{greeting}, {(user?.full_name || "User").split(' ')[0]} 👋</span>
               </h1>
               <p className="text-xs md:text-sm text-text3 font-medium">Here is an overview of your progress and learning achievements today.</p>
             </div>
 
-            <button
-              ref={(el) => { notifBtnRef.current = el; setTriggerEl(el); }}
-              onClick={() => {
-                const rect = notifBtnRef.current?.getBoundingClientRect();
-                if (rect) {
-                  setPanelPosition({
-                    top: rect.bottom + 8,
-                    right: window.innerWidth - rect.right,
-                  });
-                }
-                toggleNotifications();
-              }}
-              className="relative w-10 h-10 rounded-full bg-bg2 border border-border hover:bg-bg3 hover:shadow-md flex items-center justify-center transition-all cursor-pointer flex-shrink-0"
-            >
-              <i className="fa-solid fa-bell text-text2 text-lg"></i>
-              {notifUnreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-bg2"></span>
-              )}
-            </button>
+            <NotificationBell variant="round" />
           </div>
           {/* Gamification Stats Row */}
           <section id="stats-section" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
@@ -168,7 +149,7 @@ const UserDashboard = ({ onNavigate }) => {
             <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm hover:shadow-md transition-all">
               <div className="flex items-center justify-between mb-4">
                 <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center shadow-lg">
-                  <i className="fa-solid fa-star text-white text-lg md:text-xl"></i>
+                  <Star size="1em" fill="currentColor" className="text-white text-lg md:text-xl" aria-hidden="true" />
                 </div>
                 <span className="text-[10px] md:text-xs font-semibold text-text3 uppercase tracking-wider">Total XP</span>
               </div>
@@ -217,7 +198,7 @@ const UserDashboard = ({ onNavigate }) => {
             <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm hover:shadow-md transition-all sm:col-span-2 lg:col-span-1">
               <div className="flex items-center justify-between mb-4">
                 <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center shadow-lg">
-                  <i className="fa-solid fa-fire text-white text-lg md:text-xl"></i>
+                  <Flame size="1em" className="text-white text-lg md:text-xl" aria-hidden="true" />
                 </div>
                 <span className="text-[10px] md:text-xs font-semibold text-text3 uppercase tracking-wider">Day Streak</span>
               </div>
@@ -235,7 +216,7 @@ const UserDashboard = ({ onNavigate }) => {
             {/* Left: Current Learning Path (2 cols) */}
             <div className="lg:col-span-2 bg-bg2 rounded-2xl p-5 md:p-8 border border-border shadow-sm">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-                <h2 className="text-lg md:text-xl font-poppins font-bold text-text line-clamp-1">Current Learning Path{currentPath ? `: ${currentPath.learning_paths?.title}` : ''}</h2>
+                <h2 className="text-lg md:text-xl font-display font-bold text-text line-clamp-1">Current Learning Path{currentPath ? `: ${currentPath.learning_paths?.title}` : ''}</h2>
                 {currentPath && (
                   <span className="px-3 py-1 bg-accent-soft text-purple-700 dark:text-purple-400 rounded-full text-xs font-semibold border border-accent/10 whitespace-nowrap">
                     {currentPath.completed_count || 0}/{currentPath.total_count || 0} books
@@ -276,13 +257,13 @@ const UserDashboard = ({ onNavigate }) => {
                     className="w-full py-3 md:py-4 gradient-brand text-white font-bold text-base md:text-lg rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all"
                   >
                     Resume Learning
-                    <i className="fa-solid fa-arrow-right ml-2"></i>
+                    <ArrowRight size="1em" className="ml-2" aria-hidden="true" />
                   </button>
                 </>
               ) : !loading ? (
                 <div className="text-center py-6 md:py-8">
                   <div className="w-16 h-16 md:w-20 md:h-20 bg-bg mx-auto rounded-full flex items-center justify-center mb-4">
-                    <i className="fa-solid fa-road text-2xl md:text-3xl text-text3"></i>
+                    <Route size="1em" className="text-2xl md:text-3xl text-text3" aria-hidden="true" />
                   </div>
                   <h3 className="text-base md:text-lg font-bold text-text mb-2">No active learning paths</h3>
                   <p className="text-sm text-text2 mb-6">Start your journey by enrolling in a learning path.</p>
@@ -306,10 +287,10 @@ const UserDashboard = ({ onNavigate }) => {
             <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <h2 className="text-lg font-poppins font-bold text-text">Today's Quest</h2>
+                  <h2 className="text-lg font-display font-bold text-text">Today's Quest</h2>
                   {timeLeft && (
                     <div className="flex items-center gap-1.5 mt-1 text-xs text-text2 bg-bg3/50 px-2 py-0.5 rounded-md border border-border/50 w-fit">
-                      <i className="fa-regular fa-clock text-purple-500 dark:text-purple-400 animate-pulse"></i>
+                      <Clock size="1em" className="text-purple-500 dark:text-purple-400 animate-pulse" aria-hidden="true" />
                       <span className="font-medium">New quest in <span className="text-purple-600 dark:text-purple-400 font-mono font-semibold">{timeLeft}</span></span>
                     </div>
                   )}
@@ -354,7 +335,7 @@ const UserDashboard = ({ onNavigate }) => {
                   <div className="bg-accent-soft border border-accent/20 rounded-xl p-3 md:p-4 text-center">
                     <p className="text-xs md:text-sm text-text2 mb-1">Quest Reward</p>
                     <div className="flex items-center justify-center gap-2">
-                      <i className="fa-solid fa-star text-yellow-500 text-base md:text-lg"></i>
+                      <Star size="1em" fill="currentColor" className="text-yellow-500 text-base md:text-lg" aria-hidden="true" />
                       <span className="text-lg md:text-xl font-bold bg-gradient-brand bg-clip-text text-transparent">+{dailyQuest.quest.reward} XP</span>
                     </div>
                   </div>
@@ -373,8 +354,8 @@ const UserDashboard = ({ onNavigate }) => {
             <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
-                  <i className="fa-solid fa-books text-purple-600"></i>
-                  <h2 className="text-lg font-poppins font-bold text-text">Your Books</h2>
+                  <Library size="1em" className="text-purple-600" aria-hidden="true" />
+                  <h2 className="text-lg font-display font-bold text-text">Your Books</h2>
                 </div>
                 <button onClick={() => onNavigate('Your Library')} className="text-sm font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 transition-colors">View All</button>
               </div>
@@ -421,7 +402,7 @@ const UserDashboard = ({ onNavigate }) => {
             {/* Recent Notes */}
             <div className="bg-bg2 rounded-2xl p-5 md:p-6 border border-border shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-poppins font-bold text-text">Recent Notes</h2>
+                <h2 className="text-lg font-display font-bold text-text">Recent Notes</h2>
               </div>
               
               {!loading && notes && notes.length > 0 ? (
@@ -430,7 +411,7 @@ const UserDashboard = ({ onNavigate }) => {
                     <div key={note.id} onClick={() => onNavigate('Note Detail', null, null, null, false, note.id)} className="p-3 md:p-4 bg-bg rounded-xl border border-border hover:border-accent/30 hover:bg-accent-soft transition-all cursor-pointer group">
                       <div className="flex items-start gap-3">
                         <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-accent-soft flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors">
-                          <i className="fa-solid fa-highlighter text-purple-600 dark:text-purple-400 text-xs md:text-sm"></i>
+                          <Highlighter size="1em" className="text-purple-600 dark:text-purple-400 text-xs md:text-sm" aria-hidden="true" />
                         </div>
                         <div className="flex-1 min-w-0">
                           {(() => {

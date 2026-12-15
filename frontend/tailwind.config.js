@@ -46,13 +46,10 @@ export default {
         }
       },
       fontFamily: {
-        syne: ['Syne', 'sans-serif'],
         sans: ['Inter', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
         display: ['Space Grotesk', 'sans-serif'],
         inter: ['Inter', 'sans-serif'],
-        poppins: ['Poppins', 'sans-serif'],
-        dmsans: ['DM Sans', 'sans-serif'],
       },
       boxShadow: {
         glow: '0 0 20px rgba(124,109,250,0.15)',

@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { supabase } from '../lib/supabase';
-import { Loader2 } from 'lucide-react';
+import { AtSign, Brain, CircleAlert, CircleCheck, Eye, EyeOff, Lock, Mail, Star, Trophy, Users } from 'lucide-react';
+import { GithubIcon, GoogleIcon } from './icons/BrandIcons';
+import BrandLogo from './ui/BrandLogo';
 
 const SignUpPage = ({ onNavigate }) => {
   const { signup } = useAuth();
@@ -131,7 +133,7 @@ const SignUpPage = ({ onNavigate }) => {
         {/* Left Panel */}
         <div id="left-panel" className="hidden lg:flex flex-col justify-center gap-8 px-6">
           <div className="flex items-center gap-3 cursor-pointer group" onClick={() => onNavigate && onNavigate('Home')}>
-            <div className="w-12 h-12 flex items-center justify-center flex-shrink-0"><img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} /><img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} /></div><span className="font-display font-bold text-3xl tracking-tight text-text">{platform_name}</span>
+            <BrandLogo size="w-12 h-12" /><span className="font-display font-bold text-3xl tracking-tight text-text">{platform_name}</span>
           </div>
           <div>
             <h1 className="font-display font-bold text-5xl lg:text-6xl leading-tight tracking-tight text-text mb-6">
@@ -144,7 +146,7 @@ const SignUpPage = ({ onNavigate }) => {
           <div className="space-y-4 max-w-md">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center flex-shrink-0 shadow-sm">
-                <i className="fa-solid fa-brain text-neon-cyan text-xl"></i>
+                <Brain size="1em" className="text-neon-cyan text-xl" aria-hidden="true" />
               </div>
               <div>
                 <h4 className="font-bold text-text mb-1">AI-Powered Personalization</h4>
@@ -153,7 +155,7 @@ const SignUpPage = ({ onNavigate }) => {
             </div>
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-xl bg-accent-soft flex items-center justify-center flex-shrink-0 shadow-sm">
-                <i className="fa-solid fa-users text-neon-purple text-xl"></i>
+                <Users size="1em" className="text-neon-purple text-xl" aria-hidden="true" />
               </div>
               <div>
                 <h4 className="font-bold text-text mb-1">Global Community</h4>
@@ -162,7 +164,7 @@ const SignUpPage = ({ onNavigate }) => {
             </div>
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center flex-shrink-0 shadow-sm">
-                <i className="fa-solid fa-trophy text-neon-orange text-xl"></i>
+                <Trophy size="1em" className="text-neon-orange text-xl" aria-hidden="true" />
               </div>
               <div>
                 <h4 className="font-bold text-text mb-1">Gamified Progress</h4>
@@ -179,7 +181,7 @@ const SignUpPage = ({ onNavigate }) => {
             </div>
             <div className="flex flex-col">
               <div className="flex text-neon-orange text-sm">
-                <i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i><i className="fa-solid fa-star"></i>
+                <Star size="1em" fill="currentColor" aria-hidden="true" /><Star size="1em" fill="currentColor" aria-hidden="true" /><Star size="1em" fill="currentColor" aria-hidden="true" /><Star size="1em" fill="currentColor" aria-hidden="true" /><Star size="1em" fill="currentColor" aria-hidden="true" />
               </div>
               <span className="text-sm text-text2 font-medium">Trusted by learners globally</span>
             </div>
@@ -191,10 +193,7 @@ const SignUpPage = ({ onNavigate }) => {
           <div className="glass-panel rounded-[32px] p-8 lg:p-10 border border-border shadow-glass">
             <div className="text-center mb-8 lg:hidden">
               <div className="flex items-center justify-center gap-3 mb-6 cursor-pointer" onClick={() => onNavigate && onNavigate('Home')}>
-                <div className="w-12 h-12 flex items-center justify-center flex-shrink-0">
-                  <img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} />
-                  <img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} />
-                </div>
+                <BrandLogo size="w-12 h-12" />
                 <span className="font-display font-bold text-2xl tracking-tight text-text hover:text-neon-cyan transition-colors">{platform_name}</span>
               </div>
             </div>
@@ -206,7 +205,7 @@ const SignUpPage = ({ onNavigate }) => {
             {/* Registration Closed */}
             {!registration_open && (
               <div className="mb-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-sm font-medium flex items-center gap-3">
-                <i className="fa-solid fa-lock text-lg"></i>
+                <Lock size="1em" className="text-lg" aria-hidden="true" />
                 Registration is currently closed. Please check back later.
               </div>
             )}
@@ -214,7 +213,7 @@ const SignUpPage = ({ onNavigate }) => {
             {/* Error Message */}
             {error && (
               <div className="mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-medium flex items-center gap-3">
-                <i className="fa-solid fa-circle-exclamation text-lg"></i>
+                <CircleAlert size="1em" className="text-lg" aria-hidden="true" />
                 {error}
               </div>
             )}
@@ -222,7 +221,7 @@ const SignUpPage = ({ onNavigate }) => {
             {/* Success Message */}
             {success && (
               <div className="mb-6 p-4 rounded-2xl bg-green-500/10 border border-green-500/30 text-green-400 text-sm font-medium flex items-center gap-3">
-                <i className="fa-solid fa-circle-check text-lg"></i>
+                <CircleCheck size="1em" className="text-lg" aria-hidden="true" />
                 <div>
                   <p>{success}</p>
                   <button
@@ -246,7 +245,7 @@ const SignUpPage = ({ onNavigate }) => {
                 <label htmlFor="username" className="block text-sm font-semibold text-text mb-2">Username</label>
                 <div className="relative">
                   <div className="absolute left-4 top-1/2 -translate-y-1/2 text-text3">
-                    <i className="fa-solid fa-at"></i>
+                    <AtSign size="1em" aria-hidden="true" />
                   </div>
                   <input type="text" id="username" name="username" placeholder="johndoe" required value={username} onChange={(e) => setUsername(e.target.value)} disabled={isLoading} className="w-full pl-11 pr-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50" />
                 </div>
@@ -269,7 +268,7 @@ const SignUpPage = ({ onNavigate }) => {
                 <label htmlFor="email" className="block text-sm font-semibold text-text mb-2">Email</label>
                 <div className="relative">
                   <div className="absolute left-4 top-1/2 -translate-y-1/2 text-text3">
-                    <i className="fa-solid fa-envelope"></i>
+                    <Mail size="1em" aria-hidden="true" />
                   </div>
                   <input type="email" id="email" name="email" placeholder="user@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} className="w-full pl-11 pr-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/20 transition-all disabled:opacity-50" />
                 </div>
@@ -289,7 +288,7 @@ const SignUpPage = ({ onNavigate }) => {
                     className="w-full px-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-purple focus:ring-2 focus:ring-neon-purple/20 transition-all pr-12 disabled:opacity-50"
                   />
                   <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-text3 hover:text-text2 transition-colors">
-                    <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                    {showPassword ? <EyeOff size="1em" aria-hidden="true" /> : <Eye size="1em" aria-hidden="true" />}
                   </button>
                 </div>
                 <div id="password-strength" className="mt-3">
@@ -317,7 +316,7 @@ const SignUpPage = ({ onNavigate }) => {
                     className="w-full px-4 py-3.5 bg-bg2/80 border border-border rounded-xl text-text placeholder:text-text3 focus:outline-none focus:border-neon-purple focus:ring-2 focus:ring-neon-purple/20 transition-all pr-12 disabled:opacity-50"
                   />
                   <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-text3 hover:text-text2 transition-colors">
-                    <i className={`fa-solid ${showConfirmPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                    {showConfirmPassword ? <EyeOff size="1em" aria-hidden="true" /> : <Eye size="1em" aria-hidden="true" />}
                   </button>
                 </div>
               </div>
@@ -360,10 +359,10 @@ const SignUpPage = ({ onNavigate }) => {
                 onClick={handleGoogleLogin}
                 className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group"
               >
-                <i className="fa-brands fa-google text-xl text-text2 group-hover:text-red-500 transition-colors"></i>
+                <GoogleIcon className="text-xl text-text2 group-hover:text-red-500 transition-colors" />
               </button>
               <button type="button" onClick={handleGithubLogin} className="py-3 px-4 glass-panel rounded-xl border border-border hover:border-accent hover:shadow-md transition-all flex items-center justify-center group">
-                <i className="fa-brands fa-github text-xl text-text2 group-hover:text-text transition-colors"></i>
+                <GithubIcon className="text-xl text-text2 group-hover:text-text transition-colors" />
               </button>
             </div>
             <div id="login-link" className="text-center mt-8">

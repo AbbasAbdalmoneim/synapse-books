@@ -8,44 +8,7 @@ import { java } from '@codemirror/lang-java';
 import { cpp } from '@codemirror/lang-cpp';
 import { autocompletion } from '@codemirror/autocomplete';
 import useTts from '../hooks/useTts';
-import { 
-  ArrowLeft, 
-  Bookmark, 
-  MoreVertical, 
-  Sparkles, 
-  StickyNote, 
-  Volume2, 
-  Play, 
-  Pause, 
-  X, 
-  Bot, 
-  Code2, 
-  ThumbsUp, 
-  Copy, 
-  Send,
-  ZoomIn,
-  ZoomOut,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
-  ChevronDown,
-  Maximize2,
-  Minimize2,
-  Eye,
-  EyeOff,
-  List,
-  Zap,
-  Terminal,
-  Loader2,
-  AlertCircle,
-  CheckCircle,
-  Info,
-  Venus,
-  Mars,
-  Columns2,
-  Search,
-  Trash2,
-} from 'lucide-react';
+import { ArrowLeft, Bookmark, Sparkles, StickyNote, Volume2, Play, Pause, X, Bot, Code2, ThumbsUp, Copy, Send, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Maximize2, Minimize2, Eye, EyeOff, List, Terminal, Loader2, AlertCircle, CheckCircle, Info, Venus, Mars, Columns2, Search, Trash2 } from 'lucide-react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
@@ -1645,7 +1608,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 {chatMessages.length === 0 ? (
                   <div className="text-center py-8">
                     <div className="w-16 h-16 rounded-full mx-auto mb-4 overflow-hidden shadow-lg border border-accent/10 bg-white dark:bg-white/90 p-1">
-                      <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-contain" />
+                      <img src="/brand/samir.webp" alt="Samir" className="w-full h-full object-contain" />
                     </div>
                     <h3 className="font-display text-lg font-bold text-text mb-1">Samir Ready</h3>
                     <p className="text-text3 text-sm max-w-[240px] mx-auto leading-relaxed">Ask me anything about this chapter or highlight text for explanations.</p>
@@ -1658,7 +1621,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                           ? user?.avatar_url
                             ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" />
                             : <div className="text-xs font-bold">U</div>
-                          : <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-contain" />}
+                          : <img src="/brand/samir.webp" alt="Samir" className="w-full h-full object-contain" />}
                       </div>
                       <div className={`space-y-3 ${msg.role === 'user' ? 'text-right' : ''}`}>
                         <div className={`border border-border rounded-2xl p-5 shadow-sm ${msg.role === 'user' ? 'bg-bg3 text-text rounded-tr-none' : 'bg-bg text-text rounded-tl-none'}`}>
@@ -1681,7 +1644,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                 {isChatLoading && (
                   <div className="flex gap-3 max-w-[90%]">
                     <div className="w-8 h-8 rounded-full shrink-0 shadow-sm overflow-hidden bg-white p-0.5">
-                      <img src="/brand/samir.png" alt="Samir" className="w-full h-full object-contain" />
+                      <img src="/brand/samir.webp" alt="Samir" className="w-full h-full object-contain" />
                     </div>
                     <div className="bg-bg border border-border rounded-2xl rounded-tl-none p-5 shadow-sm flex items-center gap-2">
                       <span className="text-sm text-text3 font-medium transition-all duration-300">{loadingMessages[loadingMessageIndex]}</span>
@@ -1938,5 +1901,4 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 };
 
 export default CoreChapterReadingPage;
-
 

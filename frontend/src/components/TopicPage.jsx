@@ -1,12 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
-import { 
-  ArrowLeft,
-  BookOpen,
-  Sparkles,
-  Users,
-  ArrowRight
-} from 'lucide-react';
+import { ArrowLeft, BookOpen, Sparkles, Users, ArrowRight } from 'lucide-react';
 
 const TopicPage = ({ topicId, onBookSelect, onBack }) => {
   const [books, setBooks] = useState([]);

@@ -1,36 +1,36 @@
-const { pipeline } = require('@xenova/transformers');
+const path = require('path');
+const { pipeline, env } = require('@xenova/transformers');
 
-let embedder = null;
+// Keep the downloaded model (~90 MB) in a fixed folder so it is NOT
+// re-downloaded on every deploy/restart. Point MODEL_CACHE_DIR at a
+// persistent disk on the server if the project folder is wiped on deploy.
+env.cacheDir = process.env.MODEL_CACHE_DIR || path.resolve(__dirname, '../.model-cache');
 
-/**
- * تحميل الموديل بنظام Singleton مع معالجة الأخطاء
- */
-async function getEmbedder() {
-    if (!embedder) {
-        try {
-            console.log('🔄 Loading all-MiniLM-L6-v2 embedding model...');
-            embedder = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
-            console.log('✅ Embedding model ready.');
-        } catch (error) {
-            console.error('❌ Failed to load embedding model:', error);
-            throw new Error('Embedding model initialization failed.');
-        }
+let embedderPromise = null;
+
+/** Loads the model once; concurrent callers share the same promise. */
+function getEmbedder() {
+    if (!embedderPromise) {
+        console.log('🔄 Loading all-MiniLM-L6-v2 embedding model...');
+        embedderPromise = pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2')
+            .then((model) => {
+                console.log('✅ Embedding model ready.');
+                return model;
+            })
+            .catch((error) => {
+                embedderPromise = null;
+                console.error('❌ Failed to load embedding model:', error.message);
+                throw new Error('Embedding model initialization failed.');
+            });
     }
-    return embedder;
+    return embedderPromise;
 }
 
-/**
- * تحويل النص إلى Vector
- */
+/** Converts text into a 384-dimensional vector. */
 async function embed(text) {
-    try {
-        const extractor = await getEmbedder();
-        const output = await extractor(text, { pooling: 'mean', normalize: true });
-        return Array.from(output.data);
-    } catch (error) {
-        console.error('❌ Embedding Error:', error);
-        throw error;
-    }
+    const extractor = await getEmbedder();
+    const output = await extractor(text, { pooling: 'mean', normalize: true });
+    return Array.from(output.data);
 }
 
 /**
@@ -49,4 +49,4 @@ function chunkText(text, chunkSize = 250, overlap = 40) {
     return chunks;
 }
 
-module.exports = { embed, chunkText };
+module.exports = { embed, chunkText, warmUp: getEmbedder };

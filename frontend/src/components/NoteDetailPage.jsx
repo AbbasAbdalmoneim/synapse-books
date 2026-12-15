@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { apiFetch } from '../lib/api';
 import { ArrowLeft, Calendar, Loader, Trash2, Pencil, Check } from 'lucide-react';
 import { useCreateBlockNote } from '@blocknote/react';

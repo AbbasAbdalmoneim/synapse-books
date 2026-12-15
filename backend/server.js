@@ -2,6 +2,9 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const fileupload = require('express-fileupload');
+const compression = require('compression');
+const { warmUp } = require('./lib/embeddings');
+const { getQdrantClient } = require('./lib/qdrant');
 
 // استيراد المسارات (تأكد أن الملفات موجودة في مجلد routes)
 const chatRoutes   = require('./routes/chat');
@@ -37,6 +40,8 @@ const allowedOrigins = [
     'http://localhost:5173'
 ].filter(Boolean);
 
+app.use(compression()); // gzip JSON responses
+
 app.use(cors({
     origin: (origin, callback) => {
         if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
@@ -60,7 +65,9 @@ app.use((req, res, next) => {
   requestCount++;
   next();
 });
-app.get('/api/admin/traffic', (req, res) => {
+// Admin-only (this used to be reachable by anyone, because it was registered
+// before the authenticate/requireAdmin middleware on /api/admin)
+app.get('/api/admin/traffic', authenticate, requireAdmin, (req, res) => {
   const elapsed = (Date.now() - windowStart) / 1000;
   const rps = elapsed > 0 ? requestCount / elapsed : 0;
   res.json({ requestsPerMin: Math.round(rps * 60) });
@@ -237,6 +244,11 @@ const server = app.listen(PORT, () => {
     ║                                                     ║
     ╚═════════════════════════════════════════════════════╝
     `);
+
+    // Load the AI model and check Qdrant now, so the FIRST user
+    // request doesn't have to wait for them.
+    warmUp().catch(() => {});
+    getQdrantClient();
 });
 
 // Prevent server socket timeouts on long ingestion tasks

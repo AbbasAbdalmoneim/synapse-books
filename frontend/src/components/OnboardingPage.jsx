@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Sparkles, Code, Brain, Shield, Database, Smartphone, BookOpen, Video, Terminal, ArrowRight, Check } from 'lucide-react';
+import { useState } from 'react';
+import { Sparkles, Code, Brain, Shield, Database, Smartphone, BookOpen, Terminal, ArrowRight, Check } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 
 const OnboardingPage = ({ onComplete, onThemeChange }) => {

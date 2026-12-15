@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
-import { FileText, Calendar, Loader, ArrowLeft, Trash2, ChevronRight } from 'lucide-react';
+import { FileText, Calendar, Loader, Trash2, ChevronRight } from 'lucide-react';
+import { FALLBACK_BOOK_COVER } from '../lib/constants';
 
-const fallbackCover = 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png';
+const fallbackCover = FALLBACK_BOOK_COVER;
 
 const getNotePreview = (content) => {
   if (!content) return "Empty note";

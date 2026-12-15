@@ -5,6 +5,7 @@ import { useSettings } from '../context/SettingsContext';
 import { apiFetch } from '../lib/api';
 import DashboardLayout from './DashboardLayout';
 import Toast from './Toast';
+import GuestNavbar from './ui/GuestNavbar';
 
 const HomePage = React.lazy(() => import('./HomePage'));
 const RoadmapsPage = React.lazy(() => import('./RoadmapsPage'));
@@ -42,32 +43,13 @@ const PageLoading = () => (
   </div>
 );
 
-import { 
-  Layout, 
-  Map, 
-  Users, 
-  Library, 
-  Settings, 
-  BookOpen, 
-  Mail, 
-  PlusSquare, 
-  LogIn, 
-  MessageSquare, 
-  Key,
-  UserPlus,
-  BarChart,
-  ChevronUp,
-  Sun,
-  Moon,
-  ShieldAlert,
-  LogOut,
-  Loader2,
-  FileText,
-  Trophy,
-  Construction
-  } from 'lucide-react';
+import { Layout, Map, Users, Library, Settings, BookOpen, Mail, PlusSquare, LogIn, MessageSquare, Key, UserPlus, BarChart, ShieldAlert, Loader2, FileText, Trophy, Construction } from 'lucide-react';
 
 // Pages that anyone can see without logging in
+// Public pages that show the guest navbar on top
+const GUEST_NAV_PAGES = ['Library', 'Community', 'Learning Paths', 'Contact'];
+const GUEST_NAV_ITEMS = ['Home', 'Library', 'Learning Paths', 'Community', 'Contact'].map((name) => ({ name, key: name }));
+
 const PUBLIC_PAGES = ['Home', 'Login', 'Sign Up', 'ResetPassword', 'Contact', 'Library', 'Community', 'Learning Paths', 'Privacy Policy', 'Terms of Service'];
 
 const PageWrapper = () => {
@@ -453,37 +435,16 @@ const PageWrapper = () => {
   return (
     <div className="flex flex-col min-h-screen transition-colors duration-300">
       {/* Guest top navbar for browseable pages */}
-      {!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) && (
-        <nav className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-between px-8 h-16 bg-bg/95 backdrop-blur-xl border-b border-border">
-          <div className="flex items-center gap-2 group cursor-pointer" onClick={() => navigate('Home')}>
-            <div className="w-8 h-8 flex items-center justify-center flex-shrink-0">
-              <img src="/brand/logo-purple.png" className="w-full h-full object-contain logo-light-theme" alt={platform_name} />
-              <img src="/brand/logo-white.png" className="w-full h-full object-contain logo-dark-theme" alt={platform_name} />
-            </div>
-            <span className="font-display font-bold text-xl tracking-tight text-text">{platform_name}</span>
-          </div>
-          <div className="hidden lg:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center gap-10">
-            {[
-              { name: 'Home', target: 'Home' },
-              { name: 'Library', target: 'Library' },
-              { name: 'Learning Paths', target: 'Learning Paths' },
-              { name: 'Community', target: 'Community' },
-              { name: 'Contact', target: 'Contact' },
-            ].map((item) => (
-              <button
-                key={item.name}
-                onClick={() => navigate(item.target)}
-                className={`flex items-center gap-2 text-sm font-bold transition-all uppercase tracking-widest ${currentPage === item.target ? 'text-accent' : 'text-text2 hover:text-accent'}`}
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-4">
-            <button onClick={() => navigate('Login')} className="text-text2 hover:text-text text-sm font-bold transition-all px-4 py-2 uppercase tracking-widest">Login</button>
-            <button onClick={() => navigate('Sign Up')} className="bg-text text-bg text-sm font-extrabold px-6 py-2.5 rounded-full shadow-glow2 hover:scale-105 transition-all tracking-wide">Sign Up</button>
-          </div>
-        </nav>
+      {!isAuthenticated && GUEST_NAV_PAGES.includes(currentPage) && (
+        <GuestNavbar
+          items={GUEST_NAV_ITEMS}
+          activeKey={currentPage}
+          onItemClick={(item) => navigate(item.key)}
+          onLogoClick={() => navigate('Home')}
+          onNavigate={navigate}
+          isDarkMode={isDarkMode}
+          onThemeToggle={toggleGlobalTheme}
+        />
       )}
 
       {/* Page Content */}
@@ -494,7 +455,7 @@ const PageWrapper = () => {
               {renderComponent}
             </DashboardLayout>
           ) : (
-            <div id="main-content" className={!isAuthenticated && ['Library', 'Community', 'Learning Paths', 'Contact'].includes(currentPage) ? 'pt-16' : ''}>
+            <div id="main-content" className={!isAuthenticated && GUEST_NAV_PAGES.includes(currentPage) ? 'pt-16' : ''}>
               {renderComponent}
             </div>
           )}

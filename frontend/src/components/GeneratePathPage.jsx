@@ -1,17 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
-import {
-  Sparkles,
-  X,
-  BookOpen,
-  ChevronDown,
-  ChevronRight,
-  Loader2,
-  Wand2,
-  RotateCcw,
-  Check
-} from 'lucide-react';
+import { Sparkles, X, BookOpen, ChevronDown, ChevronRight, Loader2, Wand2, RotateCcw, Check } from 'lucide-react';
 
 const CurriculumSection = ({ secNum, title, books, onBookSelect, defaultExpanded }) => {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);

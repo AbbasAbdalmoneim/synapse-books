@@ -2,11 +2,7 @@ import { useState, useEffect } from 'react';
 import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
-import {
-  Users, LayoutDashboard, BarChart3, Settings, Sun, Moon,
-  ShieldCheck, BookMarked, BookOpen, Activity, LogOut, Eye, MessageCircle,
-  AlertCircle, X, Menu, Cpu
-} from 'lucide-react';
+import { Users, LayoutDashboard, BarChart3, Settings, Sun, Moon, ShieldCheck, BookMarked, BookOpen, Activity, LogOut, Eye, MessageCircle, AlertCircle, X, Menu, Cpu } from 'lucide-react';
 import LearningPathPage from './LearningPathPage';
 import BookInfoPage from './BookInfoPage';
 import AdminCommunity from './AdminCommunity';
@@ -21,6 +17,7 @@ import ConfirmDeleteModal from './ConfirmDeleteModal';
 import EditUserModal from './EditUserModal';
 import AddUserModal from './AddUserModal';
 import EditBookModal from './EditBookModal';
+import { FALLBACK_BOOK_COVER } from '../lib/constants';
 
 const SidebarItem = ({ id, label, icon: Icon, activeTab, setActiveTab }) => (
   <button onClick={() => setActiveTab(id)}
@@ -123,7 +120,7 @@ const AdminPage = ({ onNavigate, onPathSelect, isDarkMode, onThemeToggle }) => {
 
   const learningPaths = allLearningPathsData.map(p => ({
     id: p.id, title: p.title, progress: p.progress || 0, lessons: p.sections || 0,
-    cover: p.cover_url || 'https://storage.googleapis.com/uxpilot-auth.appspot.com/d722e93b80-e6e7bc4d29f5b76aef06.png',
+    cover: p.cover_url || FALLBACK_BOOK_COVER,
     description: p.description || '', level: p.level || p.difficulty_level || '', subject: p.subject || '',
     sections: p.sections || []
   }));
