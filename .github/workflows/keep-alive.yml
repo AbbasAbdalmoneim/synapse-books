@@ -1,7 +1,7 @@
 # Keeps the free-tier services awake:
 # - Supabase's free project pauses after a week without database activity
 # - a regular request also keeps the API function warm (faster first visit)
-# API URL: the repository variable API_URL if set, otherwise https://synapse-books-api.vercel.app
+# API URL: the repository variable API_URL if set, otherwise https://api.synapse.lat
 # GitHub runs this every 10 minutes (free and unlimited for public repos).
 name: Keep services awake
 
@@ -17,7 +17,7 @@ jobs:
     steps:
       - name: Ping API (health + a small database read)
         env:
-          API_URL: ${{ vars.API_URL || 'https://synapse-books-api.vercel.app' }}
+          API_URL: ${{ vars.API_URL || 'https://api.synapse.lat' }}
         run: |
           if [ -z "$API_URL" ]; then echo "Set the API_URL repository variable first"; exit 0; fi
           curl -fsS --max-time 90 "$API_URL/api/health" > /dev/null && echo "health OK"
