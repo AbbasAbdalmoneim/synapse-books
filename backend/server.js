@@ -38,8 +38,10 @@ const app = express();
 app.set('trust proxy', 1);
 
 // ── Middleware ────────────────────────────────────────────────
+// FRONTEND_URL may hold several comma-separated addresses
+// (e.g. "https://synapse.lat,https://synapse-books.vercel.app").
 const allowedOrigins = [
-    process.env.FRONTEND_URL,
+    ...(process.env.FRONTEND_URL || '').split(',').map((u) => u.trim().replace(/\/$/, '')),
     'http://localhost:3000',
     'http://localhost:5173'
 ].filter(Boolean);

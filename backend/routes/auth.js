@@ -270,7 +270,8 @@ router.post('/forgot-password', async (req, res, next) => {
       return res.status(400).json({ error: 'Email is required.' });
     }
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+    // First address in FRONTEND_URL is the main site
+    const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').split(',')[0].trim();
 
     const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${frontendUrl}/?page=ResetPassword`,
