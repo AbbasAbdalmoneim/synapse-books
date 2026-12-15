@@ -1,15 +1,22 @@
 const fs = require('fs');
 const path = require('path');
-const { pipeline, env } = require('@xenova/transformers');
 
 // Where the model is cached. It is downloaded once (npm run download-model)
 // so the server doesn't fetch it from the internet on every start.
 // On Vercel the deployment is read-only: the model is bundled at build time,
 // and if it's somehow missing we fall back to the writable /tmp folder.
 const bundledCache = path.resolve(__dirname, '../.model-cache');
-env.cacheDir =
+const cacheDir =
     process.env.MODEL_CACHE_DIR ||
     (process.env.VERCEL && !fs.existsSync(bundledCache) ? '/tmp/model-cache' : bundledCache);
+
+// @xenova/transformers is an ES module, so it's loaded with import() (require()
+// of ES modules isn't supported everywhere, e.g. on Vercel).
+async function loadTransformers() {
+    const { pipeline, env } = await import('@xenova/transformers');
+    env.cacheDir = cacheDir;
+    return pipeline;
+}
 
 let embedderPromise = null;
 
@@ -17,7 +24,8 @@ let embedderPromise = null;
 function getEmbedder() {
     if (!embedderPromise) {
         console.log('🔄 Loading all-MiniLM-L6-v2 embedding model...');
-        embedderPromise = pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2')
+        embedderPromise = loadTransformers()
+            .then((pipeline) => pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2'))
             .then((model) => {
                 console.log('✅ Embedding model ready.');
                 return model;
