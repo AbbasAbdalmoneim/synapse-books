@@ -215,7 +215,7 @@ app.get('/api/health', (req, res) => {
         timestamp: new Date().toISOString(),
         services: {
             database: "Supabase Connected",
-            vectorStore: "Qdrant Connected",
+            vectorStore: "Supabase pgvector",
             ai: "Groq + OpenRouter Ready"
         }
     });
@@ -245,7 +245,7 @@ const server = app.listen(PORT, () => {
     ╚═════════════════════════════════════════════════════╝
     `);
 
-    // Load the AI model and check Qdrant now, so the FIRST user
+    // Load the AI model and check the vector tables now, so the FIRST user
     // request doesn't have to wait for them.
     warmUp().catch(() => {});
     getQdrantClient();

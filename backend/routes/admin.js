@@ -1,6 +1,7 @@
 const express = require('express');
 const multer = require('multer');
 const { clearMaintenanceCache } = require('../middleware/maintenanceMode');
+const { checkVectorStore } = require('../lib/vectorStore');
 const { clearAuthCache } = require('../middleware/authenticate');
 const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
 const pdfParse = require('pdf-parse');
@@ -186,7 +187,7 @@ router.post('/ingest-book', upload.single('pdf'), async (req, res, next) => {
         }
 
         if (!skipQdrantFlag) {
-            console.log('[STEP 5/5] 🧠 Chunking & Indexing into Qdrant...');
+            console.log('[STEP 5/5] 🧠 Chunking & Indexing vectors (Supabase pgvector)...');
             await getQdrantClient();
             let bookVectorAvg = new Array(384).fill(0);
             let totalBookChunks = 0;
@@ -841,14 +842,13 @@ async function checkOpenRouter() {
 }
 
 async function checkQdrant() {
-    const start = Date.now();
-    const resp = await fetch(`${process.env.QDRANT_URL}/collections`, {
-        headers: process.env.QDRANT_API_KEY
-            ? { 'api-key': process.env.QDRANT_API_KEY }
-            : {}
-    });
-    if (!resp.ok) return { status: 'Offline', latency: `${Date.now() - start}ms` };
-    return { status: 'Healthy', latency: `${Date.now() - start}ms` };
+    // Vectors are stored in Supabase (pgvector) now
+    try {
+        const { status, latency } = await checkVectorStore();
+        return { status: status === 'Online' ? 'Healthy' : status, latency };
+    } catch {
+        return { status: 'Offline', latency: '—' };
+    }
 }
 
 // GET /api/admin/logs
