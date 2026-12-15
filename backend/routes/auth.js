@@ -2,6 +2,7 @@ const express = require('express');
 const { supabase, supabaseAdmin } = require('../lib/supabase');
 const { authenticate, isUserBlocked, forgetToken } = require('../middleware/authenticate');
 const { createNotification } = require('../lib/notifications');
+const { saveImageToR2, publicApiUrl } = require('./upload');
 
 const router = express.Router();
 
@@ -165,8 +166,7 @@ router.get('/me', authenticate, async (req, res, next) => {
 
     // Fix relative avatar URLs (backwards compat with old relative paths)
     if (data.avatar_url && data.avatar_url.startsWith('/')) {
-      const baseUrl = `${req.protocol}://${req.get('host')}`;
-      data.avatar_url = `${baseUrl}${data.avatar_url}`;
+      data.avatar_url = `${publicApiUrl(req)}${data.avatar_url}`;
     }
 
     res.json(data);
@@ -335,7 +335,6 @@ router.post('/reset-password-confirm', async (req, res, next) => {
 // Uploads an avatar image for the logged-in user.
 // Expects multipart/form-data with a field named "avatar".
 // Stored in R2 (not on the server's disk, which is wiped on every redeploy).
-const { saveImageToR2 } = require('./upload');
 
 router.post('/avatar', authenticate, async (req, res, next) => {
   try {

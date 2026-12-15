@@ -36,6 +36,16 @@ function uploadRateLimit(req, res, next) {
 }
 
 /**
+ * Public address of this API, used in the image links saved to the database.
+ * Set PUBLIC_API_URL in production so links don't depend on which address the
+ * request came through (links saved as "localhost" broke once the site went online).
+ */
+function publicApiUrl(req) {
+  const configured = (process.env.PUBLIC_API_URL || '').trim().replace(/\/$/, '');
+  return configured || `${req.protocol}://${req.get('host')}`;
+}
+
+/**
  * Validates an image from express-fileupload and stores it in R2.
  * Returns the public URL served by GET /api/uploads/*.
  */
@@ -61,8 +71,7 @@ async function saveImageToR2(file, folder, req) {
     ContentType: file.mimetype,
   }));
 
-  const baseUrl = `${req.protocol}://${req.get('host')}`;
-  return `${baseUrl}/api/uploads/${key}`;
+  return `${publicApiUrl(req)}/api/uploads/${key}`;
 }
 
 function getContentType(key) {
@@ -112,3 +121,4 @@ router.get('/uploads/*', async (req, res, next) => {
 
 module.exports = router;
 module.exports.saveImageToR2 = saveImageToR2;
+module.exports.publicApiUrl = publicApiUrl;
