@@ -47,13 +47,20 @@ router.post('/run', authenticate, async (req, res) => {
     return res.status(429).json({ error: 'Too many runs. Wait a minute and try again.' });
   }
 
+  // Wandbox saves Java code as prog.java, and a public class must live in a
+  // file with its own name. Top-level classes don't need to be public to run,
+  // so drop the keyword (nested classes are indented and left alone).
+  const source = language === 'java'
+    ? code.replace(/^public\s+((?:final|abstract|sealed|non-sealed)\s+)*(class|interface|enum|record)\b/gm, '$1$2')
+    : code;
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(WANDBOX_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...settings, code, stdin: String(stdin).slice(0, 16 * 1024) }),
+      body: JSON.stringify({ ...settings, code: source, stdin: String(stdin).slice(0, 16 * 1024) }),
       signal: controller.signal,
     });
     if (!response.ok) {
