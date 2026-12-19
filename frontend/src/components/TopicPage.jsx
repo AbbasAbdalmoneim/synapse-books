@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { prefetchBook } from '../lib/bookCache';
 import { apiFetch } from '../lib/api';
 import { ArrowLeft, BookOpen, Sparkles, Users, ArrowRight } from 'lucide-react';
 
@@ -93,7 +94,7 @@ const TopicPage = ({ topicId, onBookSelect, onBack }) => {
                 </div>
               ) : (
                 books.map((book) => (
-                  <div key={book.id} onClick={() => onBookSelect && onBookSelect(book.id)} className="bg-bg2 flex flex-col h-full rounded-3xl p-6 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer">
+                  <div key={book.id} onPointerEnter={() => prefetchBook(book.id)} onClick={() => onBookSelect && onBookSelect(book.id)} className="bg-bg2 flex flex-col h-full rounded-3xl p-6 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer">
                     <div className="w-full h-56 mb-6 rounded-2xl overflow-hidden shadow-xl bg-gradient-to-br from-purple-500/10 to-cyan-500/5 flex items-center justify-center border border-border group-hover:scale-105 transition-transform duration-500 shrink-0">
                       {book.cover_url ? (
                         <img src={book.cover_url} alt={book.title} className="w-full h-full object-cover" />

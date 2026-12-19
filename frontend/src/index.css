@@ -212,14 +212,35 @@
 }
 
 
-/* BlockNote Custom Styling */
+/* BlockNote (notes editor) styling */
 .bn-container {
-  font-family: inherit !important;
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif !important;
+  --bn-border-radius: 12px;
 }
 
+/* Room on the left for the block handle (⋮⋮ and +), comfortable reading size */
 .bn-editor {
-  padding: 0 !important;
+  padding: 4px 20px 48px 48px !important;
+  font-size: 15px;
+  line-height: 1.7;
 }
+@media (max-width: 640px) {
+  .bn-editor { padding: 4px 14px 48px 36px !important; font-size: 16px; }
+}
+.bn-editor .bn-block-content { padding-block: 2px; }
+.bn-editor [data-content-type="heading"] h1 { font-size: 1.6em; font-weight: 700; letter-spacing: -0.01em; }
+.bn-editor [data-content-type="heading"] h2 { font-size: 1.3em; font-weight: 700; }
+.bn-editor [data-content-type="heading"] h3 { font-size: 1.1em; font-weight: 600; }
+.bn-editor [data-content-type="codeBlock"] {
+  border-radius: 10px;
+  font-size: 13px;
+}
+.bn-editor .bn-inline-content:has(> .ProseMirror-trailingBreak:only-child)::before {
+  color: var(--text3);
+}
+.bn-container .bn-side-menu { opacity: 0.55; transition: opacity 0.15s; }
+.bn-container, .bn-container .bn-editor { background: transparent !important; }
+.bn-container .bn-side-menu:hover { opacity: 1; }
 
 .dark .bn-container {
   --bn-colors-editor-background: transparent !important;

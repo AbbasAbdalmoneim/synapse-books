@@ -9,6 +9,13 @@ export class TtsAudioPlayer {
     this._onEnded = null
     this._onProgress = null
     this._onVisualization = null
+    this.rate = 1
+  }
+
+  /** Reading speed, e.g. 0.75, 1, 1.25, 1.5 (applies to the current audio too). */
+  setRate(rate) {
+    this.rate = rate
+    if (this.audio) this.audio.playbackRate = rate
   }
 
   async play(blob) {
@@ -17,7 +24,11 @@ export class TtsAudioPlayer {
     const audio = new Audio()
     this.audio = audio
     const url = URL.createObjectURL(blob)
+    if (this._url) URL.revokeObjectURL(this._url)
+    this._url = url
     audio.src = url
+    audio.playbackRate = this.rate
+    audio.preservesPitch = true
 
     if (!this.audioContext) {
       this.audioContext = new (window.AudioContext || window.webkitAudioContext)()
@@ -34,6 +45,11 @@ export class TtsAudioPlayer {
 
     this._startVis()
 
+    // Phones (iOS especially) start the audio context paused; without this
+    // the voice plays silently
+    if (this.audioContext.state === 'suspended') {
+      try { await this.audioContext.resume() } catch { /* ignore */ }
+    }
     await audio.play()
     return new Promise((resolve) => {
       const handler = () => {
@@ -80,11 +96,11 @@ export class TtsAudioPlayer {
   _cleanupAudio() {
     this._stopVis()
     if (this.source) {
-      try { this.source.disconnect() } catch {}
+      try { this.source.disconnect() } catch { /* already disconnected */ }
       this.source = null
     }
     if (this.analyser) {
-      try { this.analyser.disconnect() } catch {}
+      try { this.analyser.disconnect() } catch { /* already disconnected */ }
       this.analyser = null
     }
     if (this.audio) {

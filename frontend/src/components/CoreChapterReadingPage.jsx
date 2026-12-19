@@ -13,13 +13,61 @@ import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { resolveBookFile, saveBookBytes, serverFile, PDF_OPTIONS } from '../lib/pdfSource';
+import { getCachedBook, fetchBook } from '../lib/bookCache';
+
+// Ship the PDF worker with the site instead of downloading it from unpkg
+pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 import QuizGenerator from './QuizGenerator';
 import { useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import '@blocknote/core/fonts/inter.css';
 import '@blocknote/mantine/style.css';
+
+// "Just now", "5 min ago", "Yesterday", or a date
+const formatNoteTime = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const mins = Math.round((Date.now() - d.getTime()) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  if (hours < 48) return 'Yesterday';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+};
+
+// A grey page with shimmering lines, shown while the PDF or a page loads
+const PdfPageSkeleton = ({ progress, width = 640 }) => (
+  <div className="flex flex-col items-center gap-3 py-2" aria-busy="true" aria-label="Loading book">
+    <div
+      className="bg-white rounded-sm shadow-sm overflow-hidden relative"
+      style={{ width, maxWidth: '100%', aspectRatio: '1 / 1.3' }}
+    >
+      <div className="absolute inset-0 p-[8%] flex flex-col gap-3">
+        <div className="h-5 w-2/3 rounded bg-slate-200 animate-pulse" />
+        <div className="h-3 w-1/3 rounded bg-slate-200 animate-pulse mb-4" />
+        {Array.from({ length: 14 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-2.5 rounded bg-slate-200/80 animate-pulse"
+            style={{ width: `${[96, 92, 99, 88, 95, 70][i % 6]}%`, animationDelay: `${(i % 5) * 120}ms` }}
+          />
+        ))}
+      </div>
+    </div>
+    {progress > 0 && progress < 100 && (
+      <div className="w-48 flex items-center gap-2 text-xs text-text2">
+        <div className="h-1 flex-1 rounded-full bg-border overflow-hidden">
+          <div className="h-full bg-cyan-500 transition-all duration-300" style={{ width: `${progress}%` }} />
+        </div>
+        <span className="tabular-nums w-8 text-right">{progress}%</span>
+      </div>
+    )}
+  </div>
+);
 
 const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const { user } = useAuth();
@@ -28,8 +76,12 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [showBookmarksSidebar, setShowBookmarksSidebar] = useState(false);
   const [activeTab, setActiveTab] = useState('Samir');
   const [spreadMode, setSpreadMode] = useState(false);
-  const [book, setBook] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // Show cached details (title, chapters) at once; fresh ones load in the background
+  const [book, setBook] = useState(() => getCachedBook(bookId)?.book || null);
+  const [isLoading, setIsLoading] = useState(() => !getCachedBook(bookId));
+  const [pdfFile, setPdfFile] = useState(null);       // what <Document> loads
+  const [pdfProgress, setPdfProgress] = useState(0);  // 0-100 while downloading
+  const [pdfReady, setPdfReady] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [showSearchInput, setShowSearchInput] = useState(false);  
   const [searchResults, setSearchResults] = useState([]);
@@ -40,7 +92,11 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [containerWidth, setContainerWidth] = useState(null);
   const pdfWrapperRef = useRef(null);
 
+  // Measure the reading area so pages fit the screen. This must re-run after the
+  // loading screen goes away: on the first render the reading area doesn't exist
+  // yet, and pages were drawn at full size (cut off on phones).
   useEffect(() => {
+    if (!pdfWrapperRef.current) return;
     const observer = new ResizeObserver(entries => {
       for (let entry of entries) {
         setContainerWidth(entry.contentRect.width);
@@ -49,9 +105,9 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
         }
       }
     });
-    if (pdfWrapperRef.current) observer.observe(pdfWrapperRef.current);
+    observer.observe(pdfWrapperRef.current);
     return () => observer.disconnect();
-  }, []);
+  }, [isLoading, book]);
 
   const touchStartX = useRef(null);
   const initialPinchDistance = useRef(null);
@@ -151,6 +207,9 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const [codeLanguage, setCodeLanguage] = useState('python');
   const [codeContent, setCodeContent] = useState('print("Hello Synapse")');
   const [codeOutput, setCodeOutput] = useState('');
+  const [codeError, setCodeError] = useState('');
+  const [codeStdin, setCodeStdin] = useState('');
+  const [showStdin, setShowStdin] = useState(false);
   const [isExecuting, setIsExecuting] = useState(false);
   const [executionTime, setExecutionTime] = useState(null);
   const codeOutputRef = useRef(null);
@@ -165,6 +224,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     progress: ttsProgress,
     voice: ttsVoice,
     setVoice: setTtsVoice,
+    rate: ttsRate,
+    setRate: setTtsRate,
     play: aiPlay,
     pause: aiPause,
     stop: aiStop,
@@ -188,14 +249,19 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     return () => document.removeEventListener('mousedown', dismissPopup);
   }, [selectionPopup]);
 
+  // Pick the fastest place to load this book's PDF from (memory, device, Cloudflare, server)
   React.useEffect(() => {
-    if (!book) return;
-    const loadingTask = pdfjs.getDocument(`${API_BASE}/api/books/${book.id}/pdf`);
-    loadingTask.promise.then(doc => { ttsPdfDocRef.current = doc; }).catch(() => {});
-    return () => {
-      loadingTask.promise.then(doc => doc.destroy()).catch(() => {});
-    };
-  }, [book]);
+    if (!bookId) return;
+    let cancelled = false;
+    setPdfFile(null);
+    setPdfReady(false);
+    setPdfProgress(0);
+    ttsPdfDocRef.current = null;
+    resolveBookFile(bookId).then(({ file }) => {
+      if (!cancelled) setPdfFile(file);
+    });
+    return () => { cancelled = true; };
+  }, [bookId]);
 
   // Immersive Mode States
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -232,24 +298,25 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     cpp: '#include <iostream>\n\nint main() {\n    std::cout << "Hello Synapse" << std::endl;\n    return 0;\n}'
   };
 
-  const languageExtensions = {
-    python: python(),
-    javascript: javascript({ typescript: false }),
-    typescript: javascript({ typescript: true }),
-    java: java(),
-    cpp: cpp(),
-  };
-
-  const codeMirrorExtensions = (lang) => [
-    languageExtensions[lang] || python(),
-    autocompletion(),
-  ];
+  // Built once per language. Rebuilding these on every keystroke made the
+  // editor reconfigure itself constantly (lag, jumping cursor on phones).
+  const codeExtensions = React.useMemo(() => {
+    const lang = {
+      python: () => python(),
+      javascript: () => javascript({ typescript: false }),
+      typescript: () => javascript({ typescript: true }),
+      java: () => java(),
+      cpp: () => cpp(),
+    }[codeLanguage] || (() => python());
+    return [lang(), autocompletion()];
+  }, [codeLanguage]);
 
   React.useEffect(() => {
     if (!codeContent.trim() || Object.values(templates).includes(codeContent)) {
       setCodeContent(templates[codeLanguage]);
     }
     setCodeOutput('');
+    setCodeError('');
     setExecutionTime(null);
   }, [codeLanguage]);
 
@@ -496,23 +563,22 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     if (!codeContent.trim() || isExecuting) return;
     setIsExecuting(true);
     setCodeOutput('');
+    setCodeError('');
     setExecutionTime(null);
     const start = performance.now();
     try {
       const res = await apiFetch('/api/code/run', {
         method: 'POST',
-        body: JSON.stringify({ language: codeLanguage, code: codeContent })
+        body: JSON.stringify({ language: codeLanguage, code: codeContent, stdin: codeStdin })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({ error: `The code runner returned an error (${res.status}).` }));
       setExecutionTime(((performance.now() - start) / 1000).toFixed(2));
-      if (data.error && !data.output) {
-        setCodeOutput(data.error);
-      } else {
-        setCodeOutput(data.output + (data.error ? `\n${data.error}` : ''));
-      }
+      setCodeOutput(data.output || '');
+      setCodeError(data.error || '');
+      if (!data.output && !data.error) setCodeOutput('(no output)');
     } catch (err) {
       setExecutionTime(((performance.now() - start) / 1000).toFixed(2));
-      setCodeOutput(`Failed to execute code:\n${err.message}`);
+      setCodeError(`Could not run the code: ${err.message}`);
     } finally {
       setIsExecuting(false);
     }
@@ -532,11 +598,35 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     }
   }, [activeTab]);
 
-  function onDocumentLoadSuccess({ numPages }) {
-    setNumPages(numPages);
+  // The same loaded document serves the viewer, read-aloud and search,
+  // so the PDF is downloaded once instead of twice.
+  function onDocumentLoadSuccess(pdf) {
+    setNumPages(pdf.numPages);
+    ttsPdfDocRef.current = pdf;
+    setPdfReady(true);
+    setPdfProgress(100);
+    if (pdfFile?.url) {
+      // When the rest has arrived in the background, keep a copy on the device
+      const id = bookId;
+      pdf.getData()
+        .then((bytes) => saveBookBytes(id, bytes))
+        .catch(() => {});
+    }
   }
 
-  const playTTS = async () => {
+  function onDocumentLoadProgress({ loaded, total }) {
+    if (total) setPdfProgress(Math.min(99, Math.round((loaded / total) * 100)));
+  }
+
+  function onDocumentLoadError() {
+    // A direct Cloudflare link failed: fall back to the server for good
+    if (pdfFile?.url && !pdfFile.url.startsWith(API_BASE)) {
+      localStorage.setItem('synapse_r2_direct', '0');
+      setPdfFile(serverFile(bookId));
+    }
+  }
+
+  const playTTS = async (voiceOverride) => {
     stopTTS();
 
     let pdfDoc = ttsPdfDocRef.current;
@@ -555,7 +645,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       const text = textContent.items.map(item => item.str).join(' ').trim();
       if (!text) return;
 
-      await aiPlay(text);
+      await aiPlay(text, typeof voiceOverride === 'string' ? voiceOverride : undefined);
     } catch (err) {
       console.error('TTS error:', err);
     }
@@ -568,11 +658,17 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   const playTTSRef = React.useRef(playTTS);
   React.useEffect(() => { playTTSRef.current = playTTS; });
 
+  // Switch voice and, if it was reading, restart the page in the new voice right away
   const handleVoiceChange = (newVoice) => {
     const wasActive = ttsState !== 'idle';
-    if (wasActive) stopTTS();
     setTtsVoice(newVoice);
-    if (wasActive) setTimeout(() => playTTSRef.current(), 16);
+    if (wasActive) playTTS(newVoice);
+  };
+
+  const TTS_RATES = [0.75, 1, 1.25, 1.5];
+  const cycleTtsRate = () => {
+    const i = TTS_RATES.indexOf(ttsRate);
+    setTtsRate(TTS_RATES[(i + 1) % TTS_RATES.length]);
   };
 
   const speakSelection = (text) => {
@@ -725,10 +821,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       return;
     }
     const token = localStorage.getItem('synapse_token');
-    apiFetch(`/api/books/${bookId}`, {
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-    })
-      .then(res => res.json())
+    fetchBook(bookId)
       .then(data => {
         if (data.book) {
           setBook(data.book);
@@ -909,9 +1002,25 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   };
 
   if (isLoading) {
+    // Same layout as the reader, with placeholders, so nothing jumps when it loads
     return (
-      <div className="flex h-screen bg-bg items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500"></div>
+      <div className="flex flex-col h-screen bg-bg" aria-busy="true">
+        <div className="h-14 border-b border-border flex items-center gap-3 px-4">
+          <div className="h-8 w-8 rounded-lg bg-border animate-pulse" />
+          <div className="h-4 w-48 max-w-[50%] rounded bg-border animate-pulse" />
+          <div className="ml-auto flex gap-2">
+            {[0, 1, 2].map(i => <div key={i} className="h-8 w-8 rounded-lg bg-border animate-pulse" />)}
+          </div>
+        </div>
+        <div className="flex-1 flex overflow-hidden">
+          <div className="flex-1 flex justify-center items-start overflow-hidden p-4 bg-bg2/40">
+            <PdfPageSkeleton width={Math.min(800, (typeof window !== 'undefined' ? window.innerWidth : 800) - 32)} />
+          </div>
+          <div className="hidden lg:flex w-[25%] border-l border-border flex-col gap-3 p-4">
+            <div className="h-9 rounded-xl bg-border animate-pulse" />
+            {[0, 1, 2, 3].map(i => <div key={i} className="h-14 rounded-xl bg-border/70 animate-pulse" />)}
+          </div>
+        </div>
       </div>
     );
   }
@@ -923,6 +1032,11 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
       </div>
     );
   }
+
+  const getSkeletonWidth = () => {
+    const width = containerWidth || (typeof window !== 'undefined' ? window.innerWidth - 32 : 800);
+    return Math.round((width > 800 ? 800 : width - 32) * scale);
+  };
 
   const getExpectedWidth = () => {
     const width = containerWidth || (typeof window !== 'undefined' ? window.innerWidth - 32 : 800);
@@ -1191,14 +1305,13 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               )}
               {book && (
                 <Document
-                  file={`${API_BASE}/api/books/${book.id}/pdf`}
+                  file={pdfFile}
+                  options={PDF_OPTIONS}
                   onLoadSuccess={onDocumentLoadSuccess}
-                  loading={
-                    <div className="flex items-center justify-center p-24 text-text2">
-                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-500 mr-4"></div>
-                      Loading PDF...
-                    </div>
-                  }
+                  onLoadProgress={onDocumentLoadProgress}
+                  onLoadError={onDocumentLoadError}
+                  loading={<PdfPageSkeleton progress={pdfProgress} width={getSkeletonWidth()} />}
+                  noData={<PdfPageSkeleton progress={0} width={getSkeletonWidth()} />}
                 >
                   {spreadMode ? (
                     <div key={`spread-${pageNumber}`} className="flex gap-0 justify-center animate-fade-slide-up">
@@ -1240,6 +1353,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                         renderTextLayer={true}
                         renderAnnotationLayer={true}
                         className="bg-white"
+                        loading={<PdfPageSkeleton width={getSkeletonWidth()} />}
                       />
                     </div>
                   )}
@@ -1448,12 +1562,23 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                   </div>
                   <div>
                     <p className="text-sm font-bold text-text leading-tight">Text-to-Speech</p>
-                    <p className="text-[11px] text-text3 leading-tight">Listen while you learn</p>
+                    <p className="text-[11px] text-text3 leading-tight">
+                      {ttsState === 'loading' ? 'Preparing audio…' : `${ttsVoice === 'female' ? 'Ava' : 'Andrew'} · listen while you learn`}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
+                    onClick={cycleTtsRate}
+                    className="h-7 min-w-[2.75rem] px-2 rounded-lg border border-border bg-bg text-[11px] font-bold text-text2 hover:text-accent hover:border-accent/40 tabular-nums transition-colors"
+                    title="Reading speed"
+                    aria-label={`Reading speed ${ttsRate}x`}
+                  >
+                    {ttsRate}x
+                  </button>
+                  <button
                     onClick={() => handleVoiceChange(ttsVoice === 'female' ? 'male' : 'female')}
+                    aria-label={`Voice: ${ttsVoice === 'female' ? 'woman' : 'man'}. Switch voice`}
                     className={`relative w-9 h-9 rounded-full p-[2.5px] transition-all duration-500 hover:scale-110 active:scale-95 ${
                       ttsVoice === 'female'
                         ? 'bg-gradient-to-br from-accent to-pink-500'
@@ -1489,15 +1614,17 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
 
               <div className="flex items-center gap-4 mb-3">
                 <button
-                  onClick={ttsState === 'idle' ? playTTS : pauseTTS}
+                  onClick={() => (ttsState === 'idle' ? playTTS() : ttsState === 'loading' ? stopTTS() : pauseTTS())}
                   className={`relative w-12 h-12 rounded-full flex items-center justify-center text-white shrink-0 transition-all duration-300 ${
                     ttsState === 'playing'
                       ? 'bg-gradient-to-r from-accent to-cyan-500 animate-pulse-glow'
                       : 'bg-gradient-to-r from-accent to-cyan-500 hover:shadow-lg hover:scale-105 active:scale-95'
                   }`}
-                  title={ttsState === 'idle' ? 'Play' : ttsState === 'paused' ? 'Resume' : 'Pause'}
+                  title={ttsState === 'idle' ? 'Play' : ttsState === 'loading' ? 'Cancel' : ttsState === 'paused' ? 'Resume' : 'Pause'}
                 >
-                  {ttsState === 'playing' ? (
+                  {ttsState === 'loading' ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : ttsState === 'playing' ? (
                     <Pause className="w-5 h-5" />
                   ) : (
                     <Play className="w-5 h-5 fill-current ml-0.5" />
@@ -1696,48 +1823,79 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
           )}
           
           {activeTab === 'Notes' && (
-            <div className="flex-1 p-6 flex flex-col h-full bg-bg relative">
+            <div className={`flex-1 flex flex-col h-full min-h-0 relative ${isEditingNote ? 'bg-bg2' : 'bg-bg'}`}>
               {isEditingNote ? (
                 <>
-                  <div className="flex items-center justify-between mb-4">
-                    <button onClick={handleBackToNotes} className="text-text3 hover:text-text flex items-center gap-1 text-sm font-medium">
-                      <ChevronLeft className="w-4 h-4" /> Back to Notes
+                  {/* Editor header: back, save status */}
+                  <div className="flex items-center justify-between gap-2 px-4 h-12 border-b border-border shrink-0">
+                    <button
+                      onClick={handleBackToNotes}
+                      className="flex items-center gap-1 -ml-2 px-2 py-1.5 rounded-lg text-sm font-medium text-text2 hover:text-text hover:bg-bg2 transition-colors"
+                    >
+                      <ChevronLeft className="w-4 h-4" /> All notes
                     </button>
-                    {isSavingNote && <span className="text-xs text-text3 flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse"></div> Saving...</span>}
+                    <span className="text-xs text-text3 flex items-center gap-1.5" aria-live="polite">
+                      {isSavingNote ? (
+                        <><Loader2 className="w-3 h-3 animate-spin" /> Saving…</>
+                      ) : currentNoteId ? (
+                        <><CheckCircle className="w-3 h-3 text-emerald-500" /> Saved</>
+                      ) : null}
+                    </span>
                   </div>
-                  <div className="flex-1 flex flex-col bg-bg rounded-2xl overflow-hidden">
-                    <input
-                      value={noteTitle}
-                      onChange={handleTitleChange}
-                      placeholder="Untitled"
-                      className="w-full px-6 pt-5 pb-2 text-3xl font-bold text-text placeholder-text3 bg-transparent border-none focus:outline-none focus:ring-0"
-                    />
-                    <div className="mx-6 mb-2 border-t border-border/40" />
-                    <div className="flex-1 overflow-y-auto pb-6">
-                      <BlockNoteView
-                        editor={noteEditor}
-                        theme={document.documentElement.classList.contains('dark') ? 'dark' : 'light'}
-                        onChange={() => {
-                          const doc = noteEditor.document;
-                          setNoteBody(doc);
-                          if (noteSaveTimerRef.current) clearTimeout(noteSaveTimerRef.current);
-                          noteSaveTimerRef.current = setTimeout(() => saveNote(noteTitle, doc), 800);
-                        }}
+                  <div className="flex-1 min-h-0 overflow-y-auto">
+                    <div className="px-5 sm:px-6 pt-5">
+                      <div className="flex items-center gap-2 mb-2 text-[11px] font-semibold uppercase tracking-wider text-text3">
+                        <StickyNote className="w-3.5 h-3.5 text-accent" />
+                        <span className="truncate">{book?.title}</span>
+                        <span aria-hidden>·</span>
+                        <span>p. {pageNumber}</span>
+                      </div>
+                      <input
+                        value={noteTitle}
+                        onChange={handleTitleChange}
+                        placeholder="Note title"
+                        className="w-full text-2xl font-bold font-display text-text placeholder:text-text3/60 bg-transparent border-none focus:outline-none focus:ring-0 p-0"
                       />
+                      <p className="text-xs text-text3 mt-1 mb-3">Type <kbd className="px-1 rounded border border-border bg-bg2 font-mono">/</kbd> for headings, lists, quotes and code</p>
                     </div>
+                    <BlockNoteView
+                      editor={noteEditor}
+                      theme={document.documentElement.classList.contains('dark') ? 'dark' : 'light'}
+                      onChange={() => {
+                        const doc = noteEditor.document;
+                        setNoteBody(doc);
+                        if (noteSaveTimerRef.current) clearTimeout(noteSaveTimerRef.current);
+                        noteSaveTimerRef.current = setTimeout(() => saveNote(noteTitle, doc), 800);
+                      }}
+                    />
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-display text-lg font-bold text-text">Your Notes</h3>
-                    <button onClick={handleCreateNewNote} className="px-3 py-1.5 bg-accent text-white text-sm font-bold rounded-lg hover:bg-accent/90 transition-all">
-                      + New Note
+                  <div className="flex items-center justify-between gap-3 px-4 sm:px-5 h-14 border-b border-border shrink-0">
+                    <div>
+                      <h3 className="font-display text-base font-bold text-text leading-tight">Notes</h3>
+                      <p className="text-[11px] text-text3 leading-tight">{bookNotes.length ? `${bookNotes.length} for this book` : 'Capture ideas as you read'}</p>
+                    </div>
+                    <button
+                      onClick={handleCreateNewNote}
+                      className="flex items-center gap-1.5 px-3 h-9 bg-accent text-white text-sm font-semibold rounded-xl hover:bg-accent/90 active:scale-[0.98] transition-all"
+                    >
+                      <StickyNote className="w-4 h-4" /> New note
                     </button>
                   </div>
-                  <div className="flex-1 overflow-y-auto space-y-3">
+                  <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-2.5">
                     {bookNotes.length === 0 ? (
-                      <div className="text-center text-text3 py-10 text-sm">No notes yet. Create one!</div>
+                      <div className="flex flex-col items-center text-center py-14 px-6">
+                        <div className="w-14 h-14 rounded-2xl bg-accent/10 text-accent flex items-center justify-center mb-4">
+                          <StickyNote className="w-6 h-6" />
+                        </div>
+                        <p className="font-semibold text-text">No notes yet</p>
+                        <p className="text-sm text-text3 mt-1 max-w-[240px]">Write down key ideas, questions and summaries while you read. They save automatically.</p>
+                        <button onClick={handleCreateNewNote} className="mt-5 px-4 h-10 rounded-xl border border-border bg-bg2 text-sm font-semibold text-text hover:border-accent/50 transition-colors">
+                          Write your first note
+                        </button>
+                      </div>
                     ) : (
                       bookNotes.map(n => {
                         let title = '';
@@ -1760,19 +1918,31 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                         } catch { body = String(n.content); }
 
                         return (
-                          <div key={n.id} onClick={() => handleOpenNote(n)} className="p-4 bg-bg2 border border-border rounded-xl cursor-pointer hover:border-accent/50 transition-all group">
-                            <div className="flex flex-col">
-                              {title && <h4 className="text-sm font-bold text-text truncate">{title}</h4>}
-                              {body && <p className="text-xs text-text2 mt-0.5 line-clamp-2">{body}</p>}
-                              {!title && !body && <p className="text-xs text-text3 italic">Empty note</p>}
-                            </div>
-                            <div className="flex items-center justify-between mt-2">
-                              <p className="text-[10px] text-text3">{new Date(n.updated_at).toLocaleString()}</p>
+                          <div
+                            key={n.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => handleOpenNote(n)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') handleOpenNote(n); }}
+                            className="group relative p-4 pl-5 bg-bg2 border border-border rounded-2xl cursor-pointer hover:border-accent/40 hover:shadow-sm transition-all overflow-hidden"
+                          >
+                            <span className="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-gradient-to-b from-accent to-cyan-400 opacity-70" aria-hidden />
+                            <div className="flex items-start gap-3">
+                              <div className="flex-1 min-w-0">
+                                <h4 className={`text-sm font-semibold truncate ${title ? 'text-text' : 'text-text3 italic'}`}>{title || 'Untitled note'}</h4>
+                                {body ? (
+                                  <p className="text-[13px] text-text2 mt-1 line-clamp-2 leading-snug">{body}</p>
+                                ) : !title && (
+                                  <p className="text-[13px] text-text3 mt-1">Empty note</p>
+                                )}
+                                <p className="text-[11px] text-text3 mt-2">{formatNoteTime(n.updated_at)}</p>
+                              </div>
                               <button
                                 onClick={(e) => handleDeleteNote(n.id, e)}
-                                className="opacity-0 group-hover:opacity-100 w-7 h-7 rounded-lg flex items-center justify-center text-text3 hover:text-red-500 hover:bg-red-500/10 transition-all"
+                                className="shrink-0 w-8 h-8 -mr-1 rounded-lg flex items-center justify-center text-text3 hover:text-red-500 hover:bg-red-500/10 transition-all lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100"
+                                aria-label="Delete note"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           </div>
@@ -1819,7 +1989,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
               <div ref={codeEditorRef} className="flex-1 overflow-hidden" onKeyDown={handleCodeKeyDown}>
                 <CodeMirror
                   value={codeContent}
-                  extensions={codeMirrorExtensions(codeLanguage)}
+                  extensions={codeExtensions}
                   onChange={(val) => setCodeContent(val)}
                   theme="dark"
                   height="100%"
@@ -1834,60 +2004,75 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
                     tabSize: 4,
                   }}
                   style={{
-                    fontSize: 21,
+                    fontSize: typeof window !== 'undefined' && window.innerWidth < 640 ? 13 : 14,
                     fontFamily: "'Fira Code', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace",
                     height: '100%',
                   }}
                 />
               </div>
-              <div className={`shrink-0 flex flex-col bg-[#1e1e1e] border-t border-[#3c3c3c] transition-all duration-200 ease-in-out overflow-hidden ${codeOutput || isExecuting ? 'h-[140px]' : 'h-8'}`}>
-                <div className="flex items-center justify-between px-3 py-1 bg-[#252526] border-b border-[#3c3c3c] shrink-0">
+              {showStdin && (
+                <div className="shrink-0 border-t border-[#3c3c3c] bg-[#1e1e1e]">
+                  <div className="px-3 pt-2 text-[10px] font-semibold uppercase tracking-wider text-[#858585]">Input (stdin)</div>
+                  <textarea
+                    value={codeStdin}
+                    onChange={(e) => setCodeStdin(e.target.value)}
+                    rows={3}
+                    spellCheck={false}
+                    placeholder="Text your program reads with input() / cin / Scanner"
+                    className="w-full bg-transparent text-[#d4d4d4] font-mono text-xs px-3 py-2 outline-none resize-none placeholder:text-[#5a5a5a]"
+                  />
+                </div>
+              )}
+              <div className={`shrink-0 flex flex-col bg-[#1e1e1e] border-t border-[#3c3c3c] transition-all duration-200 ease-in-out overflow-hidden ${codeOutput || codeError || isExecuting ? 'h-[38%] min-h-[140px]' : 'h-9'}`}>
+                <div className="flex items-center justify-between px-3 h-9 bg-[#252526] border-b border-[#3c3c3c] shrink-0">
                   <div className="flex items-center gap-2">
                     <div className="flex items-center gap-1.5 text-[#cccccc]">
-                      <Terminal className="w-3 h-3" />
-                      <span className="text-[10px] font-semibold uppercase tracking-wider">Output</span>
+                      <Terminal className="w-3.5 h-3.5" />
+                      <span className="text-[11px] font-semibold uppercase tracking-wider">Output</span>
                     </div>
-                    {executionTime && (
-                      <span className="text-[9px] text-[#6a6a6a] font-mono">{executionTime}s</span>
+                    {executionTime && !isExecuting && (
+                      <span className="text-[10px] text-[#6a6a6a] font-mono">{executionTime}s</span>
+                    )}
+                    {!isExecuting && (codeOutput || codeError) && (
+                      codeError
+                        ? <AlertCircle className="w-3.5 h-3.5 text-red-400" aria-label="Finished with errors" />
+                        : <CheckCircle className="w-3.5 h-3.5 text-green-500" aria-label="Finished" />
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    {codeOutput && (
-                      <>
-                        {codeOutput.startsWith('Failed') || codeOutput.startsWith('Error:') || codeOutput.includes('Error:') ? (
-                          <AlertCircle className="w-2.5 h-2.5 text-red-400" />
-                        ) : (
-                          <CheckCircle className="w-2.5 h-2.5 text-green-500" />
-                        )}
-                        <button onClick={() => { setCodeOutput(''); setExecutionTime(null); }} className="text-[#6a6a6a] hover:text-[#cccccc] transition-colors ml-1">
-                          <X className="w-3 h-3" />
-                        </button>
-                      </>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => setShowStdin(v => !v)}
+                      className={`text-[10px] font-medium uppercase tracking-wider px-2 py-1 rounded-md transition-colors ${showStdin ? 'text-cyan-300 bg-[#2d2d2d]' : 'text-[#858585] hover:text-[#cccccc] hover:bg-[#2d2d2d]'}`}
+                    >
+                      Input
+                    </button>
+                    {(codeOutput || codeError) && (
+                      <button
+                        onClick={() => { setCodeOutput(''); setCodeError(''); setExecutionTime(null); }}
+                        className="w-7 h-7 flex items-center justify-center rounded-md text-[#858585] hover:text-[#cccccc] hover:bg-[#2d2d2d] transition-colors"
+                        aria-label="Clear output"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     )}
                   </div>
                 </div>
-                <div ref={codeOutputRef} className="flex-1 overflow-y-auto p-0">
-                  {codeOutput ? (
-                    <div className="p-3 text-sm leading-relaxed whitespace-pre-wrap font-mono m-0">
-                      {codeOutput.split('\n').map((line, i) => {
-                        const trimmed = line.trim();
-                        const isErrLine = trimmed.startsWith('Error:') || trimmed.startsWith('Traceback') || trimmed.startsWith('  File') || trimmed.includes('Error:');
-                        return (
-                          <div key={i} className={`${isErrLine ? 'text-red-400' : 'text-[#d4d4d4]'} leading-relaxed`}>
-                            {line || '\u00A0'}
-                          </div>
-                        );
-                      })}
+                <div ref={codeOutputRef} className="flex-1 overflow-y-auto">
+                  {isExecuting ? (
+                    <div className="flex items-center gap-2 px-3 py-2.5 text-xs">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                      <span className="text-[#858585] font-mono">Running…</span>
                     </div>
-                  ) : isExecuting ? (
-                    <div className="flex items-center gap-2 px-3 py-2 text-xs">
-                      <Loader2 className="w-3 h-3 animate-spin text-cyan-400" />
-                      <span className="text-[#6a6a6a] font-mono">Executing...</span>
+                  ) : codeOutput || codeError ? (
+                    <div className="p-3 text-[13px] leading-relaxed font-mono">
+                      {codeOutput && <pre className="whitespace-pre-wrap break-words text-[#d4d4d4] m-0">{codeOutput}</pre>}
+                      {codeError && <pre className={`whitespace-pre-wrap break-words text-red-400 m-0 ${codeOutput ? 'mt-2 pt-2 border-t border-[#3c3c3c]' : ''}`}>{codeError}</pre>}
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2 px-3 py-2 text-[10px] text-[#505050] font-mono">
-                      <Info className="w-2.5 h-2.5" />
-                      Press <kbd className="px-1 py-0.5 rounded bg-[#2d2d2d] border border-[#3c3c3c]">Ctrl</kbd>+<kbd className="px-1 py-0.5 rounded bg-[#2d2d2d] border border-[#3c3c3c]">Enter</kbd> to run
+                    <div className="flex items-center gap-2 px-3 py-2.5 text-[11px] text-[#5a5a5a] font-mono">
+                      <Info className="w-3 h-3" />
+                      <span className="hidden sm:inline">Press <kbd className="px-1 py-0.5 rounded bg-[#2d2d2d] border border-[#3c3c3c]">Ctrl</kbd>+<kbd className="px-1 py-0.5 rounded bg-[#2d2d2d] border border-[#3c3c3c]">Enter</kbd> to run</span>
+                      <span className="sm:hidden">Tap Run to see the output here</span>
                     </div>
                   )}
                 </div>

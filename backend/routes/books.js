@@ -2,11 +2,20 @@ const express = require('express');
 const { supabase, supabaseAdmin } = require('../lib/supabase');
 const { authenticate } = require('../middleware/authenticate');
 const { checkDailyQuestCompletion } = require('../lib/quest');
-const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, GetObjectCommand, HeadObjectCommand } = require('@aws-sdk/client-s3');
+const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const pdfParse = require('pdf-parse');
 const { getQdrantClient, COLLECTIONS } = require('../lib/qdrant');
 
 const router = express.Router();
+
+// Public, same-for-everyone responses: let Vercel's CDN serve them for a couple
+// of minutes (and a stale copy while it refreshes), so visitors don't wait for
+// the server to wake up. Each site domain gets its own copy (Vary: Origin).
+const cdnCache = (seconds) => (req, res, next) => {
+  res.set('Cache-Control', `public, s-maxage=${seconds}, stale-while-revalidate=86400`);
+  next();
+};
 
 const r2 = new S3Client({
     region: 'auto',
@@ -21,7 +30,7 @@ const r2 = new S3Client({
 //   ?genre=science
 //   ?tag=physics
 //   ?limit=20&offset=0
-router.get('/', async (req, res, next) => {
+router.get('/', cdnCache(120), async (req, res, next) => {
   try {
     const { difficulty, genre, tag, limit = 20, offset = 0 } = req.query;
 
@@ -154,7 +163,7 @@ router.get('/:id/similar', async (req, res, next) => {
 
 // ── GET /api/books/:id ────────────────────────────────────────
 // Returns a single book with all its chapters and the user's progress.
-router.get('/:id', async (req, res, next) => {
+router.get('/:id', cdnCache(120), async (req, res, next) => {
   try {
     const { id } = req.params;
 
@@ -196,33 +205,97 @@ router.get('/:id', async (req, res, next) => {
 });
 
 
-// ── GET /api/books/:id/pdf ────────────────────────────────────
-// Streams the PDF from R2
-router.get('/:id/pdf', async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    const { data: book } = await supabase.from('books').select('r2_key').eq('id', id).single();
-    if (!book || !book.r2_key) return res.status(404).json({ error: 'PDF not found' });
+// ── PDF delivery ──────────────────────────────────────────────
+// Books are large (often 20-40 MB). Two ways to get one:
+//  1. GET /api/books/:id/pdf-url returns a short-lived signed link straight to
+//     R2, so the browser downloads from Cloudflare instead of through this server.
+//  2. GET /api/books/:id/pdf streams it through this server, with Range support
+//     so the viewer can show the first page before the whole file arrives.
+const r2KeyCache = new Map(); // book id -> r2 key (keys don't change)
 
-    const command = new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: book.r2_key });
-    const response = await r2.send(command);
-    
-    res.setHeader('Content-Type', 'application/pdf');
-    response.Body.pipe(res);
+async function getR2Key(id) {
+  if (r2KeyCache.has(id)) return r2KeyCache.get(id);
+  const { data: book } = await supabase.from('books').select('r2_key').eq('id', id).single();
+  const key = book?.r2_key || null;
+  if (key) r2KeyCache.set(id, key);
+  return key;
+}
+
+const signedUrlCache = new Map(); // r2 key -> { url, expires }
+const SIGNED_URL_TTL = 6 * 60 * 60; // seconds
+
+router.get('/:id/pdf-url', async (req, res, next) => {
+  try {
+    const key = await getR2Key(req.params.id);
+    if (!key) return res.status(404).json({ error: 'PDF not found' });
+
+    const cached = signedUrlCache.get(key);
+    // Reuse a link while it still has at least an hour left
+    if (cached && cached.expires - Date.now() > 60 * 60 * 1000) {
+      return res.json({ url: cached.url });
+    }
+    const url = await getSignedUrl(
+      r2,
+      new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: key }),
+      { expiresIn: SIGNED_URL_TTL }
+    );
+    signedUrlCache.set(key, { url, expires: Date.now() + SIGNED_URL_TTL * 1000 });
+    res.set('Cache-Control', 'private, max-age=1800');
+    res.json({ url });
   } catch (err) {
     next(err);
   }
 });
+
+async function sendPdf(req, res, next) {
+  try {
+    const key = await getR2Key(req.params.id);
+    if (!key) return res.status(404).json({ error: 'PDF not found' });
+
+    const range = req.headers.range;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+
+    if (req.method === 'HEAD') {
+      const head = await r2.send(new HeadObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: key }));
+      res.setHeader('Content-Length', head.ContentLength);
+      if (head.ETag) res.setHeader('ETag', head.ETag);
+      return res.status(200).end();
+    }
+
+    const response = await r2.send(new GetObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME,
+      Key: key,
+      ...(range ? { Range: range } : {}),
+    }));
+
+    if (response.ETag) res.setHeader('ETag', response.ETag);
+    if (response.ContentLength != null) res.setHeader('Content-Length', response.ContentLength);
+    if (range && response.ContentRange) {
+      res.setHeader('Content-Range', response.ContentRange);
+      res.status(206);
+    }
+    response.Body.pipe(res);
+  } catch (err) {
+    if (err?.name === 'InvalidRange' || err?.$metadata?.httpStatusCode === 416) {
+      return res.status(416).end();
+    }
+    next(err);
+  }
+}
+router.head('/:id/pdf', sendPdf);
+router.get('/:id/pdf', sendPdf);
 
 // ── GET /api/books/:id/text ───────────────────────────────────
 // Extracts text from the PDF in R2
 router.get('/:id/text', async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { data: book } = await supabase.from('books').select('r2_key').eq('id', id).single();
-    if (!book || !book.r2_key) return res.status(404).json({ error: 'Text not found' });
+    const key = await getR2Key(id);
+    if (!key) return res.status(404).json({ error: 'Text not found' });
 
-    const command = new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: book.r2_key });
+    const command = new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: key });
     const response = await r2.send(command);
     
     const chunksBuffer = [];

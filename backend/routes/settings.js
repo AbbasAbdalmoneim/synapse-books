@@ -5,6 +5,7 @@ const { supabaseAdmin } = require('../lib/supabase');
 const PUBLIC_KEYS = new Set(['general', 'appearance']);
 
 router.get('/public', async (req, res) => {
+  res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=3600');
   try {
     const { data, error } = await supabaseAdmin
       .from('settings')

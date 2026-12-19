@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { apiFetch } from '../lib/api';
+import { getCachedBook, fetchBook } from '../lib/bookCache';
 import { BookOpen, Star, Users, Clock, ArrowLeft, BookmarkPlus, Play, XCircle, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FALLBACK_BOOK_COVER } from '../lib/constants';
@@ -15,9 +16,17 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
   const [similarBooks, setSimilarBooks] = useState([]);
   const [userRating, setUserRating] = useState(0);
 
+  // Start downloading the reader's code now, so "Start Reading" opens fast
   useEffect(() => {
-    setIsLoading(true);
-    setBook(null);
+    const t = setTimeout(() => { import('./CoreChapterReadingPage').catch(() => {}); }, 800);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    // Show what we already know about this book immediately
+    const cached = getCachedBook(bookId);
+    setIsLoading(!cached);
+    setBook(cached?.book || null);
     setIsAdded(false);
     setHasStarted(false);
     setUserRating(0);
@@ -28,8 +37,7 @@ const BookInfoPage = ({ bookId, onBack, onStartReading, onNavigate }) => {
     }
     const token = localStorage.getItem('synapse_token');
     
-    apiFetch(`/api/books/${bookId}`)
-      .then(res => res.json())
+    fetchBook(bookId)
       .then(data => {
         if (data.book) {
           setBook(data.book);

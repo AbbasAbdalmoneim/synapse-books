@@ -6,10 +6,11 @@ const path = require('path')
 const os = require('os')
 
 // Mapping of neural voices for different languages
+// The "Multilingual" voices are Microsoft's newest and sound the most natural
 const VOICE_MAP = {
   en: {
-    female: 'en-US-JennyNeural',
-    male: 'en-US-GuyNeural',
+    female: 'en-US-AvaMultilingualNeural',
+    male: 'en-US-AndrewMultilingualNeural',
   },
   ar: {
     female: 'ar-EG-SalmaNeural',
@@ -29,7 +30,7 @@ router.post('/', async (req, res, next) => {
     const lang = isArabic ? 'ar' : 'en'
     
     const voiceName = VOICE_MAP[lang][voice] || VOICE_MAP.en.female
-    const tts = new EdgeTTS({ voice: voiceName })
+    const tts = new EdgeTTS({ voice: voiceName, lang: isArabic ? 'ar-EG' : 'en-US', timeout: 20000 })
     const tmpFile = path.join(os.tmpdir(), `tts-${Date.now()}-${Math.random().toString(36).slice(2)}.mp3`)
 
     await tts.ttsPromise(text, tmpFile)
@@ -38,6 +39,7 @@ router.post('/', async (req, res, next) => {
     fs.unlink(tmpFile, () => {})
 
     res.set('Content-Type', 'audio/mpeg')
+    res.set('X-TTS-Voice', voiceName)
     res.send(audio)
   } catch (err) {
     next(err)

@@ -1,115 +1,83 @@
+/**
+ * Runs code from the reader's code editor.
+ *
+ * The site runs on Vercel, which can't start Python, Java or a C++ compiler,
+ * so the code is sent to Wandbox (https://wandbox.org), a free public
+ * compiler service, and the output comes back to the student.
+ */
 const express = require('express');
 const router = express.Router();
-const fs = require('fs');
-const path = require('path');
-const { execFile } = require('child_process');
-const crypto = require('crypto');
-const os = require('os');
 const { authenticate } = require('../middleware/authenticate');
 
-const MAX_OUTPUT_SIZE = 64 * 1024; // 64KB
+const WANDBOX_URL = 'https://wandbox.org/api/compile.json';
+const MAX_CODE_SIZE = 64 * 1024;     // 64 KB of source
+const MAX_OUTPUT_SIZE = 64 * 1024;   // trim huge output
+const REQUEST_TIMEOUT_MS = 30000;
 
-const TIMEOUTS = {
-  python: 10000,
-  javascript: 10000,
-  typescript: 15000,
-  java: 30000,
-  cpp: 30000,
+// Wandbox compiler names (see https://wandbox.org/api/list.json)
+const COMPILERS = {
+  python: { compiler: 'cpython-3.13.18' },
+  javascript: { compiler: 'nodejs-20.17.0' },
+  typescript: { compiler: 'typescript-5.6.2' },
+  java: { compiler: 'openjdk-jdk-22+36' },
+  cpp: { compiler: 'gcc-13.2.0', 'compiler-option-raw': '-std=c++20\n-O2' },
 };
 
-const PROCESS_LIMIT = 64;    // max processes (ulimit -u)
-const VM_LIMIT_KB = 1048576; // 1GB virtual memory for ulimit -v (Python/C++ only)
+// A few runs per minute per user is plenty for practice
+const recentRuns = new Map(); // userId -> [timestamps]
+function tooManyRuns(userId) {
+  const now = Date.now();
+  const runs = (recentRuns.get(userId) || []).filter((t) => now - t < 60000);
+  runs.push(now);
+  recentRuns.set(userId, runs);
+  return runs.length > 20;
+}
 
-const NVM_PATH = process.env.NVM_PATH || '/home/maldinii/.nvm';
-
-const BRWRAP_FLAGS = [
-  '--unshare-net',
-  '--unshare-pid',
-  '--unshare-ipc',
-  '--unshare-uts',
-  '--proc', '/proc',
-  '--dev', '/dev',
-  '--ro-bind', '/usr', '/usr',
-  '--ro-bind', '/lib', '/lib',
-  '--ro-bind', '/lib64', '/lib64',
-  '--ro-bind', '/etc/alternatives', '/etc/alternatives',
-  '--ro-bind-try', '/etc/ld.so.cache', '/etc/ld.so.cache',
-  '--ro-bind-try', '/etc/ld.so.conf', '/etc/ld.so.conf',
-  '--ro-bind-try', '/etc/ld.so.conf.d', '/etc/ld.so.conf.d',
-  '--ro-bind', NVM_PATH, NVM_PATH,
-  '--chdir', '/tmp',
-  '--die-with-parent',
-  '--setenv', 'PATH', `${NVM_PATH}/versions/node/v24.11.1/bin:/usr/local/bin:/usr/bin`,
-  '--setenv', 'HOME', '/tmp',
-  '--setenv', 'TERM', 'dumb',
-];
-
-const ULIMIT_PREFIX = `ulimit -u ${PROCESS_LIMIT} &&`;
-const VM_PREFIX = `ulimit -v ${VM_LIMIT_KB} &&`;
+const trim = (s) =>
+  s && s.length > MAX_OUTPUT_SIZE ? `${s.slice(0, MAX_OUTPUT_SIZE)}\n… output trimmed` : s || '';
 
 router.post('/run', authenticate, async (req, res) => {
-    const { language, code } = req.body;
+  const { language, code, stdin = '' } = req.body || {};
 
-    if (typeof code !== 'string') return res.status(400).json({ error: "Invalid code" });
-    if (!code.trim()) return res.status(400).json({ error: "No code provided" });
+  if (typeof code !== 'string' || !code.trim()) return res.status(400).json({ error: 'No code provided' });
+  if (code.length > MAX_CODE_SIZE) return res.status(400).json({ error: 'Code is too long (64 KB max)' });
+  const settings = COMPILERS[language];
+  if (!settings) return res.status(400).json({ error: 'Unsupported language' });
+  if (tooManyRuns(req.user?.id || req.ip)) {
+    return res.status(429).json({ error: 'Too many runs. Wait a minute and try again.' });
+  }
 
-    const id = crypto.randomUUID();
-    const tempDir = path.join(os.tmpdir(), id);
-    const timeout = TIMEOUTS[language] || 10000;
-
-    try {
-        fs.mkdirSync(tempDir, { recursive: true });
-
-        let command;
-
-        if (language === 'python') {
-            fs.writeFileSync(path.join(tempDir, 'script.py'), code);
-            command = `${VM_PREFIX} ${ULIMIT_PREFIX} python3 script.py`;
-        } else if (language === 'javascript') {
-            fs.writeFileSync(path.join(tempDir, 'script.js'), code);
-            command = `${ULIMIT_PREFIX} node --max-old-space-size=256 script.js`;
-        } else if (language === 'typescript') {
-            fs.writeFileSync(path.join(tempDir, 'script.ts'), code);
-            command = `${ULIMIT_PREFIX} tsx --max-old-space-size=256 script.ts`;
-        } else if (language === 'java') {
-            const classNameMatch = code.match(/public\s+class\s+(\w+)/);
-            const className = classNameMatch ? classNameMatch[1] : 'Main';
-            fs.writeFileSync(path.join(tempDir, `${className}.java`), code);
-            command = `${ULIMIT_PREFIX} javac ${className}.java && java -Xmx256m ${className}`;
-        } else if (language === 'cpp') {
-            fs.writeFileSync(path.join(tempDir, 'main.cpp'), code);
-            command = `${VM_PREFIX} ${ULIMIT_PREFIX} g++ main.cpp -o main && ./main`;
-        } else {
-            fs.rmSync(tempDir, { recursive: true, force: true });
-            return res.status(400).json({ error: "Unsupported language" });
-        }
-
-        execFile('bwrap', [...BRWRAP_FLAGS, '--bind', tempDir, '/tmp', 'bash', '-c', command], {
-            timeout,
-            maxBuffer: MAX_OUTPUT_SIZE,
-            killSignal: 'SIGKILL',
-        }, (error, stdout, stderr) => {
-            try {
-                fs.rmSync(tempDir, { recursive: true, force: true });
-            } catch (e) {}
-
-            const output = stdout ? stdout.slice(0, MAX_OUTPUT_SIZE) : '';
-            const errOutput = stderr ? stderr.slice(0, MAX_OUTPUT_SIZE) : '';
-
-            if (error) {
-                if (error.killed) {
-                    return res.json({ output, error: "Execution timed out\n" + (errOutput || "") });
-                }
-                return res.json({ output, error: errOutput || error.message });
-            }
-            res.json({ output, error: errOutput || null });
-        });
-    } catch (err) {
-        try {
-            fs.rmSync(tempDir, { recursive: true, force: true });
-        } catch (e) {}
-        res.status(500).json({ error: err.message });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(WANDBOX_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...settings, code, stdin: String(stdin).slice(0, 16 * 1024) }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      return res.status(502).json({ error: `The code runner is unavailable right now (${response.status}). Try again in a moment.` });
     }
+    const r = await response.json();
+    // Compile errors come back in compiler_error; runtime errors in program_error
+    const output = trim(r.program_output);
+    const errors = [r.compiler_error, r.program_error].filter(Boolean).join('\n');
+    const failed = r.status && String(r.status) !== '0';
+    const signal = r.signal ? `Stopped by signal ${r.signal}` : '';
+    res.json({
+      output,
+      error: trim(errors || (failed ? signal || `Exited with code ${r.status}` : '')) || null,
+      exitCode: r.status != null ? Number(r.status) : null,
+    });
+  } catch (err) {
+    const timedOut = err.name === 'AbortError';
+    res.status(timedOut ? 504 : 500).json({
+      error: timedOut ? 'Execution timed out (30 seconds)' : 'Could not reach the code runner. Try again in a moment.',
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 });
 
 module.exports = router;

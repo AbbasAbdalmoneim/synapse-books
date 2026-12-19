@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { prefetchBook } from '../lib/bookCache';
 import { apiFetch, toAbsoluteUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { ArrowRight, Book, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Filter, LayoutGrid, List, Search, Sparkles, Users } from 'lucide-react';
@@ -317,7 +318,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                     <p className="text-text2">No relevant semantic results found.</p>
                   </div>
                 ) : searchResults.map((result, idx) => (
-                  <div key={idx} onClick={() => onBookSelect && onBookSelect(result.book_id)} className="bg-bg2 rounded-3xl p-8 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer">
+                  <div key={idx} onPointerEnter={() => prefetchBook(result.book_id)} onClick={() => onBookSelect && onBookSelect(result.book_id)} className="bg-bg2 rounded-3xl p-8 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer">
                     <div className="flex flex-col md:flex-row gap-8">
                       <div className="shrink-0 flex justify-center">
                         <div className={`w-32 h-44 rounded-2xl overflow-hidden shadow-xl bg-gradient-to-br from-purple-500/10 to-cyan-500/5 flex items-center justify-center border border-border group-hover:scale-105 transition-transform duration-500`}>
@@ -376,7 +377,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                   {userBooks.map((b) => (
                     <div 
                       key={b.books.id} 
-                      onClick={() => onBookSelect(b.books.id)}
+                      onPointerEnter={() => prefetchBook(b.books.id)} onClick={() => onBookSelect(b.books.id)}
                       className="group cursor-pointer flex flex-col h-full"
                     >
                       <div className="w-full aspect-[2/3] rounded-xl md:rounded-2xl shadow-lg border border-border bg-bg2 overflow-hidden mb-3 md:mb-4 relative flex-shrink-0">
@@ -436,7 +437,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                   {marqueePaused ? (
                     <div className="flex gap-4 pb-4">
                       {forYouBooks.map(sb => (
-                        <div key={sb.id} onClick={() => onBookSelect && onBookSelect(sb.id)} className="w-32 shrink-0 cursor-pointer group">
+                        <div key={sb.id} onPointerEnter={() => prefetchBook(sb.id)} onClick={() => onBookSelect && onBookSelect(sb.id)} className="w-32 shrink-0 cursor-pointer group">
                           <img src={sb.cover_url || FALLBACK_BOOK_COVER} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-xl shadow-md group-hover:shadow-lg transition-all mb-2 border border-border" />
                           <h4 className="font-bold text-xs text-text line-clamp-2 group-hover:text-accent transition-colors">{sb.title}</h4>
                         </div>
@@ -445,7 +446,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                   ) : (
                     <div className="flex gap-4 marquee-track" style={{ width: 'max-content' }}>
                       {[...forYouBooks, ...forYouBooks].map((sb, idx) => (
-                        <div key={`fymob-${idx}`} onClick={() => onBookSelect && onBookSelect(sb.id)} className="w-32 shrink-0 cursor-pointer group">
+                        <div key={`fymob-${idx}`} onPointerEnter={() => prefetchBook(sb.id)} onClick={() => onBookSelect && onBookSelect(sb.id)} className="w-32 shrink-0 cursor-pointer group">
                           <img src={sb.cover_url || FALLBACK_BOOK_COVER} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-xl shadow-md group-hover:shadow-lg transition-all mb-2 border border-border" />
                           <h4 className="font-bold text-xs text-text line-clamp-2 group-hover:text-accent transition-colors">{sb.title}</h4>
                         </div>
@@ -470,7 +471,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                 
                 <div ref={desktopScrollRef} className="flex gap-6 overflow-x-auto pb-4 hide-scrollbar snap-x snap-mandatory">
                   {forYouBooks.map(sb => (
-                    <div key={sb.id} onClick={() => onBookSelect && onBookSelect(sb.id)} className="w-40 shrink-0 cursor-pointer group/card snap-start">
+                    <div key={sb.id} onPointerEnter={() => prefetchBook(sb.id)} onClick={() => onBookSelect && onBookSelect(sb.id)} className="w-40 shrink-0 cursor-pointer group/card snap-start">
                       <img src={sb.cover_url || FALLBACK_BOOK_COVER} alt={sb.title} className="w-full aspect-[2/3] object-cover rounded-2xl shadow-md group-hover/card:shadow-xl transition-all mb-3 border border-border" />
                       <h4 className="font-bold text-sm text-text line-clamp-2 group-hover/card:text-accent transition-colors">{sb.title}</h4>
                     </div>
@@ -555,7 +556,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                   <p className="text-text2">No results found.</p>
                 </div>
               ) : searchResults.map((result, idx) => (
-                <div key={idx} onClick={() => onBookSelect && onBookSelect(result.book_id)} className="bg-bg2 rounded-3xl p-6 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer flex flex-col h-full">
+                <div key={idx} onPointerEnter={() => prefetchBook(result.book_id)} onClick={() => onBookSelect && onBookSelect(result.book_id)} className="bg-bg2 rounded-3xl p-6 border border-border hover:border-purple-300 hover:shadow-2xl hover:shadow-purple-500/5 transition-all group cursor-pointer flex flex-col h-full">
                   {result.cover_url ? (
                     <div className="w-full aspect-[3/2] rounded-2xl overflow-hidden shadow-lg border border-border mb-5">
                       <img src={result.cover_url} alt={result.book_title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
@@ -633,7 +634,7 @@ const LibraryDashboardPage = ({ onNavigate, onBookSelect, onTopicSelect, onNotif
                   <p className="text-sm text-text2">No books match your search.</p>
                 </div>
               ) : filteredBooks.slice(0, visibleCount).map((book) => (
-                <div key={book.id} onClick={() => onBookSelect && onBookSelect(book.id)} className={`bg-bg2 rounded-2xl md:rounded-3xl p-6 md:p-8 border border-border hover:border-purple-300 transition-all group cursor-pointer ${viewMode === 'grid' ? 'flex flex-col h-full' : ''}`}>
+                <div key={book.id} onPointerEnter={() => prefetchBook(book.id)} onClick={() => onBookSelect && onBookSelect(book.id)} className={`bg-bg2 rounded-2xl md:rounded-3xl p-6 md:p-8 border border-border hover:border-purple-300 transition-all group cursor-pointer ${viewMode === 'grid' ? 'flex flex-col h-full' : ''}`}>
                   <div className={`flex ${viewMode === 'grid' ? 'flex-col gap-5 h-full' : 'flex-col md:flex-row gap-6 md:gap-8'}`}>
                     {/* Thumbnail */}
                     <div className="shrink-0 flex justify-center md:justify-start">

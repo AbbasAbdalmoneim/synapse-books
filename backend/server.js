@@ -56,8 +56,11 @@ app.use(cors({
         if (origin.startsWith('http://localhost:')) {
             return callback(null, true);
         }
-        return callback(new Error('Not allowed by CORS'));
-    }
+        // Refuse quietly: no CORS headers, instead of throwing a 500 error
+        return callback(null, false);
+    },
+    // Let the PDF viewer read these on cross-origin range requests
+    exposedHeaders: ['Accept-Ranges', 'Content-Range', 'Content-Length', 'ETag'],
 }));
 app.use(express.json({ limit: '50mb' })); // مهم جداً لاستقبال الـ Body من الـ Chatbot
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
