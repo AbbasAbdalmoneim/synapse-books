@@ -605,7 +605,7 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
     ttsPdfDocRef.current = pdf;
     setPdfReady(true);
     setPdfProgress(100);
-    if (pdfFile?.url) {
+    if (pdfFile?.url || pdfFile?.range) {
       // When the rest has arrived in the background, keep a copy on the device
       const id = bookId;
       pdf.getData()
@@ -619,9 +619,8 @@ const CoreChapterReadingPage = ({ bookId, onBack }) => {
   }
 
   function onDocumentLoadError() {
-    // A direct Cloudflare link failed: fall back to the server for good
-    if (pdfFile?.url && !pdfFile.url.startsWith(API_BASE)) {
-      localStorage.setItem('synapse_r2_direct', '0');
+    // Loading from Cloudflare failed: use the server instead
+    if (pdfFile?.range) {
       setPdfFile(serverFile(bookId));
     }
   }

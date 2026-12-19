@@ -232,16 +232,21 @@ router.get('/:id/pdf-url', async (req, res, next) => {
     const cached = signedUrlCache.get(key);
     // Reuse a link while it still has at least an hour left
     if (cached && cached.expires - Date.now() > 60 * 60 * 1000) {
-      return res.json({ url: cached.url });
+      return res.json({ url: cached.url, size: cached.size });
     }
-    const url = await getSignedUrl(
-      r2,
-      new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: key }),
-      { expiresIn: SIGNED_URL_TTL }
-    );
-    signedUrlCache.set(key, { url, expires: Date.now() + SIGNED_URL_TTL * 1000 });
+    // The viewer needs the file size to ask for pieces of it
+    const [url, head] = await Promise.all([
+      getSignedUrl(
+        r2,
+        new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: key }),
+        { expiresIn: SIGNED_URL_TTL }
+      ),
+      r2.send(new HeadObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: key })),
+    ]);
+    const size = head.ContentLength || null;
+    signedUrlCache.set(key, { url, size, expires: Date.now() + SIGNED_URL_TTL * 1000 });
     res.set('Cache-Control', 'private, max-age=1800');
-    res.json({ url });
+    res.json({ url, size });
   } catch (err) {
     next(err);
   }
